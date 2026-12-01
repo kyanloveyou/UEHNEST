@@ -1,0 +1,14 @@
+{
+  "name": "uehnest-functions",
+  "private": true,
+  "main": "index.js",
+  "engines": { "node": "20" },
+  "scripts": {
+    "migrate": "node scripts/security-migration.js",
+    "migrate:apply": "node scripts/security-migration.js --apply"
+  },
+  "dependencies": {
+    "firebase-admin": "^12.7.0",
+    "firebase-functions": "^6.3.2"
+  }
+}

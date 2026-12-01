@@ -1,86 +1,239 @@
-// === FIRESTORE RULES — BỔ SUNG CHO MODULE 9 (gộp vào rules Module 1–8 hiện có) ===
-// LƯU Ý: web KHÔNG lưu `role` trong profile/info. Vai trò được suy ra từ email đăng nhập
-// (main_admin = khaianhxuanai) hoặc tempAdmins/{username} còn hạn — rules bên dưới khớp đúng cách đó.
+// =====================================================================
+// UEHNEST — FIRESTORE RULES ĐẦY ĐỦ (thay thế TOÀN BỘ rules đang deploy)
+// =====================================================================
+// Nguyên tắc:
+//  • Mọi quyền được xác định ở ĐÂY và trong Cloud Functions — client chỉ là giao diện.
+//  • Danh tính = email đăng nhập ĐẦY ĐỦ (không bao giờ chỉ lấy phần trước @).
+//  • Chỉ chấp nhận 2 loại tài khoản: <id>@khaidayyhub.com (mật khẩu) và
+//    <mssv>@st.ueh.edu.vn (Google, email đã xác minh).
+//  • KD Credit (kdCoins) và mọi trường tiến độ nhận thưởng CHỈ Cloud Functions được ghi.
+//  • Quyền tạm thời (tempAdmins) phải khớp cả username LẪN uid người được cấp.
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    function isSignedIn() { return request.auth != null; }
-    function uname() { return request.auth.token.email.split('@')[0].lower(); }
-    function adminPath(appId) { return /databases/$(database)/documents/artifacts/$(appId)/public/data/tempAdmins/$(uname()); }
-    function roleOf(appId) {
-      return uname() == 'khaianhxuanai' ? 'main_admin'
-        : (exists(adminPath(appId)) && get(adminPath(appId)).data.expiresAt > request.time.toMillis() ? get(adminPath(appId)).data.role : 'user');
-    }
-    function isMainAdmin(appId) { return isSignedIn() && roleOf(appId) == 'main_admin'; }
-    function isAdminOrMain(appId) { return isSignedIn() && roleOf(appId) in ['admin', 'main_admin']; }
-    function isStaff(appId) { return isSignedIn() && roleOf(appId) in ['mod', 'admin', 'main_admin']; }
-    // ĐẶT true CHỈ SAU KHI đã deploy Functions + bật KDX_M9_FLAGS.interceptLegacyReward = true,
-    // nếu không điểm danh/mở khóa/quà tặng cũ (client tự ghi kdCoins) sẽ bị PERMISSION_DENIED.
-    function lockCoins() { return false; }
 
-    // 1. Minh chứng nhạy cảm: CHỈ chủ đơn và main_admin
+    /* ───────────── danh tính & vai trò ───────────── */
+    function isSignedIn() { return request.auth != null; }
+    function emailOf() { return request.auth.token.get('email', '').lower(); }
+    function isMember() {
+      return isSignedIn() && (
+        emailOf().matches('^[a-z0-9._%+-]+@khaidayyhub[.]com$')
+        || (emailOf().matches('^[a-z0-9._%+-]+@st[.]ueh[.]edu[.]vn$') && request.auth.token.get('email_verified', false) == true)
+      );
+    }
+    // ID hiển thị: phần trước @, chỉ giữ a-z0-9 (giống hệt cách web tạo ID)
+    function myId() { return emailOf().split('@')[0].replace('[^a-z0-9]', ''); }
+    function isMainAdmin() {
+      return isSignedIn() && (request.auth.token.get('admin', false) == true
+        || request.auth.token.get('role', '') == 'main_admin'
+        || emailOf() == 'khaianhxuanai@khaidayyhub.com');
+    }
+    function grantPath(appId) { return /databases/$(database)/documents/artifacts/$(appId)/public/data/tempAdmins/$(myId()); }
+    function tempRole(appId) {
+      let g = get(grantPath(appId)).data;
+      return (g.get('uid', '') == request.auth.uid && g.get('expiresAt', 0) > request.time.toMillis()
+        && g.get('role', '') in ['mod', 'admin']) ? g.role : 'user';
+    }
+    function roleOf(appId) {
+      return isMainAdmin() ? 'main_admin'
+        : (isMember() && exists(grantPath(appId)) ? tempRole(appId) : 'user');
+    }
+    function isAdminOrMain(appId) { return isMember() && roleOf(appId) in ['admin', 'main_admin']; }
+    function isStaff(appId) { return isMember() && roleOf(appId) in ['mod', 'admin', 'main_admin']; }
+
+    function str(v, maxLen) { return v is string && v.size() <= maxLen; }
+    function optStr(data, key, maxLen) { return !(key in data) || str(data[key], maxLen); }
+
+    /* ───────────── 1. Dữ liệu riêng của từng người ───────────── */
+    // Hồ sơ: chỉ chủ tài khoản đọc. Người dùng chỉ được sửa các trường thông tin hiển thị;
+    // KD Credit, tài liệu đã mở khóa, chuỗi điểm danh, nhiệm vụ… do Cloud Functions ghi.
+    match /artifacts/{appId}/users/{uid}/profile/info {
+      function ownerFieldsOk(data) {
+        return optStr(data, 'username', 64) && optStr(data, 'fullname', 100)
+          && optStr(data, 'loginMethod', 20)
+          && (!('email' in data) || (data.email is string && data.email.lower() == emailOf()));
+      }
+      allow read: if isSignedIn() && (request.auth.uid == uid || isMainAdmin());
+      allow create: if isMember() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['username', 'fullname', 'email', 'loginMethod'])
+        && ownerFieldsOk(request.resource.data);
+      // Cho phép người dùng XÓA trường geminiApiKey cũ, không cho thêm/sửa.
+      allow update: if isMember() && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['username', 'fullname', 'email', 'loginMethod', 'geminiApiKey'])
+        && (!('geminiApiKey' in request.resource.data) || !request.resource.data.diff(resource.data).affectedKeys().hasAny(['geminiApiKey']))
+        && ownerFieldsOk(request.resource.data);
+      allow delete: if false;
+    }
+    // Danh sách tài liệu đã mở khóa — chỉ Functions ghi
+    match /artifacts/{appId}/users/{uid}/unlocks/{docId} {
+      allow read: if isSignedIn() && request.auth.uid == uid;
+      allow write: if false;
+    }
+    // Điểm, câu sai, lịch trình… (dữ liệu học tập cá nhân)
+    match /artifacts/{appId}/users/{uid}/scores/{id} { allow read, write: if isMember() && request.auth.uid == uid; }
+    match /artifacts/{appId}/users/{uid}/mistakes/{id} { allow read, write: if isMember() && request.auth.uid == uid; }
+    match /artifacts/{appId}/users/{uid}/schedules/{id} { allow read, write: if isMember() && request.auth.uid == uid; }
+
+    /* ───────────── 2. Tài khoản & phân quyền ───────────── */
+    // registeredUsers/{id}: ai đăng ký ID trước (theo email thật) thì giữ ID đó (gắn uid).
+    // Chỉ nhân sự đọc được (chứa email sinh viên).
+    match /artifacts/{appId}/public/data/registeredUsers/{id} {
+      function regOk(data) {
+        return data.keys().hasOnly(['exists', 'username', 'email', 'uid'])
+          && data.uid == request.auth.uid && optStr(data, 'username', 64)
+          && (!('email' in data) || (data.email is string && data.email.lower() == emailOf()));
+      }
+      allow get: if isSignedIn() && (isStaff(appId) || (id == myId() && (resource == null || resource.data.get('uid', request.auth.uid) == request.auth.uid)));
+      allow list: if isStaff(appId);
+      allow create: if isMember() && id == myId() && regOk(request.resource.data);
+      allow update: if isMember() && id == myId() && resource.data.get('uid', request.auth.uid) == request.auth.uid && regOk(request.resource.data);
+      allow delete: if isMainAdmin();
+    }
+    // tempAdmins/{id}: chỉ Admin chính cấp/thu hồi; người được cấp chỉ đọc bản của mình.
+    match /artifacts/{appId}/public/data/tempAdmins/{id} {
+      allow read: if isMainAdmin() || (isMember() && id == myId());
+      allow create, update: if isMainAdmin()
+        && request.resource.data.role in ['mod', 'admin']
+        && request.resource.data.uid is string && request.resource.data.uid.size() > 0
+        && request.resource.data.expiresAt is number;
+      allow delete: if isMainAdmin();
+    }
+
+    /* ───────────── 3. Nội dung học tập ───────────── */
+    match /artifacts/{appId}/public/data/subjects/{name} {
+      allow read: if isMember();
+      allow write: if isStaff(appId);
+    }
+    match /artifacts/{appId}/public/forums/{subject}/{msgId} {
+      allow read: if isMember();
+      allow create: if isMember() && request.resource.data.keys().hasOnly(['uid', 'authorName', 'text', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && str(request.resource.data.text, 2000) && request.resource.data.text.size() > 0
+        && str(request.resource.data.authorName, 100)
+        && request.resource.data.createdAt == request.time;
+      allow update: if false;
+      allow delete: if isMember() && (resource.data.uid == request.auth.uid || isStaff(appId));
+    }
+
+    /* ───────────── 4. Kho tài liệu ───────────── */
+    match /artifacts/{appId}/public/data/documents/{docId} {
+      function cleanCreate(d) {
+        return d.uid == request.auth.uid
+          && str(d.title, 200) && str(d.url, 2000) && str(d.subject, 120)
+          && optStr(d, 'teacher', 120) && optStr(d, 'type', 40) && optStr(d, 'note', 600) && optStr(d, 'authorName', 100)
+          && d.get('rewardClaimed', false) == false
+          && d.get('m9Badge', null) == null
+          && d.get('contentVersion', 1) == 1
+          && d.get('ratings', {}).size() == 0 && d.get('flags', {}).size() == 0;
+      }
+      function userCreate(d) {
+        return d.status == 'pending' && d.get('verified', false) == false
+          && d.get('premium', false) == false && d.get('price', 0) == 0;
+      }
+      // Người dùng thường chỉ được đánh giá / báo cáo — và chỉ ở ô của chính mình.
+      function onlyMyVote() {
+        let ch = request.resource.data.diff(resource.data).affectedKeys();
+        let r0 = resource.data.get('ratings', {}); let r1 = request.resource.data.get('ratings', {});
+        let f0 = resource.data.get('flags', {}); let f1 = request.resource.data.get('flags', {});
+        return ch.hasOnly(['ratings', 'flags'])
+          && r1.diff(r0).affectedKeys().hasOnly([request.auth.uid])
+          && f1.diff(f0).affectedKeys().hasOnly([request.auth.uid])
+          && (!(request.auth.uid in r1) || (r1[request.auth.uid] is int && r1[request.auth.uid] >= 1 && r1[request.auth.uid] <= 5))
+          && (!(request.auth.uid in f1) || (str(f1[request.auth.uid].r, 200) && f1[request.auth.uid].t is number));
+      }
+      allow read: if isMember();
+      allow create: if isMember() && cleanCreate(request.resource.data) && (isStaff(appId) || userCreate(request.resource.data));
+      allow update: if isMember() && (
+        (isStaff(appId) && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['uid', 'm9Badge', 'contentVersion', 'targetSemester', 'rewardClaimed']))
+        || (resource.data.uid != request.auth.uid && onlyMyVote()));
+      allow delete: if isAdminOrMain(appId) || (isMember() && resource.data.uid == request.auth.uid && resource.data.status != 'approved');
+
+      // Link thật của tài liệu Premium — tách khỏi tài liệu chính để không lộ qua DevTools.
+      match /secret/{s} {
+        allow read: if isMember() && (
+          isStaff(appId)
+          || get(/databases/$(database)/documents/artifacts/$(appId)/public/data/documents/$(docId)).data.uid == request.auth.uid
+          || exists(/databases/$(database)/documents/artifacts/$(appId)/users/$(request.auth.uid)/unlocks/$(docId))
+          || get(/databases/$(database)/documents/artifacts/$(appId)/public/data/m5_reviewer_profiles/$(request.auth.uid)).data.activeSubjects[resource.data.subjectCode].status == 'active');
+        allow create, update: if isStaff(appId) && request.resource.data.keys().hasOnly(['url', 'subjectCode'])
+          && str(request.resource.data.url, 2000) && str(request.resource.data.subjectCode, 120);
+        allow delete: if isStaff(appId);
+      }
+    }
+
+    /* ───────────── 5. KD Credit: sự kiện, quà tặng, event phát KD ───────────── */
+    match /artifacts/{appId}/public/data/events/{id} {
+      allow read: if isMember();
+      allow create, update: if isAdminOrMain(appId)
+        && request.resource.data.coinMult is number && request.resource.data.coinMult >= 1 && request.resource.data.coinMult <= 3
+        && request.resource.data.discountPct is number && request.resource.data.discountPct >= 0 && request.resource.data.discountPct <= 50
+        && request.resource.data.endsAt is number && optStr(request.resource.data, 'message', 200);
+      allow delete: if isAdminOrMain(appId);
+    }
+    match /artifacts/{appId}/public/data/kdGifts/{id} {
+      allow read: if isAdminOrMain(appId) || (isMember() && resource.data.to == myId());
+      allow create: if isAdminOrMain(appId)
+        && request.resource.data.keys().hasOnly(['to', 'amount', 'msg', 'by', 'claimed', 'createdAt'])
+        && request.resource.data.to is string && request.resource.data.to.matches('^[a-z0-9]{1,64}$')
+        && request.resource.data.amount is int && request.resource.data.amount > 0
+        && (isMainAdmin() || request.resource.data.amount <= 50000)
+        && request.resource.data.claimed == false && optStr(request.resource.data, 'msg', 120);
+      allow update: if false;          // nhận quà qua Cloud Function kd_economy
+      allow delete: if isMainAdmin();
+    }
+    match /artifacts/{appId}/public/data/kdDrops/{id} {
+      allow read: if isMember();
+      allow create, update: if isAdminOrMain(appId)
+        && request.resource.data.reward is int && request.resource.data.reward > 0
+        && (isMainAdmin() || request.resource.data.reward <= 50000)
+        && request.resource.data.total is int && request.resource.data.total > 0 && request.resource.data.total <= 10000
+        && request.resource.data.remaining == request.resource.data.total
+        && request.resource.data.claimed.size() == 0
+        && request.resource.data.expireAt is number;
+      allow delete: if isAdminOrMain(appId);
+    }
+
+    /* ───────────── 6. Module 9 — Người bảo chứng ───────────── */
     match /artifacts/{appId}/private/m5/reviewer_proofs/{appDocId} {
-      allow read: if isSignedIn() && (resource.data.uid == request.auth.uid || isMainAdmin(appId));
-      allow create: if isSignedIn() && request.resource.data.uid == request.auth.uid
-        && appDocId == (request.auth.uid + '_' + request.resource.data.subjectCode)
-        && request.resource.data.gpaScore is number && request.resource.data.gpaScore >= 0 && request.resource.data.gpaScore <= 10
-        && request.resource.data.proofStoragePath is string;
-      allow update: if isSignedIn() && (isMainAdmin(appId) || (
-        resource.data.uid == request.auth.uid && request.resource.data.uid == request.auth.uid
-        && get(/databases/$(database)/documents/artifacts/$(appId)/public/data/m5_reviewer_applications/$(appDocId)).data.status in ['pending', 'rejected']
-        && request.resource.data.gpaScore is number));
+      function appDoc() { return get(/databases/$(database)/documents/artifacts/$(appId)/public/data/m5_reviewer_applications/$(appDocId)).data; }
+      function proofOk(d) {
+        return d.uid == request.auth.uid
+          && appDocId == (request.auth.uid + '_' + d.subjectCode)
+          && d.gpaScore is number && d.gpaScore >= 0 && d.gpaScore <= 10
+          && d.proofStoragePath is string && d.proofStoragePath.split('/')[5] == request.auth.uid;
+      }
+      allow read: if isSignedIn() && (resource.data.uid == request.auth.uid || isMainAdmin());
+      allow create: if isMember() && proofOk(request.resource.data);
+      // Chỉ sửa được khi đơn bị từ chối, hoặc đang chờ mà Admin CHƯA kiểm tra bảng điểm.
+      allow update: if isMainAdmin() || (isMember() && resource.data.uid == request.auth.uid && proofOk(request.resource.data)
+        && (appDoc().status == 'rejected' || (appDoc().status == 'pending' && appDoc().proofCheckStatus == 'pending')));
       allow delete: if false;
     }
-    // 2. Đơn đăng ký (KHÔNG chứa gpaScore/proofStoragePath; Phó Tướng đọc được proofCheckStatus)
     match /artifacts/{appId}/public/data/m5_reviewer_applications/{appDocId} {
+      function appOk(d) {
+        return d.uid == request.auth.uid
+          && appDocId == (request.auth.uid + '_' + d.subjectCode)
+          && d.status == 'pending' && d.proofCheckStatus == 'pending'
+          && d.get('reviewedBy', null) == null
+          && !('gpaScore' in d) && !('proofStoragePath' in d)
+          && optStr(d, 'authorName', 100) && optStr(d, 'learnedSemester', 40);
+      }
       allow read: if isSignedIn() && (resource.data.uid == request.auth.uid || isAdminOrMain(appId));
-      allow create: if isSignedIn() && request.resource.data.uid == request.auth.uid
-        && appDocId == (request.auth.uid + '_' + request.resource.data.subjectCode)
-        && request.resource.data.status == 'pending' && request.resource.data.proofCheckStatus == 'pending'
-        && !('gpaScore' in request.resource.data) && !('proofStoragePath' in request.resource.data);
-      allow update: if isSignedIn() && resource.data.uid == request.auth.uid && request.resource.data.uid == request.auth.uid
-        && resource.data.status == 'rejected' && request.resource.data.status == 'pending' && request.resource.data.proofCheckStatus == 'pending'
-        && !('gpaScore' in request.resource.data) && !('proofStoragePath' in request.resource.data);
+      allow create: if isMember() && appOk(request.resource.data);
+      allow update: if isMember() && resource.data.uid == request.auth.uid && resource.data.status == 'rejected' && appOk(request.resource.data);
       allow delete: if false;
     }
-    // 3. Hồ sơ người bảo chứng / 4. Bản ghi bảo chứng theo phiên bản — chỉ Functions ghi
-    match /artifacts/{appId}/public/data/m5_reviewer_profiles/{reviewerUid} { allow read: if isSignedIn(); allow write: if false; }
-    match /artifacts/{appId}/public/data/m5_verifications/{verId} { allow read: if isSignedIn(); allow write: if false; }
-    // 5. Báo cáo: {docId}_v{contentVersion}_{reporterUid}
+    match /artifacts/{appId}/public/data/m5_reviewer_profiles/{reviewerUid} { allow read: if isMember(); allow write: if false; }
+    match /artifacts/{appId}/public/data/m5_verifications/{verId} { allow read: if isMember(); allow write: if false; }
     match /artifacts/{appId}/public/data/m5_reports/{reportId} {
       allow read: if isSignedIn() && (resource.data.reporterUid == request.auth.uid || isAdminOrMain(appId));
-      allow create: if isSignedIn() && request.resource.data.reporterUid == request.auth.uid
-        && request.resource.data.contentVersion is int
-        && reportId == (request.resource.data.docId + '_v' + string(request.resource.data.contentVersion) + '_' + request.auth.uid)
-        && request.resource.data.status == 'OPEN'
-        && request.resource.data.reason is string && request.resource.data.reason.size() > 0 && request.resource.data.reason.size() <= 500;
-      allow update: if isSignedIn() && resource.data.reporterUid == request.auth.uid && request.resource.data.reporterUid == request.auth.uid
-        && resource.data.status != 'OPEN' && request.resource.data.status == 'OPEN';
-      allow delete: if false;
+      allow write: if false;           // chỉ qua Cloud Function m9_submitReport
     }
-    // 6. Sổ cái KD
     match /artifacts/{appId}/public/data/m5_kd_ledger/{eventId} {
       allow read: if isSignedIn() && (resource.data.uid == request.auth.uid || isAdminOrMain(appId));
       allow write: if false;
     }
-    // 7. KHÓA trường đặc quyền trên documents — GỘP với rule documents hiện có của Module 1–8
-    //    (nếu rule cũ của bạn đã có match này, chỉ chép các điều kiện m9Badge/contentVersion/targetSemester vào)
-    match /artifacts/{appId}/public/data/documents/{docId} {
-      allow read: if isSignedIn();
-      allow create: if isSignedIn() && request.resource.data.uid == request.auth.uid
-        && (!('m9Badge' in request.resource.data) || request.resource.data.m9Badge == null)
-        && (!('contentVersion' in request.resource.data) || request.resource.data.contentVersion == 1);
-      allow update: if isSignedIn()
-        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['m9Badge', 'contentVersion', 'targetSemester'])
-        && (isStaff(appId) || !request.resource.data.diff(resource.data).affectedKeys().hasAny(['verified', 'status']));
-      allow delete: if isStaff(appId) || resource.data.uid == request.auth.uid;
-    }
-    // 8. Khóa kdCoins trên profile/info (xem lockCoins() ở trên). `role` không nằm ở đây nên không cần khóa.
-    match /artifacts/{appId}/users/{uid}/profile/info {
-      allow read: if isSignedIn();
-      allow create: if isSignedIn() && request.auth.uid == uid && (!lockCoins() || !('kdCoins' in request.resource.data) || request.resource.data.kdCoins == 0);
-      allow update: if isSignedIn() && request.auth.uid == uid
-        && (!lockCoins() || !request.resource.data.diff(resource.data).affectedKeys().hasAny(['kdCoins']));
-    }
+
+    // Mọi đường dẫn khác: từ chối (mặc định của Firestore khi không khớp rule nào).
   }
 }

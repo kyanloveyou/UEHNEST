@@ -2862,6 +2862,8 @@
                             // [SECURITY FIX] Xác định ID theo email đăng nhập thực tế (chống sửa userProfile.username để mạo danh)
                             const authEmailPrefix = currentUser.email ? currentUser.email.split('@')[0].toLowerCase().replace(/[^a-z0-9]/g, '') : '';
                             const safeUsername = authEmailPrefix;
+                            // Gắn uid vào ID đăng ký (bắt buộc để nhận quyền tạm / quà tặng theo ID)
+                            if (safeUsername && db) setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'registeredUsers', safeUsername), { exists: true, username: safeUsername, uid: currentUser.uid }, { merge: true }).catch(e => console.warn('registeredUsers:', e.message));
                             const tokenRes = await currentUser.getIdTokenResult().catch(() => ({ claims: {} }));
                             isMainAdmin = false;
                             if (tokenRes.claims?.admin === true || tokenRes.claims?.role === 'main_admin' || currentUser.email === `${MAIN_ADMIN.toLowerCase()}@khaidayyhub.com`) {
@@ -3125,8 +3127,10 @@
                 const checkRef = doc(db, 'artifacts', appId, 'public', 'data', 'registeredUsers', targetUser);
                 const checkSnap = await getDoc(checkRef);
                 if (!checkSnap.exists()) { alert(`ID "${targetUser}" chưa được đăng ký trong hệ thống!`); document.getElementById('loading-overlay').classList.add('hidden'); return; }
+                const targetUid = checkSnap.data().uid;
+                if (!targetUid) { alert(`ID "${targetUser}" chưa được xác minh tài khoản. Hãy nhờ người này đăng nhập lại 1 lần rồi cấp quyền.`); document.getElementById('loading-overlay').classList.add('hidden'); return; }
                 const tempAdminRef = doc(db, 'artifacts', appId, 'public', 'data', 'tempAdmins', targetUser);
-                await setDoc(tempAdminRef, { grantedBy: MAIN_ADMIN, role: role, durationText: durationText, grantedAt: Date.now(), expiresAt: Date.now() + durationHours * 60 * 60 * 1000 });
+                await setDoc(tempAdminRef, { uid: targetUid, grantedBy: MAIN_ADMIN, role: role, durationText: durationText, grantedAt: Date.now(), expiresAt: Date.now() + durationHours * 60 * 60 * 1000 });
                 document.getElementById('loading-overlay').classList.add('hidden'); document.getElementById('temp-admin-username').value = ''; alert(`Thành công cấp quyền cho ${targetUser}!`);
             } catch (e) { document.getElementById('loading-overlay').classList.add('hidden'); alert("Lỗi: " + e.message); }
         }
@@ -3314,8 +3318,8 @@
 
             try {
                 if (isLoginMode) {
-                    await signInWithEmailAndPassword(auth, fakeEmail, passVal);
-                    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'registeredUsers', cleanUsername), { exists: true, username: usernameVal }, { merge: true });
+                    const cred = await signInWithEmailAndPassword(auth, fakeEmail, passVal);
+                    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'registeredUsers', cleanUsername), { exists: true, username: usernameVal.slice(0, 64), uid: cred.user.uid }, { merge: true }).catch(e => console.warn('registeredUsers:', e.message));
                 } else {
                     if (passVal.length < 6) {
                         alert("Mật khẩu phải từ 6 ký tự!");
@@ -3324,8 +3328,8 @@
                     }
                     const userCredential = await createUserWithEmailAndPassword(auth, fakeEmail, passVal);
                     if (userCredential.user) {
-                        await setDoc(doc(db, 'artifacts', appId, 'users', userCredential.user.uid, 'profile', 'info'), { username: usernameVal, fullname: fullnameVal || usernameVal }, { merge: true });
-                        await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'registeredUsers', cleanUsername), { exists: true, username: usernameVal }, { merge: true });
+                        await setDoc(doc(db, 'artifacts', appId, 'users', userCredential.user.uid, 'profile', 'info'), { username: usernameVal.slice(0, 64), fullname: (fullnameVal || usernameVal).slice(0, 100) }, { merge: true });
+                        await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'registeredUsers', cleanUsername), { exists: true, username: usernameVal.slice(0, 64), uid: userCredential.user.uid }, { merge: true });
 
                     }
                 }
@@ -4862,30 +4866,8 @@
         window.claimDummyReward = async function (amount, event) {
             if (!currentUser || !db) return;
 
-            const btn = event.currentTarget;
-            btn.disabled = true;
-            btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i>';
-
-            try {
-                const newCoins = (window.userKdCoins || 0) + amount;
-
-                // Lưu lên Cloud
-                const profileRef = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'profile', 'info');
-                await setDoc(profileRef, { kdCoins: newCoins }, { merge: true });
-
-                // Cập nhật giao diện
-                window.userKdCoins = newCoins;
-                document.querySelectorAll('.kd-coin-display').forEach(el => el.innerText = window.userKdCoins);
-
-                btn.className = "w-full sm:w-auto px-3.5 py-1.5 bg-slate-200 dark:bg-slate-700 text-slate-500 dark:text-slate-400 font-semibold rounded-lg text-xs shrink-0 cursor-not-allowed";
-                btn.innerText = "Đã nhận";
-
-                alert(`🎉 Chúc mừng! Bạn vừa nhận được ${amount} KD Credit.`);
-            } catch (e) {
-                btn.disabled = false;
-                btn.innerText = `+${amount} KD`;
-                alert("Lỗi kết nối máy chủ: " + e.message);
-            }
+            // Nhiệm vụ demo cũ đã bị gỡ: KD Credit chỉ được cộng qua Cloud Functions (xem Trung tâm nhiệm vụ).
+            alert('Nhiệm vụ này đã được thay bằng hệ thống nhiệm vụ mới. Hãy dùng mục "Nhiệm vụ" trong Trung tâm KD.');
         }
         // =========================================================
         // TÍNH NĂNG GIA SƯ AI CHUẨN "GU" UEH
@@ -5046,13 +5028,28 @@
                 };
                 K.paintCoins = () => document.querySelectorAll('.kd-coin-display').forEach(el => { el.innerText = window.userKdCoins || 0; });
                 K.coins = () => window.userKdCoins || 0;
-                K.addCoins = async function (n, reason) {
-                    n = Math.round(n); if (!n) return K.coins();
-                    const next = Math.max(0, K.coins() + n);
-                    await K.saveProfile({ kdCoins: next });
-                    window.userKdCoins = next; K.paintCoins();
-                    K.toast((n > 0 ? '+' : '') + n + ' KD Credit' + (reason ? ' • ' + reason : ''), n > 0 ? 'ok' : 'warn');
-                    return next;
+                /* KD Credit chỉ do Cloud Function "kd_economy" ghi — client không tự cộng/trừ.
+                   K.eco(action, data, reason) → gọi server, đồng bộ số dư + tiến độ trả về. */
+                let _fnMod = null;
+                K.callFn = async function (name, data) {
+                    const m = _fnMod || (_fnMod = await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-functions.js'));
+                    try { const r = await m.httpsCallable(m.getFunctions(app, 'asia-southeast1'), name)(data || {}); return r.data || {}; }
+                    catch (e) {
+                        if (['functions/not-found', 'functions/unavailable', 'functions/internal'].includes(e.code)) throw new Error('Máy chủ KD Credit chưa sẵn sàng (Cloud Function "' + name + '").');
+                        throw new Error(e.message || String(e));
+                    }
+                };
+                K.applyServerProfile = function (p) {
+                    if (!p) return;
+                    Object.keys(p).forEach(k => { userProfile[k] = p[k]; });
+                    window.userKdCoins = Number(p.kdCoins) || 0; K.paintCoins();
+                };
+                K.eco = async function (action, data, reason) {
+                    const r = await K.callFn('kd_economy', Object.assign({ action }, data || {}));
+                    K.applyServerProfile(r.profile);
+                    const n = Number(r.amount) || 0;
+                    if (n) K.toast((n > 0 ? '+' : '') + n + ' KD Credit' + (reason ? ' • ' + reason : ''), n > 0 ? 'ok' : 'warn');
+                    return r;
                 };
 
                 /* ── sự kiện / flash sale do admin đăng (xem Module Quản trị) ── */
@@ -5185,12 +5182,22 @@
             const ui = { q: '', subject: '', teacher: '', type: '', sort: 'trust', mine: false };
 
             /* ── khóa chống trùng: link (nhận diện cả Google Drive) + tiêu đề chuẩn hóa ── */
+            // urlKey được BĂM (cyrb53) để không lộ link Drive của tài liệu Premium qua DevTools.
+            // Tài liệu cũ có thể còn urlKey thô → so sánh cả 2 dạng (urlKeyRaw chỉ nằm trên RAM, không lưu).
+            const cyrb53 = (str, seed = 0) => {
+                let h1 = 0xdeadbeef ^ seed, h2 = 0x41c6ce57 ^ seed;
+                for (let i = 0, ch; i < str.length; i++) { ch = str.charCodeAt(i); h1 = Math.imul(h1 ^ ch, 2654435761); h2 = Math.imul(h2 ^ ch, 1597334677); }
+                h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+                h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+                return (h2 >>> 0).toString(16).padStart(8, '0') + (h1 >>> 0).toString(16).padStart(8, '0');
+            };
             K.docKeys = function (title, url) {
                 const u = String(url || '').trim().toLowerCase();
                 const m = u.match(/\/d\/([a-z0-9_-]{15,})/) || u.match(/[?&]id=([a-z0-9_-]{15,})/);
-                const urlKey = m ? 'gd:' + m[1] : u.replace(/^https?:\/\/(www\.)?/, '').replace(/[?#].*$/, '').replace(/\/+$/, '');
-                return { urlKey, titleKey: K.norm(title) };
+                const raw = m ? 'gd:' + m[1] : u.replace(/^https?:\/\/(www\.)?/, '').replace(/[?#].*$/, '').replace(/\/+$/, '');
+                return { urlKey: 'h:' + cyrb53(raw), urlKeyRaw: raw, titleKey: K.norm(title) };
             };
+            const sameUrl = (d, k) => !!d.urlKey && (d.urlKey === k.urlKey || d.urlKey === k.urlKeyRaw);
             const jaccard = (a, b) => {
                 const A = new Set(a.split(' ').filter(Boolean)), B = new Set(b.split(' ').filter(Boolean));
                 if (A.size < 3 || B.size < 3) return 0;
@@ -5199,7 +5206,7 @@
             };
             K.findDuplicate = function (title, url, subject, ignoreId) {
                 const k = K.docKeys(title, url), list = (K.data.docs || []).filter(d => d.status !== 'rejected' && d.id !== ignoreId);
-                const same = list.find(d => d.urlKey && d.urlKey === k.urlKey);
+                const same = list.find(d => sameUrl(d, k));
                 if (same) return { level: 'exact', doc: same, why: 'trùng đường link' };
                 const sameTitle = list.find(d => d.titleKey && d.titleKey === k.titleKey && K.norm(d.subject) === K.norm(subject));
                 if (sameTitle) return { level: 'exact', doc: sameTitle, why: 'trùng tiêu đề trong cùng môn' };
@@ -5327,7 +5334,8 @@
                 const warn = t.bad ? '<div class="text-xs text-rose-300 bg-rose-900/30 border border-rose-500/40 rounded-lg px-3 py-2"><i class="fa-solid fa-triangle-exclamation mr-1"></i>Cộng đồng cảnh báo tài liệu này có thể sai/kém chất lượng. Hãy đối chiếu trước khi dùng.</div>' : '';
                 let main;
                 if (d.status !== 'approved') main = '';
-                else if (open) main = '<a href="' + K.esc(K.safeUrl(d.url)) + '" target="_blank" rel="noopener noreferrer" class="flex-1 text-center px-4 py-2 bg-cyan-600 hover:bg-cyan-500 text-white font-bold rounded-lg text-sm"><i class="fa-solid fa-arrow-up-right-from-square mr-2"></i>Mở tài liệu</a>';
+                else if (open && d.url) main = '<a href="' + K.esc(K.safeUrl(d.url)) + '" target="_blank" rel="noopener noreferrer" class="flex-1 text-center px-4 py-2 bg-cyan-600 hover:bg-cyan-500 text-white font-bold rounded-lg text-sm"><i class="fa-solid fa-arrow-up-right-from-square mr-2"></i>Mở tài liệu</a>';
+                else if (open) main = '<button data-kdx-act="open" data-id="' + K.esc(d.id) + '" class="flex-1 text-center px-4 py-2 bg-cyan-600 hover:bg-cyan-500 text-white font-bold rounded-lg text-sm"><i class="fa-solid fa-arrow-up-right-from-square mr-2"></i>Mở tài liệu</button>';
                 else main = '<button data-kdx-act="unlock" data-id="' + d.id + '" class="flex-1 px-4 py-2 bg-amber-500 hover:bg-amber-400 text-slate-900 font-black rounded-lg text-sm"><i class="fa-solid fa-lock-open mr-2"></i>Mở khóa • ' + p + ' KD' + (p < d.price ? ' <s class="opacity-60 font-medium">' + d.price + '</s>' : '') + '</button>';
                 const rate = (d.status === 'approved' && !mineDoc) ? '<button data-kdx-act="rate" data-id="' + d.id + '" class="px-3 py-2 bg-slate-700 hover:bg-slate-600 text-slate-200 rounded-lg text-sm" title="Đánh giá / báo cáo"><i class="fa-regular fa-star mr-1"></i>Đánh giá</button>' : '';
                 const del = (mineDoc && d.status !== 'approved') ? '<button data-kdx-act="delete" data-id="' + d.id + '" class="px-3 py-2 bg-rose-500/20 hover:bg-rose-500 text-rose-300 hover:text-white rounded-lg text-sm" title="Xóa"><i class="fa-solid fa-trash-can"></i></button>' : '';
@@ -5349,6 +5357,7 @@
                     if (act === 'share') openShare();
                     else if (act === 'claim') await claim();
                     else if (act === 'unlock' && d) await unlock(d);
+                    else if (act === 'open' && d) await K.openDoc(d);
                     else if (act === 'rate' && d) openRate(d);
                     else if (act === 'delete' && d) {
                         if (!confirm('Xóa tài liệu "' + d.title + '"?')) return;
@@ -5359,16 +5368,26 @@
             async function claim() {
                 const uid = currentUser.uid, mine = (K.data.docs || []).filter(d => d.uid === uid && d.status === 'approved' && !d.rewardClaimed);
                 if (!mine.length) return;
-                for (const d of mine) await setDoc(K.doc('documents', d.id), { rewardClaimed: true }, { merge: true });
-                await K.addCoins(Math.round(mine.length * REWARD * K.mult()), 'tài liệu được duyệt');
+                const r = await K.eco('claimDocs', {}, 'tài liệu được duyệt');
+                if (!r.amount) K.toast('Không có phần thưởng mới.', 'warn');
             }
+            /* Mở link thật: tài liệu Premium không chứa url công khai → xin server (kiểm tra quyền phía server). */
+            K.openDoc = async function (d) {
+                const w = window.open('about:blank', '_blank');               // mở trước để không bị chặn pop-up
+                try {
+                    const r = await K.eco('docUrl', { docId: d.id });
+                    const url = K.safeUrl(r.url);
+                    if (url === '#') throw new Error('Tài liệu chưa có link hợp lệ.');
+                    if (w) { w.opener = null; w.location.href = url; } else window.open(url, '_blank', 'noopener');
+                } catch (err) { if (w) w.close(); throw err; }
+            };
             async function unlock(d) {
-                if (unlocked(d)) return K.toast('Bạn đã mở khóa tài liệu này rồi.');
+                if (unlocked(d)) return K.openDoc(d);
                 const p = price(d), have = K.coins();
                 if (have < p) return K.toast('Chưa đủ KD Credit (cần ' + p + ', bạn có ' + have + '). Điểm danh và làm nhiệm vụ để kiếm thêm nhé!', 'warn');
                 if (!confirm('Mở khóa "' + d.title + '" với ' + p + ' KD Credit?')) return;
-                await K.saveProfile({ kdCoins: have - p, kdUnlocked: { [d.id]: Date.now() } });
-                window.userKdCoins = have - p; K.paintCoins(); render();
+                await K.eco('unlock', { docId: d.id }, 'mở khóa tài liệu');
+                render();
                 K.toast('Đã mở khóa! Bấm "Mở tài liệu" để xem.');
             }
 
@@ -5463,9 +5482,10 @@
             const seedAnswered = () => Object.values(userScoresDB || {}).reduce((s, r) => s + (Number(r.total) || 0), 0);
             const answered = () => { const s = stats(); return s.answered == null ? seedAnswered() : s.answered; };
             const streak = () => userProfile.kdStreak || { last: '', count: 0 };
-            const yesterday = () => { const d = new Date(); d.setDate(d.getDate() - 1); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
-            const checkedToday = () => streak().last === K.today();
-            const liveStreak = () => { const s = streak(); return (s.last === K.today() || s.last === yesterday()) ? (s.count || 0) : 0; };
+            const vnDate = (off = 0) => new Date(Date.now() + 7 * 3600e3 + off * 864e5).toISOString().slice(0, 10);   // khớp giờ VN của server
+            const yesterday = () => vnDate(-1);
+            const checkedToday = () => streak().last === vnDate();
+            const liveStreak = () => { const s = streak(); return (s.last === vnDate() || s.last === yesterday()) ? (s.count || 0) : 0; };
 
             /* ── danh sách nhiệm vụ (module khác có thể thêm bằng KDX.quests.push) ── */
             K.quests.push(
@@ -5474,21 +5494,20 @@
                 { id: 'streak7', icon: 'fa-fire', color: 'rose', title: 'Lửa không tắt', desc: 'Điểm danh 7 ngày liên tiếp.', target: 7, progress: () => liveStreak(), reward: 60 }
             );
 
+            // Điểm danh / nhiệm vụ: server (kd_economy) tự kiểm tra điều kiện, tính thưởng và ghi sổ cái.
             async function checkin() {
                 if (checkedToday()) return K.toast('Hôm nay bạn đã điểm danh rồi!', 'warn');
-                const s = streak(), count = s.last === yesterday() ? (s.count || 0) + 1 : 1;
-                let reward = CHECKIN + (count % 7 === 0 ? STREAK_BONUS : 0);
-                reward = Math.round(reward * K.mult());
-                await K.saveProfile({ kdStreak: { last: K.today(), count } });
-                await K.addCoins(reward, 'điểm danh ngày ' + count + (count % 7 === 0 ? ' (thưởng mốc 7 ngày!)' : ''));
+                const r = await K.eco('checkin', {});
+                const count = (userProfile.kdStreak || {}).count || 1;
+                if (r.amount) K.toast('Điểm danh ngày ' + count + (count % 7 === 0 ? ' (thưởng mốc 7 ngày!)' : ''));
                 K.renderHub(); renderQuest();
             }
             async function claim(q) {
+                if (!q) return;
                 const done = (userProfile.kdQuests || {})[q.id];
                 if (done) return;
                 if (q.progress() < q.target) return K.toast('Chưa hoàn thành nhiệm vụ này.', 'warn');
-                await K.saveProfile({ kdQuests: { [q.id]: Date.now() } });
-                await K.addCoins(Math.round(q.reward * K.mult()), q.title);
+                await K.eco('quest', { questId: q.id }, q.title);
                 renderQuest();
             }
 
@@ -5539,18 +5558,9 @@
 
             /* ── thưởng KD khi hoàn thành bài: bọc hàm showResults có sẵn ── */
             async function onQuizFinished(sc, total) {
-                if (!currentUser || total < 5) return;                       // bài quá ngắn không tính
-                const st = stats(), today = K.today(), d = userProfile.kdDaily || {};
-                const usedToday = d.date === today ? (d.quiz || 0) : 0;
-                const acc = sc / total;
-                let reward = acc === 1 ? 5 : acc >= 0.8 ? 3 : 2;
-                reward = Math.min(Math.round(reward * K.mult()), Math.max(0, QUIZ_DAILY_CAP - usedToday));
-                await K.saveProfile({
-                    kdStats: { answered: answered() + total, perfect: (st.perfect || 0) + (acc === 1 ? 1 : 0) },
-                    kdDaily: { date: today, quiz: usedToday + reward }
-                });
-                if (reward > 0) await K.addCoins(reward, 'hoàn thành bài ' + sc + '/' + total);
-                else K.toast('Hôm nay bạn đã đạt trần thưởng làm bài (' + QUIZ_DAILY_CAP + ' KD). Mai quay lại nhé!', 'warn');
+                if (!currentUser || total < 5 || total > 500) return;        // bài quá ngắn không tính
+                const r = await K.eco('quiz', { score: sc, total }, 'hoàn thành bài ' + sc + '/' + total);
+                if (!r.amount) K.toast('Hôm nay bạn đã đạt trần thưởng làm bài (' + QUIZ_DAILY_CAP + ' KD). Mai quay lại nhé!', 'warn');
             }
             const oldShow = window.showResults;
             window.showResults = async function () {
@@ -5845,7 +5855,8 @@
                 return '<div class="p-4 rounded-2xl bg-slate-900/60 border ' + (t.bad ? 'border-rose-500/50' : 'border-slate-700') + '">' +
                     '<div class="flex flex-wrap items-start justify-between gap-2"><div class="min-w-0"><div class="font-bold text-white leading-snug">' + K.esc(d.title) + (d.verified ? ' <i class="fa-solid fa-circle-check text-emerald-400" title="Đã xác thực"></i>' : '') + (d.premium ? ' <span class="text-amber-300 text-xs font-black"><i class="fa-solid fa-crown"></i> ' + d.price + ' KD</span>' : '') + '</div>' +
                     '<div class="text-xs text-slate-400 mt-1">' + K.esc(d.subject) + ' • ' + K.esc(d.teacher || 'Chưa rõ GV') + ' • ' + K.esc(d.type || 'Khác') + ' • bởi <b class="text-slate-300">' + K.esc(d.authorName || 'Ẩn danh') + '</b> • ' + K.dateVN(K.ts(d.createdAt)) + '</div></div>' +
-                    '<a href="' + K.esc(K.safeUrl(d.url)) + '" target="_blank" rel="noopener noreferrer" class="shrink-0 px-3 py-2 bg-slate-800 hover:bg-slate-700 text-cyan-300 rounded-lg text-xs font-bold border border-slate-600"><i class="fa-solid fa-arrow-up-right-from-square mr-1"></i>Xem link</a></div>' +
+                    (d.url ? '<a href="' + K.esc(K.safeUrl(d.url)) + '" target="_blank" rel="noopener noreferrer" class="shrink-0 px-3 py-2 bg-slate-800 hover:bg-slate-700 text-cyan-300 rounded-lg text-xs font-bold border border-slate-600"><i class="fa-solid fa-arrow-up-right-from-square mr-1"></i>Xem link</a>'
+                        : '<button data-kdx-a="openlink" data-id="' + K.esc(d.id) + '" class="shrink-0 px-3 py-2 bg-slate-800 hover:bg-slate-700 text-cyan-300 rounded-lg text-xs font-bold border border-slate-600"><i class="fa-solid fa-arrow-up-right-from-square mr-1"></i>Xem link</button>') + '</div>' +
                     (d.note ? '<p class="text-sm text-slate-300 mt-2">' + K.esc(d.note) + '</p>' : '') +
                     (d.status === 'rejected' && d.rejectReason ? '<p class="text-xs text-rose-300 mt-2">Lý do từ chối: ' + K.esc(d.rejectReason) + '</p>' : '') +
                     '<div class="text-xs mt-2 text-slate-400">' + (t.n ? '<span class="text-amber-300 font-bold">★ ' + t.avg.toFixed(1) + '</span> (' + t.n + ' lượt đánh giá)' : 'Chưa có đánh giá') + '</div>' + flagTxt + dupTxt +
@@ -5918,6 +5929,20 @@
             /* ───────────── XỬ LÝ NÚT BẤM ───────────── */
             const upd = (id, f) => setDoc(K.doc('documents', id), Object.assign({ reviewedBy: K.myName(), reviewedAt: Date.now() }, f), { merge: true });
             const priceOf = d => Math.max(0, Math.round(Number(drafts[d.id] != null ? drafts[d.id] : d.price) || 0));
+            // Premium: link thật chuyển vào documents/{id}/secret/main (chỉ chủ bài, nhân sự, người đã mở khóa đọc được)
+            const secretRef = id => K.doc('documents', id, 'secret', 'main');
+            const subjCode = s => String(s || '').trim().replace(/[\/.\s]+/g, '_');
+            async function updWithPrice(d, p, f) {
+                if (p > 0) {
+                    if (d.url) await setDoc(secretRef(d.id), { url: d.url, subjectCode: subjCode(d.subject) });
+                    await upd(d.id, Object.assign(f, { premium: true, price: p }, d.url ? { url: deleteField() } : {}));
+                } else {
+                    let url = d.url;
+                    if (!url) { const s = await getDoc(secretRef(d.id)); url = s.exists() ? s.data().url : ''; }
+                    await upd(d.id, Object.assign(f, { premium: false, price: 0 }, url ? { url } : {}));
+                    if (!d.url && url) await deleteDoc(secretRef(d.id));
+                }
+            }
             async function onClick(e) {
                 const tb = e.target.closest('[data-kdx-tab]');
                 if (tb) { state.tab = tb.dataset.kdxTab; draw(); return; }
@@ -5926,8 +5951,9 @@
                 try {
                     if (a === 'filter') { state.docFilter = b.dataset.f; view(); return; }
                     if (a === 'scan') { state.dup = scanDuplicates(); view(); return; }
-                    if (a === 'approve' || a === 'verify') { const p = priceOf(d); await upd(id, { status: 'approved', verified: a === 'verify', premium: p > 0, price: p, rejectReason: '' }); delete drafts[id]; K.toast('Đã duyệt tài liệu.'); }
-                    else if (a === 'saveprice') { const p = priceOf(d); await upd(id, { premium: p > 0, price: p }); delete drafts[id]; K.toast(p > 0 ? 'Đã đặt giá ' + p + ' KD.' : 'Tài liệu chuyển sang miễn phí.'); }
+                    if (a === 'openlink' && d) { if (K.openDoc) await K.openDoc(d); return; }
+                    if (a === 'approve' || a === 'verify') { const p = priceOf(d); await updWithPrice(d, p, { status: 'approved', verified: a === 'verify', rejectReason: '' }); delete drafts[id]; K.toast('Đã duyệt tài liệu.'); }
+                    else if (a === 'saveprice') { const p = priceOf(d); await updWithPrice(d, p, {}); delete drafts[id]; K.toast(p > 0 ? 'Đã đặt giá ' + p + ' KD.' : 'Tài liệu chuyển sang miễn phí.'); }
                     else if (a === 'verifyonly' || a === 'unverify') { await upd(id, { verified: a === 'verifyonly' }); K.toast(a === 'verifyonly' ? 'Đã xác thực tài liệu.' : 'Đã bỏ xác thực.'); }
                     else if (a === 'dismiss') { await upd(id, { flagsResetAt: Date.now() }); K.toast('Đã bỏ qua các báo cáo hiện có.'); }
                     else if (a === 'reject') { const r = prompt('Lý do từ chối / gỡ (người đăng sẽ thấy):', 'Nội dung không phù hợp hoặc trùng lặp'); if (r === null) return; await upd(id, { status: 'rejected', verified: false, rejectReason: r.slice(0, 160) }); K.toast('Đã từ chối / gỡ tài liệu.', 'warn'); }
@@ -6221,7 +6247,7 @@
                     if (!snap.exists()) {
                         await setDoc(ref, { username: id, fullname: displayName, email: email, loginMethod: 'ueh-mail' }, { merge: true });
                     }
-                    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'registeredUsers', id), { exists: true, username: id, email: email }, { merge: true });
+                    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'registeredUsers', id), { exists: true, username: id, email: email, uid: user.uid }, { merge: true });
 
                 } catch (e) {
                     document.getElementById('loading-overlay').classList.add('hidden');
@@ -6246,22 +6272,24 @@
             const FS = 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
             const MAX_GIFT = 50000;                       // trần mỗi lần cho Admin thường
             const evRef = () => K.doc('kdDrops', 'current');
-            const myId = () => String((userProfile && userProfile.username) || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+            // ID lấy từ EMAIL đăng nhập (không dùng userProfile.username vì người dùng tự sửa được)
+            const myId = () => String((currentUser && currentUser.email) || '').split('@')[0].toLowerCase().replace(/[^a-z0-9]/g, '');
             let ev = null, tick = null, busy = false;
             const inFly = new Set();
             const F = 'w-full bg-slate-900 border border-slate-600 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-yellow-400';
 
             /* ── 1. Nhận quà tặng (mọi user): tự cộng KD khi có quà gửi tới ID của mình ── */
             K.onBoot.push(() => {
-                K.watch('gifts', ['kdGifts'], async list => {
-                    for (const g of list.filter(x => x.to === myId() && !x.claimed && !inFly.has(x.id))) {
-                        inFly.add(g.id);
-                        try {
-                            await setDoc(K.doc('kdGifts', g.id), { claimed: true, claimedAt: Date.now() }, { merge: true });
-                            await K.addCoins(Number(g.amount) || 0, g.msg || 'Quà từ Admin');
-                        } catch (e) { console.warn(e); }
-                    }
-                });
+                // Chỉ đọc quà gửi tới ID của mình (rules chặn đọc quà người khác); nhận quà qua server.
+                import(FS).then(m => {
+                    if (!myId()) return;
+                    K.listen(onSnapshot(m.query(K.col('kdGifts'), m.where('to', '==', myId()), m.where('claimed', '==', false)), async snap => {
+                        const fresh = snap.docs.filter(s => !inFly.has(s.id));
+                        if (!fresh.length) return;
+                        fresh.forEach(s => inFly.add(s.id));
+                        try { await K.eco('claimGifts', {}, 'Quà từ Admin'); } catch (e) { console.warn('[provjp] gifts:', e.message); fresh.forEach(s => inFly.delete(s.id)); }
+                    }, e => console.warn('[provjp] gifts:', e.message)));
+                }).catch(e => console.warn(e));
                 /* ── 2. Event: lắng nghe realtime ── */
                 K.listen(onSnapshot(evRef(), s => { ev = s.exists() ? s.data() : null; drawBanner(); drawMonitor(); },
                     e => console.warn('[provjp] event:', e.message)));
@@ -6291,16 +6319,7 @@
             async function claim() {
                 if (busy || !currentUser) return; busy = true;
                 try {
-                    const m = await import(FS);
-                    const reward = await m.runTransaction(db, async tx => {
-                        const s = await tx.get(evRef()); if (!s.exists()) throw new Error('Event đã kết thúc.');
-                        const e = s.data();
-                        if (e.expireAt <= Date.now() || e.remaining <= 0) throw new Error('Event đã hết hạn hoặc hết slot.');
-                        if (e.claimed && e.claimed[currentUser.uid]) throw new Error('Bạn đã nhận event này rồi.');
-                        tx.update(evRef(), { remaining: e.remaining - 1, ['claimed.' + currentUser.uid]: { name: K.myName(), t: Date.now() } });
-                        return e.reward;
-                    });
-                    await K.addCoins(reward, 'Event online');
+                    await K.eco('claimDrop', {}, 'Event online');     // server kiểm tra hạn, slot, nhận trùng
                 } catch (err) { K.toast(err.message || String(err), 'warn'); } finally { busy = false; }
             }
             document.addEventListener('click', e => { if (e.target.closest('[data-pj-claim]')) claim(); });
@@ -6382,7 +6401,7 @@
             const ST = 'https://www.gstatic.com/firebasejs/11.6.1/firebase-storage.js';
             const REGION = 'asia-southeast1';
             const MIN_GPA = 8.0, REWARD = 15, DAILY_CAP = 60;
-            const FLAGS = window.KDX_M9_FLAGS = Object.assign({ functions: true, interceptLegacyReward: false, badge: true }, window.KDX_M9_FLAGS || {});
+            const FLAGS = window.KDX_M9_FLAGS = Object.assign({ functions: true, badge: true }, window.KDX_M9_FLAGS || {});
             const subjectCode = s => String(s || '').trim().replace(/[\/.\s]+/g, '_');
             const showSubject = c => String(c || '').replace(/_/g, ' ');
             const verOf = d => Number(d && d.contentVersion) || 1;
@@ -6499,18 +6518,7 @@
                 if (c && !c._m9obs) { c._m9obs = new MutationObserver(decorateAdmin); c._m9obs.observe(c, { childList: true, subtree: true }); decorateAdmin(); }
             }).observe(document.body, { childList: true });
 
-            /* ── 3. Chặn luồng thưởng KD cũ (client không còn được tự cộng kdCoins) — mặc định TẮT ── */
-            document.addEventListener('click', async function (e) {
-                if (!FLAGS.interceptLegacyReward) return;
-                const dBtn = e.target.closest('#kdx-docs-root [data-kdx-act="claim"]'), qBtn = e.target.closest('#kdx-quest-root [data-kdx-q]');
-                if (!dBtn && !qBtn) return;
-                e.stopImmediatePropagation(); e.preventDefault();
-                try {
-                    const r = await call('m9_claimLegacyReward', dBtn ? { type: 'doc' } : { type: 'quest', targetId: qBtn.dataset.kdxQ });
-                    if (r.amount) { window.userKdCoins = (K.coins() || 0) + r.amount; K.paintCoins(); }
-                    K.toast(r.amount ? '+' + r.amount + ' KD Credit' : 'Không có phần thưởng mới.');
-                } catch (err) { K.toast('Lỗi: ' + (err.message || err), 'err'); }
-            }, true);
+            /* ── 3. (Đã gỡ) Luồng thưởng KD cũ: mọi giao dịch KD nay đi qua Cloud Function kd_economy ── */
 
             /* ── 4. Giao diện chính ── */
             const F = 'w-full bg-slate-900/80 border border-slate-600 rounded-xl py-2.5 px-3 text-white text-sm focus:outline-none focus:border-emerald-500';
@@ -6566,7 +6574,8 @@
                 const mineHtml = mine.map(v => {
                     const d = (K.data.docs || []).find(x => x.id === v.docId); if (!d) return '';
                     return '<div data-m9-card="' + K.esc(v.docId) + '" data-v="' + v.contentVersion + '" class="p-4 rounded-2xl bg-emerald-900/20 border border-emerald-500/40 space-y-3"><div class="font-bold text-white">' + K.esc(d.title) + ' <span class="text-xs text-slate-400 font-normal">· ' + K.esc(d.subject) + ' · ' + K.esc(d.teacher || 'chưa rõ GV') + ' · v' + v.contentVersion + '</span></div>' +
-                        '<a href="' + K.esc(K.safeUrl(d.url)) + '" target="_blank" rel="noopener noreferrer" class="inline-block text-sm text-cyan-300 hover:underline"><i class="fa-solid fa-arrow-up-right-from-square mr-1"></i>Mở tài liệu để kiểm tra</a>' +
+                        (d.url ? '<a href="' + K.esc(K.safeUrl(d.url)) + '" target="_blank" rel="noopener noreferrer" class="inline-block text-sm text-cyan-300 hover:underline"><i class="fa-solid fa-arrow-up-right-from-square mr-1"></i>Mở tài liệu để kiểm tra</a>'
+                            : '<button data-m9-a="open" data-id="' + K.esc(d.id) + '" class="inline-block text-sm text-cyan-300 hover:underline"><i class="fa-solid fa-arrow-up-right-from-square mr-1"></i>Mở tài liệu để kiểm tra</button>') +
                         ['correctAnswers|Đáp án / nội dung chính xác', 'correctLecturer|Đúng giảng viên', 'stillRelevant|Còn phù hợp với đề hiện hành'].map(x => { const [k, l] = x.split('|'); return '<label class="flex items-center gap-2.5 text-sm text-slate-200 cursor-pointer select-none"><input type="checkbox" role="switch" aria-checked="false" data-m9-ck="' + k + '" class="liquid-glass-switch liquid-glass-switch--sm liquid-glass-switch--mint"> ' + l + '</label>'; }).join('') +
                         '<input data-m9-tsem class="' + F + '" placeholder="Học kỳ tài liệu áp dụng (VD: HK1 2025-2026)" value="' + K.esc(d.targetSemester || '') + '">' +
                         '<div class="flex gap-2"><button data-m9-a="verify" class="flex-1 py-2.5 bg-emerald-500 hover:bg-emerald-400 text-slate-900 font-black rounded-xl text-sm"><i class="fa-solid fa-badge-check mr-2"></i>Xác nhận & gắn nhãn Verified</button><button data-m9-a="release" class="px-4 py-2.5 bg-slate-700 hover:bg-slate-600 text-slate-200 rounded-xl text-sm">Nhả bài</button></div></div>';
@@ -6613,7 +6622,7 @@
             /* ── 5. Hành động ── */
             async function submitApply() {
                 const g = id => document.getElementById(id), msg = g('m9-msg'), say = (t, bad) => { msg.innerHTML = '<span class="' + (bad ? 'text-rose-400' : 'text-emerald-300') + '">' + K.esc(t) + '</span>'; };
-                const subject = g('m9-subj').value.trim(), gpa = Number(g('m9-gpa').value), sem = g('m9-sem').value.trim() || 'chưa xác định', file = g('m9-file').files[0];
+                const subject = g('m9-subj').value.trim(), gpa = Number(g('m9-gpa').value), sem = (g('m9-sem').value.trim() || 'chưa xác định').slice(0, 40), file = g('m9-file').files[0];
                 if (!subject) return say('Hãy chọn hoặc nhập môn học.', 1);
                 if (!(gpa >= 0 && gpa <= 10)) return say('Điểm phải nằm trong khoảng 0–10.', 1);
                 if (gpa < MIN_GPA) return say('Điểm môn phải từ ' + MIN_GPA.toFixed(1) + ' trở lên mới đăng ký được.', 1);
@@ -6639,6 +6648,7 @@
                 const a = b.dataset.m9A, id = b.dataset.id;
                 if (a === 'tab') { ui.tab = b.dataset.t; draw(); return; }
                 if (a === 'apply') return submitApply();
+                if (a === 'open') { const d = (K.data.docs || []).find(x => x.id === id); if (d && K.openDoc) K.openDoc(d).catch(err => K.toast('Lỗi: ' + (err.message || err), 'err')); return; }
                 if (ui.busy) return; ui.busy = true; b.disabled = true;
                 try {
                     if (a === 'claim') { await call('m9_claimDocument', { docId: id, contentVersion: Number(b.dataset.v) }); K.toast('Đã nhận duyệt. Hãy mở tài liệu và hoàn thành checklist.'); }
