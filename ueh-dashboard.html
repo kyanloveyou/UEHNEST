@@ -37,7 +37,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Manrope:wght@600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@500;600;700&family=Be+Vietnam+Pro:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Manrope:wght@600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
@@ -1162,6 +1162,178 @@
             border-color: var(--ux-accent) !important;
             box-shadow: 0 0 0 4px var(--ux-accent-soft) !important;
         }
+        /* ==========================================================================
+           BENTO NĂNG ĐỘNG — theme chính (Lexend + Be Vietnam Pro, kem ấm, teal UEH)
+           ========================================================================== */
+        :root:not(.dark) {
+            --ux-bg: #FFF7F0;
+            --ux-page: #FFF7F0;
+            --ux-surface: #FFFFFF;
+            --ux-surface-2: #FFF1E6;
+            --ux-surface-3: #F3E6DA;
+            --ux-ink: #1C1B1A;
+            --ux-ink-2: #5C5853;
+            --ux-ink-3: #8A847D;
+            --ux-line: #F3E6DA;
+            --ux-line-2: #E8D5C4;
+            --ux-accent: #005f69;
+            --ux-accent-soft: rgba(0, 95, 105, 0.12);
+            --ux-shadow: rgba(120, 70, 30, 0.12);
+            --ux-shadow-strong: rgba(120, 70, 30, 0.22);
+            --g-bar: rgba(255, 247, 240, 0.85);
+            --card-shadow: inset 0 0 0 2px var(--ux-line), 0 10px 28px -20px var(--ux-shadow);
+            --card-shadow-hover: inset 0 0 0 2px var(--ux-line-2), 0 22px 44px -24px var(--ux-shadow-strong);
+        }
+        html.dark {
+            --ux-accent: #4FC3CC;
+            --ux-accent-soft: rgba(79, 195, 204, 0.15);
+            --ux-grad: linear-gradient(120deg, #4FC3CC, #FFB020);
+        }
+        html[data-ux-accent="workbench"]:not(.dark) { --ux-page: #F4F4EF; }
+
+        body {
+            font-family: 'Be Vietnam Pro', "Pretendard Variable", 'Inter', system-ui, sans-serif;
+            letter-spacing: 0;
+        }
+        h1, h2, h3, h4, .font-display {
+            font-family: 'Lexend', 'Be Vietnam Pro', system-ui, sans-serif;
+            letter-spacing: -0.015em;
+        }
+        ::selection { background: rgba(255, 212, 59, 0.6); color: #1C1B1A; }
+
+        .bento-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 18px;
+        }
+        .bento-hero {
+            grid-column: span 2;
+            min-width: 0;
+            border-radius: 28px;
+            background: var(--ueh-primary);
+            color: #FFFFFF;
+            padding: 32px;
+            min-height: 240px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 24px;
+        }
+        @media (max-width: 640px) {
+            .bento-hero { grid-column: auto; padding: 24px; }
+        }
+        .bento-hero-kicker { margin: 0; font-size: 14px; color: #CDEBEE; font-weight: 500; }
+        .bento-hero-kicker .hub-display-name { color: #FFFFFF; font-weight: 700; }
+        .bento-hero-title {
+            margin: 8px 0 0;
+            font-weight: 700;
+            font-size: clamp(26px, 4vw, 38px);
+            line-height: 1.12;
+            color: #FFFFFF;
+        }
+        .bento-cta, .bento-ghost {
+            display: inline-flex; align-items: center;
+            height: 52px; padding: 0 22px; border-radius: 16px;
+            font-family: 'Lexend', sans-serif; font-weight: 600; font-size: 15px;
+            transition: transform 0.4s var(--ux-spring), background-color 0.25s var(--ux-ease);
+        }
+        .bento-cta { background: #FFD43B; color: #1C1B1A; }
+        .bento-cta:hover { background: #FFC61A; transform: translateY(-2px); }
+        .bento-ghost { border: 2px solid rgba(255, 255, 255, 0.4); color: #FFFFFF; }
+        .bento-ghost:hover { background: rgba(255, 255, 255, 0.12); transform: translateY(-2px); }
+        .bento-cta:active, .bento-ghost:active, .bento-wallet:active, .bento-mod:active, .bento-tile:active { transform: scale(0.975); }
+
+        .bento-wallet {
+            min-width: 0;
+            border-radius: 28px;
+            background: #B9470A;
+            color: #FFFFFF;
+            padding: 26px;
+            min-height: 240px;
+            display: flex; flex-direction: column; justify-content: space-between; gap: 12px;
+            transition: transform 0.45s var(--ux-spring), box-shadow 0.3s var(--ux-ease);
+        }
+        .bento-wallet:hover { transform: translateY(-3px); box-shadow: 0 22px 40px -22px rgba(185, 71, 10, 0.7); }
+        .bento-wallet-kicker { font-size: 13px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #FFE1CC; }
+        .bento-wallet-num {
+            font-family: 'Lexend', sans-serif; font-weight: 700;
+            font-size: clamp(48px, 6vw, 68px); line-height: 1;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .bento-prefs {
+            border-radius: 20px;
+            background: var(--ux-surface);
+            box-shadow: inset 0 0 0 2px var(--ux-line);
+            padding: 12px 18px;
+            color: var(--ux-ink-2);
+        }
+        .bento-chip {
+            padding: 2px 10px; border-radius: 999px; font-size: 11px; font-weight: 600;
+            background: var(--ux-surface-2); color: var(--ux-ink); box-shadow: inset 0 0 0 1.5px var(--ux-line-2);
+        }
+
+        .bento-mod {
+            min-width: 0;
+            border-radius: 28px;
+            padding: 26px;
+            min-height: 200px;
+            text-align: left;
+            display: flex; flex-direction: column; align-items: flex-start; gap: 10px;
+            color: #1C1B1A;
+            background: var(--mod-bg);
+            transition: transform 0.45s var(--ux-spring), box-shadow 0.3s var(--ux-ease);
+        }
+        .bento-mod:hover { transform: translateY(-3px); box-shadow: 0 20px 36px -24px var(--mod-ic); }
+        .bento-mod--teal { --mod-bg: #DFF1F2; --mod-ic: #005f69; --mod-sub: #3D4B4C; }
+        .bento-mod--orange { --mod-bg: #FFEBDC; --mod-ic: #B9470A; --mod-sub: #5A3E2E; }
+        .bento-mod--violet { --mod-bg: #EEE9FF; --mod-ic: #5B45C9; --mod-sub: #463D6B; }
+        .bento-mod-icon {
+            width: 48px; height: 48px; border-radius: 14px;
+            background: var(--mod-ic); color: #FFFFFF;
+            display: flex; align-items: center; justify-content: center; font-size: 20px;
+        }
+        .bento-mod-title { margin: 4px 0 0; font-size: 22px; font-weight: 700; color: inherit; }
+        .bento-mod-desc { margin: 0; color: var(--mod-sub); font-size: 14.5px; flex: 1; }
+        .bento-mod-link { font-size: 13px; font-weight: 600; color: var(--mod-ic); transition: transform 0.3s var(--ux-ease); }
+        .bento-mod:hover .bento-mod-link { transform: translateX(4px); }
+
+        html.dark .bento-mod { color: var(--ux-ink); }
+        html.dark .bento-mod--teal { --mod-bg: #0F2A2D; --mod-ic: #2A9AA4; --mod-sub: #A9C9CB; }
+        html.dark .bento-mod--orange { --mod-bg: #2E1C12; --mod-ic: #D2601E; --mod-sub: #DDBBA6; }
+        html.dark .bento-mod--violet { --mod-bg: #1E1A33; --mod-ic: #7A66E0; --mod-sub: #C2B9EA; }
+        html.dark .bento-mod-link { color: var(--ux-ink); }
+        html.dark .bento-hero { background: #0B4A52; }
+        html.dark .bento-wallet { background: #8E3A0C; }
+
+        #kdx-hub-extra > button.bento-tile {
+            border-radius: 22px !important;
+            background-color: var(--ux-surface) !important;
+            box-shadow: inset 0 0 0 2px var(--ux-line);
+            border: 0 !important;
+            transition: transform 0.45s var(--ux-spring), box-shadow 0.3s var(--ux-ease);
+        }
+        #kdx-hub-extra > button.bento-tile:hover {
+            transform: translateY(-2.5px);
+            box-shadow: inset 0 0 0 2px var(--ueh-primary), 0 18px 32px -22px var(--ux-shadow-strong);
+        }
+        .bento-tile-icon { border-radius: 14px; background: #DFF1F2; color: var(--ueh-primary); }
+        html.dark .bento-tile-icon { background: #0F2A2D; color: #4FC3CC; }
+        .bento-tile-title { color: var(--ux-ink); transition: color 0.25s var(--ux-ease); }
+        .bento-tile:hover .bento-tile-title { color: var(--ueh-primary); }
+        html.dark .bento-tile:hover .bento-tile-title { color: #4FC3CC; }
+
+        .bento-logout {
+            display: inline-flex; align-items: center;
+            padding: 10px 20px; border-radius: 16px;
+            font-size: 14px; font-weight: 600;
+            background: var(--ux-surface); color: var(--ux-ink-2);
+            box-shadow: inset 0 0 0 2px var(--ux-line);
+            transition: color 0.2s, box-shadow 0.2s, background-color 0.2s;
+        }
+        .bento-logout:hover { color: #C2264B; background: #FFF0F2; box-shadow: inset 0 0 0 2px #F7C5CF; }
+        html.dark .bento-logout:hover { color: #FF7D8C; background: rgba(255, 125, 140, 0.1); box-shadow: inset 0 0 0 2px rgba(255, 125, 140, 0.35); }
+
     </style>
 
 
@@ -1806,114 +1978,91 @@
     <!-- SẢNH CHÍNH (HUB) SAU KHI ĐĂNG NHẬP -->
     <div id="main-hub-section" class="hidden w-full max-w-6xl px-2 sm:px-4 mt-4 flex-col items-center">
 
-        <!-- Khung Header: Tên + Ví KD Coin chuẩn Coursera/Canvas + Lucian Labs Ambient Surface -->
-        <div class="w-full flex flex-col mb-6 gap-4 ueh-surface lucian-ambient-banner p-6 sm:p-7 rounded-2xl border-l-4 border-l-[#005f69]">
-            <div class="w-full flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-                <div class="text-left">
-                    <div class="inline-flex items-center gap-2 text-[11px] font-mono font-semibold text-[#005f69] dark:text-teal-400 uppercase tracking-widest mb-1.5">
-                        <span class="lucian-kicker-dot"></span>
-                        <span>001 // PERSONAL ACADEMIC WORKBENCH</span>
-                    </div>
-                    <h2 class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Xin chào, <span class="text-[#005f69] dark:text-teal-400 hub-display-name"></span></h2>
-                    <p class="text-slate-500 dark:text-slate-400 text-sm mt-1">Chọn phân hệ bên dưới để bắt đầu ôn luyện học phần, tra cứu tài liệu hoặc theo dõi lịch thi.</p>
+        <!-- Bento năng động: hero chào + ví KD -->
+        <div id="hub-bento-top" class="bento-grid w-full mb-[18px]">
+            <section class="bento-hero">
+                <div>
+                    <p class="bento-hero-kicker">Chào <span class="hub-display-name"></span></p>
+                    <h2 class="bento-hero-title">Hôm nay mình ôn gì?<br>Giữ nhịp học mỗi ngày nhé!</h2>
                 </div>
+                <div class="flex flex-wrap gap-3">
+                    <button type="button" onclick="window.openQuizDashboard()" class="bento-cta">
+                        Bắt đầu ôn ngay <i class="fa-solid fa-arrow-right ml-2"></i>
+                    </button>
+                    <button type="button" onclick="window.openQuestCenter()" class="bento-ghost">
+                        <i class="fa-solid fa-calendar-check mr-2"></i> Điểm danh &amp; nhiệm vụ
+                    </button>
+                </div>
+            </section>
 
-                <!-- Nút Ví KD Coin -->
-                <button onclick="window.openQuestCenter()"
-                    class="group flex items-center bg-amber-50/90 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-700/60 hover:border-amber-400 px-4 py-2.5 rounded-2xl transition-all shrink-0 shadow-sm">
-                    <div class="w-9 h-9 bg-amber-500 rounded-xl flex items-center justify-center mr-3 text-white ueh-keep-white font-bold text-sm shadow-sm">
-                        KD
-                    </div>
-                    <div class="text-left pr-1">
-                        <div class="text-[10px] text-amber-800/70 dark:text-amber-300/70 font-semibold uppercase tracking-wider leading-none mb-1">Điểm thưởng học tập</div>
-                        <div class="text-amber-700 dark:text-amber-400 font-bold text-base leading-none font-mono"><span class="kd-coin-display">0</span> <span class="text-xs font-sans font-medium">Credit</span></div>
-                    </div>
-                </button>
-            </div>
-
-            <!-- Thanh Tùy Chỉnh Trải Nghiệm Lucian Labs & Công Tắc iOS Liquid Glass -->
-            <div class="w-full pt-3.5 border-t border-slate-200/70 dark:border-slate-700/70 flex flex-wrap items-center justify-between gap-3 text-xs">
-                <div class="flex flex-wrap items-center gap-4 sm:gap-6">
-                    <div class="inline-flex items-center gap-2.5">
-                        <button id="switch-ambient-glow" type="button" role="switch" aria-checked="true" aria-label="Bật hoặc tắt hiệu ứng ánh sáng nền Oklab"
-                            onclick="window.toggleUXPreference('ambient', this)"
-                            class="liquid-glass-switch liquid-glass-switch--sm">
-                            <span class="liquid-glass-thumb"></span>
-                        </button>
-                        <span class="font-medium text-slate-600 dark:text-slate-300 select-none cursor-pointer" onclick="document.getElementById('switch-ambient-glow').click()">
-                            <i class="fa-solid fa-wand-magic-sparkles text-[#005f69] dark:text-teal-400 mr-1"></i> Ánh sáng Oklab Ambient
-                        </span>
-                    </div>
-                    <div class="inline-flex items-center gap-2.5">
-                        <button id="switch-focus-mode" type="button" role="switch" aria-checked="false" aria-label="Bật hoặc tắt chế độ tập trung tối đa"
-                            onclick="window.toggleUXPreference('focus', this)"
-                            class="liquid-glass-switch liquid-glass-switch--sm liquid-glass-switch--violet">
-                            <span class="liquid-glass-thumb"></span>
-                        </button>
-                        <span class="font-medium text-slate-600 dark:text-slate-300 select-none cursor-pointer" onclick="document.getElementById('switch-focus-mode').click()">
-                            <i class="fa-solid fa-bullseye text-violet-600 dark:text-violet-400 mr-1"></i> Chế độ Tập trung (Zen)
-                        </span>
-                    </div>
+            <!-- Nút Ví KD Coin -->
+            <button type="button" onclick="window.openQuestCenter()" class="bento-wallet text-left">
+                <span class="bento-wallet-kicker">Điểm thưởng học tập</span>
+                <div>
+                    <div class="bento-wallet-num"><span class="kd-coin-display">0</span></div>
+                    <div class="font-semibold">KD Credit trong ví</div>
                 </div>
-                <div class="flex items-center gap-1.5 lg:hidden">
-                    <span class="text-[11px] text-slate-400 mr-1">Accent:</span>
-                    <button type="button" onclick="window.setUXAccent('ueh')" class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">UEH</button>
-                    <button type="button" onclick="window.setUXAccent('lucian')" class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">Lucian</button>
-                    <button type="button" onclick="window.setUXAccent('workbench')" class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">Studio</button>
-                </div>
-            </div>
-        </div>
-
-        <!-- Lưới 3 phân hệ chính chuẩn LMS Bento (24px radius, 1px hairline, spring physics) -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-5 w-full">
-            <button onclick="window.openQuizDashboard()"
-                class="ueh-card-interactive p-6 rounded-2xl flex flex-col items-start text-left group relative overflow-hidden">
-                <div class="w-full flex items-center justify-between mb-4">
-                    <div class="w-12 h-12 bg-[#e6f4f5] dark:bg-teal-950/80 rounded-xl flex items-center justify-center text-[#005f69] dark:text-teal-400 border border-[#005f69]/15">
-                        <i class="fa-solid fa-book-open-reader text-xl"></i>
-                    </div>
-                    <span class="text-[11px] font-mono font-semibold uppercase tracking-wider px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">01 · Học phần & Đề thi</span>
-                </div>
-                <h3 class="text-lg font-bold text-slate-900 dark:text-white mb-1.5 group-hover:text-[#005f69] dark:group-hover:text-teal-400 transition-colors">Khu Vực Huấn Luyện</h3>
-                <p class="text-slate-500 dark:text-slate-400 text-sm leading-relaxed mb-5 flex-1">Luyện tập câu hỏi trắc nghiệm theo từng chương, làm đề thi thử định kỳ và ôn tập câu sai.</p>
-                <span class="inline-flex items-center text-xs font-semibold text-[#005f69] dark:text-teal-400 group-hover:translate-x-1 transition-transform">
-                    Vào danh sách môn học <i class="fa-solid fa-arrow-right ml-1.5"></i>
-                </span>
-            </button>
-
-            <button onclick="window.openDocumentArchive()"
-                class="ueh-card-interactive p-6 rounded-2xl flex flex-col items-start text-left group relative overflow-hidden">
-                <div class="w-full flex items-center justify-between mb-4">
-                    <div class="w-12 h-12 bg-blue-50 dark:bg-blue-950/80 rounded-xl flex items-center justify-center text-[#0056d2] dark:text-blue-400 border border-blue-500/15">
-                        <i class="fa-solid fa-folder-open text-xl"></i>
-                    </div>
-                    <span class="text-[11px] font-mono font-semibold uppercase tracking-wider px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">02 · Thư viện số</span>
-                </div>
-                <h3 class="text-lg font-bold text-slate-900 dark:text-white mb-1.5 group-hover:text-[#0056d2] dark:group-hover:text-blue-400 transition-colors">Kho Tài Liệu</h3>
-                <p class="text-slate-500 dark:text-slate-400 text-sm leading-relaxed mb-5 flex-1">Tra cứu đề cương, slide bài giảng, tóm tắt lý thuyết và tài liệu được cộng đồng bảo chứng.</p>
-                <span class="inline-flex items-center text-xs font-semibold text-[#0056d2] dark:text-blue-400 group-hover:translate-x-1 transition-transform">
-                    Mở thư viện tài liệu <i class="fa-solid fa-arrow-right ml-1.5"></i>
-                </span>
-            </button>
-
-            <button onclick="window.openScheduleDashboard()"
-                class="ueh-card-interactive p-6 rounded-2xl flex flex-col items-start text-left group relative overflow-hidden">
-                <div class="w-full flex items-center justify-between mb-4">
-                    <div class="w-12 h-12 bg-orange-50 dark:bg-orange-950/80 rounded-xl flex items-center justify-center text-[#f26f21] dark:text-orange-400 border border-orange-500/15">
-                        <i class="fa-solid fa-calendar-days text-xl"></i>
-                    </div>
-                    <span class="text-[11px] font-mono font-semibold uppercase tracking-wider px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">03 · Kế hoạch học tập</span>
-                </div>
-                <h3 class="text-lg font-bold text-slate-900 dark:text-white mb-1.5 group-hover:text-[#f26f21] dark:group-hover:text-orange-400 transition-colors">Lịch Trình</h3>
-                <p class="text-slate-500 dark:text-slate-400 text-sm leading-relaxed mb-5 flex-1">Quản lý lịch thi, hạn nộp tiểu luận và tự động lên kế hoạch học tập cùng trợ lý AI.</p>
-                <span class="inline-flex items-center text-xs font-semibold text-[#f26f21] dark:text-orange-400 group-hover:translate-x-1 transition-transform">
-                    Xem lịch biểu cá nhân <i class="fa-solid fa-arrow-right ml-1.5"></i>
-                </span>
+                <span class="font-semibold">Mở trung tâm nhiệm vụ <i class="fa-solid fa-arrow-right ml-1"></i></span>
             </button>
         </div>
 
-        <button onclick="window.executeLogout()"
-            class="mt-8 px-5 py-2.5 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40 dark:hover:text-rose-400 rounded-xl transition-colors flex items-center text-sm font-semibold">
+        <!-- Thanh tùy chỉnh trải nghiệm -->
+        <div class="bento-prefs w-full mb-[18px] flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div class="flex flex-wrap items-center gap-4 sm:gap-6">
+                <div class="inline-flex items-center gap-2.5">
+                    <button id="switch-ambient-glow" type="button" role="switch" aria-checked="true" aria-label="Bật hoặc tắt hiệu ứng ánh sáng nền"
+                        onclick="window.toggleUXPreference('ambient', this)"
+                        class="liquid-glass-switch liquid-glass-switch--sm">
+                        <span class="liquid-glass-thumb"></span>
+                    </button>
+                    <span class="font-medium select-none cursor-pointer" onclick="document.getElementById('switch-ambient-glow').click()">
+                        <i class="fa-solid fa-wand-magic-sparkles text-[#005f69] dark:text-teal-400 mr-1"></i> Ánh sáng nền
+                    </span>
+                </div>
+                <div class="inline-flex items-center gap-2.5">
+                    <button id="switch-focus-mode" type="button" role="switch" aria-checked="false" aria-label="Bật hoặc tắt chế độ tập trung tối đa"
+                        onclick="window.toggleUXPreference('focus', this)"
+                        class="liquid-glass-switch liquid-glass-switch--sm liquid-glass-switch--violet">
+                        <span class="liquid-glass-thumb"></span>
+                    </button>
+                    <span class="font-medium select-none cursor-pointer" onclick="document.getElementById('switch-focus-mode').click()">
+                        <i class="fa-solid fa-bullseye text-[#5B45C9] dark:text-violet-400 mr-1"></i> Chế độ tập trung
+                    </span>
+                </div>
+            </div>
+            <div class="flex items-center gap-1.5 lg:hidden">
+                <span class="mr-1">Màu nhấn:</span>
+                <button type="button" onclick="window.setUXAccent('ueh')" class="bento-chip">UEH</button>
+                <button type="button" onclick="window.setUXAccent('lucian')" class="bento-chip">Lucian</button>
+                <button type="button" onclick="window.setUXAccent('workbench')" class="bento-chip">Studio</button>
+            </div>
+        </div>
+
+        <!-- Lưới 3 phân hệ chính (K.renderHub chèn #kdx-top trước và #kdx-hub-extra sau lưới này — giữ lưới không có id) -->
+        <div class="grid bento-grid w-full">
+            <button onclick="window.openQuizDashboard()" class="bento-mod bento-mod--teal group">
+                <span class="bento-mod-icon"><i class="fa-solid fa-book-open-reader"></i></span>
+                <h3 class="bento-mod-title">Khu vực huấn luyện</h3>
+                <p class="bento-mod-desc">Trắc nghiệm theo chương · đề thi thử · ôn câu sai</p>
+                <span class="bento-mod-link">Vào danh sách môn học <i class="fa-solid fa-arrow-right ml-1.5"></i></span>
+            </button>
+
+            <button onclick="window.openDocumentArchive()" class="bento-mod bento-mod--orange group">
+                <span class="bento-mod-icon"><i class="fa-solid fa-folder-open"></i></span>
+                <h3 class="bento-mod-title">Kho tài liệu</h3>
+                <p class="bento-mod-desc">Đề cương · slide · tài liệu được bảo chứng</p>
+                <span class="bento-mod-link">Mở thư viện tài liệu <i class="fa-solid fa-arrow-right ml-1.5"></i></span>
+            </button>
+
+            <button onclick="window.openScheduleDashboard()" class="bento-mod bento-mod--violet group">
+                <span class="bento-mod-icon"><i class="fa-solid fa-calendar-days"></i></span>
+                <h3 class="bento-mod-title">Lịch trình</h3>
+                <p class="bento-mod-desc">Lịch thi · hạn nộp · kế hoạch học cùng AI</p>
+                <span class="bento-mod-link">Xem lịch biểu cá nhân <i class="fa-solid fa-arrow-right ml-1.5"></i></span>
+            </button>
+        </div>
+
+        <button onclick="window.executeLogout()" class="bento-logout mt-8">
             <i class="fa-solid fa-arrow-right-from-bracket mr-2"></i> Đăng xuất tài khoản
         </button>
     </div>
@@ -5089,15 +5238,15 @@
                         const grid = [...hub.children].find(c => c.classList.contains('grid') && !c.id);
                         if (!grid) return;
                         grid.insertAdjacentHTML('beforebegin', '<div id="kdx-top" class="w-full flex flex-col gap-3 mb-6"></div>');
-                        grid.insertAdjacentHTML('afterend', '<div id="kdx-hub-extra" class="w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-6"></div>');
+                        grid.insertAdjacentHTML('afterend', '<div id="kdx-hub-extra" class="w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-[18px]"></div>');
                         extra = document.getElementById('kdx-hub-extra');
                         document.getElementById('kdx-top').innerHTML = Object.values(K.top).join('');
                     }
                     extra.innerHTML = K.tiles.filter(t => !t.when || t.when()).map(t => {
                         const badge = Number(val(t.badge)) || 0;
-                        return '<button data-kdx-tile="' + t.id + '" class="relative text-left flex items-center gap-3.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-[#005f69] dark:hover:border-teal-500 rounded-xl p-4 transition-all hover:shadow-md shadow-sm group">' +
-                            '<div class="w-10 h-10 shrink-0 rounded-xl bg-teal-50 dark:bg-teal-950/60 border border-teal-200/70 dark:border-teal-800 flex items-center justify-center"><i class="fa-solid ' + t.icon + ' text-lg text-[#005f69] dark:text-teal-400"></i></div>' +
-                            '<div class="min-w-0 flex-1"><div class="font-bold text-slate-900 dark:text-white text-sm leading-tight group-hover:text-[#005f69] dark:group-hover:text-teal-400 transition-colors">' + val(t.title) + '</div><div class="text-xs text-slate-500 dark:text-slate-400 mt-0.5 line-clamp-1">' + val(t.desc) + '</div></div>' +
+                        return '<button data-kdx-tile="' + t.id + '" class="bento-tile relative text-left flex items-center gap-3.5 p-4 group">' +
+                            '<div class="bento-tile-icon w-11 h-11 shrink-0 flex items-center justify-center"><i class="fa-solid ' + t.icon + ' text-lg"></i></div>' +
+                            '<div class="min-w-0 flex-1"><div class="bento-tile-title font-bold text-sm leading-tight">' + val(t.title) + '</div><div class="text-xs text-slate-500 dark:text-slate-400 mt-0.5 line-clamp-1">' + val(t.desc) + '</div></div>' +
                             (badge > 0 ? '<span class="absolute -top-2 -right-2 min-w-[1.35rem] h-5 px-1.5 rounded-full bg-[#f26f21] text-white text-[11px] font-bold flex items-center justify-center shadow-sm ueh-keep-white">' + badge + '</span>' : '') +
                             '</button>';
                     }).join('');
