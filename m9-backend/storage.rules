@@ -6,7 +6,7 @@ service firebase.storage {
       allow read: if request.auth != null && (request.auth.uid == uid
         || request.auth.token.get('admin', false) == true
         || request.auth.token.get('role', '') == 'main_admin'
-        || request.auth.token.get('email', '') == 'khaianhxuanai@khaidayyhub.com');
+        || request.auth.token.get('email', '').lower() == 'khaianhxuanai@khaidayyhub.com');
       allow create: if request.auth != null && request.auth.uid == uid
         && request.resource.size < 5 * 1024 * 1024
         && request.resource.contentType.matches('image/.*|application/pdf');
