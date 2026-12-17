@@ -75,6 +75,11 @@
                 }
             }
         };
+        // Trong lúc Firebase khôi phục phiên đăng nhập (sau F5), ẩn form đăng nhập để người dùng không tưởng bị đăng xuất
+        document.documentElement.classList.add('auth-pending');
+        window.endAuthPending = function () { document.documentElement.classList.remove('auth-pending'); };
+        setTimeout(window.endAuthPending, 10000);
+
         // Khởi tạo Theme Sáng / Tối & Lucian Labs Accent ngay lập tức để tránh chớp màn hình
         (function () {
             try {
@@ -1162,6 +1167,12 @@
             border-color: var(--ux-accent) !important;
             box-shadow: 0 0 0 4px var(--ux-accent-soft) !important;
         }
+
+        /* Đang khôi phục phiên đăng nhập */
+        html.auth-pending #intro-section,
+        html.auth-pending #auth-section { display: none !important; }
+        #auth-restore { display: none; }
+        html.auth-pending #auth-restore { display: flex; }
     </style>
 
 
@@ -1632,6 +1643,11 @@
     </div>
 
     <!-- PHẦN 1: GIỚI THIỆU (PORTAL HEADER) -->
+    <div id="auth-restore" role="status" aria-live="polite" class="flex-col items-center gap-3 mt-24 text-sm" style="color: var(--ux-ink-2)">
+        <i class="fa-solid fa-circle-notch fa-spin text-2xl text-[#005f69]" aria-hidden="true"></i>
+        <span>Đang khôi phục phiên đăng nhập…</span>
+    </div>
+
     <div id="intro-section" class="text-center max-w-lg mx-auto mt-6 mb-6 transition-all duration-300">
         <div class="inline-flex items-center justify-center w-20 h-20 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm mb-3.5 p-1.5">
             <img src="https://i.postimg.cc/xCWCkzFB/UEHNEST-logo-3-nen-trang.jpg" alt="UEHNEST Logo"
@@ -2758,12 +2774,14 @@
         let supportMorphTimer = null;
 
         function triggerWelcomeAnimation(fullname, isNewUser = false) {
+            const quick = window.quickWelcome === true;
+            window.quickWelcome = false;
             document.getElementById('loading-overlay').classList.add('hidden');
             window.toggleVisibility(['intro-section', 'auth-section', 'quiz-section', 'result-section', 'level-selection-section', 'admin-tool-section'], []);
             const overlay = document.getElementById('welcome-overlay');
             document.getElementById('welcome-name').innerText = fullname;
             document.getElementById('welcome-action-text').innerText = isNewUser ? "đến với trạm" : "quay trở lại";
-            overlay.classList.remove('hidden', 'opacity-0');
+            if (!quick) overlay.classList.remove('hidden', 'opacity-0');
             const welcomeText = document.getElementById('welcome-text');
             welcomeText.classList.remove('animate-fly');
             void welcomeText.offsetWidth;
@@ -2814,8 +2832,9 @@
                             }, 3000);
                         }
                     }
-                }, 500);
-            }, 2300);
+                    window.endAuthPending();
+                }, quick ? 0 : 500);
+            }, quick ? 0 : 2300);
         }
 
         const initAuth = async () => {
@@ -2824,8 +2843,15 @@
         };
         initAuth();
 
+        let firstAuthEvent = true;
+        if (!auth) window.endAuthPending();
         if (auth) {
             onAuthStateChanged(auth, async (u) => {
+                // Lần báo đầu tiên mà đã có user = phiên được khôi phục sau F5 -> vào thẳng Sảnh, bỏ hiệu ứng chào
+                const restored = firstAuthEvent && !!u;
+                firstAuthEvent = false;
+                window.quickWelcome = restored;
+                if (!u) window.endAuthPending();
                 if (!u || (currentUser && currentUser.uid !== u.uid)) clearAISession();
                 currentUser = u;
                 window.userApiKey = u ? readAIStorage('sessionStorage', 'gemini_key') : '';
@@ -2907,7 +2933,7 @@
                             document.getElementById('loading-overlay').classList.add('hidden');
                             triggerWelcomeAnimation(currentUsername || "Người dùng", false);
                         }
-                    }, 800);
+                    }, restored ? 0 : 800);
                 }
             });
         }
