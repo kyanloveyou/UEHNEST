@@ -1,0 +1,16 @@
+{
+  "functions": [
+    {
+      "source": ".",
+      "codebase": "mentor",
+      "runtime": "nodejs20",
+      "ignore": ["node_modules", ".git", "test", "*.md", "firebase-debug.log*", ".env.local"]
+    }
+  ],
+  "emulators": {
+    "functions": { "host": "127.0.0.1", "port": 5001 },
+    "firestore": { "host": "127.0.0.1", "port": 8080 },
+    "auth": { "host": "127.0.0.1", "port": 9099 },
+    "ui": { "enabled": false }
+  }
+}
