@@ -1928,8 +1928,14 @@
             </button>
         </div>
 
+        <!-- Nút sang trang nội bộ /baocaomentor: chỉ hiện với tài khoản admin (server vẫn kiểm quyền lại) -->
+        <a id="btn-baocaomentor" href="/baocaomentor/"
+            class="hidden mt-8 px-5 py-2.5 items-center gap-2 rounded-xl text-sm font-semibold bg-[#005f69] text-white ueh-keep-white hover:bg-[#004850] transition-colors">
+            <i class="fa-solid fa-clipboard-check"></i> Báo cáo mentor (nội bộ)
+        </a>
+
         <button onclick="window.executeLogout()"
-            class="mt-8 px-5 py-2.5 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40 dark:hover:text-rose-400 rounded-xl transition-colors flex items-center text-sm font-semibold">
+            class="mt-4 px-5 py-2.5 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40 dark:hover:text-rose-400 rounded-xl transition-colors flex items-center text-sm font-semibold">
             <i class="fa-solid fa-arrow-right-from-bracket mr-2"></i> Đăng xuất tài khoản
         </button>
     </div>
@@ -2991,6 +2997,12 @@
             const toolBtn = document.getElementById('btn-admin-tool');
             const mainPanel = document.getElementById('main-admin-panel');
             const manageBtn = document.getElementById('btn-manage-questions');
+            const mentorBtn = document.getElementById('btn-baocaomentor');
+            if (mentorBtn) {
+                const showMentor = isMainAdmin || ['mod', 'admin', 'main_admin'].includes(userRole);
+                mentorBtn.classList.toggle('hidden', !showMentor);
+                mentorBtn.classList.toggle('inline-flex', showMentor);
+            }
 
             if (['mod', 'admin', 'main_admin'].includes(userRole)) {
                 if (toolBtn) { toolBtn.classList.remove('hidden'); toolBtn.classList.add('flex'); }
