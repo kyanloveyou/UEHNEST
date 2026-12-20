@@ -1780,6 +1780,7 @@
             <i class="fa-solid fa-circle-notch fa-spin text-3xl text-teal-400 mb-3"></i>
             <p id="loading-text" class="text-white ueh-keep-white text-sm font-medium">Đang đồng bộ dữ liệu hệ thống...</p>
         </div>
+        <div class="flex justify-center -mt-2 mb-3"><canvas id="ueh-mascot" width="160" height="170" style="image-rendering:pixelated;width:144px;height:153px" aria-hidden="true"></canvas></div>
         <div class="flex mb-6 bg-slate-100 dark:bg-slate-900 rounded-xl p-1 border border-slate-200 dark:border-slate-700">
             <button id="tab-login" onclick="window.switchTab('login')"
                 class="flex-1 py-2 rounded-lg text-sm font-semibold bg-[#005f69] text-white ueh-keep-white transition-all shadow-sm">Đăng nhập</button>
@@ -1810,7 +1811,11 @@
                     <div class="relative">
                         <i class="fa-solid fa-lock absolute left-3.5 top-3 text-slate-400 text-sm"></i>
                         <input type="password" id="password" required placeholder="••••••••" minlength="6"
-                            class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-lg py-2.5 pl-10 pr-4 text-sm text-slate-900 dark:text-white focus:outline-none">
+                            class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-lg py-2.5 pl-10 pr-11 text-sm text-slate-900 dark:text-white focus:outline-none">
+                        <button type="button" id="password-toggle" aria-label="Hiện mật khẩu" aria-pressed="false" aria-controls="password"
+                            class="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-md flex items-center justify-center text-slate-400 hover:text-[#005f69] dark:hover:text-teal-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#005f69]">
+                            <i class="fa-regular fa-eye text-sm" aria-hidden="true"></i>
+                        </button>
                     </div>
                 </div>
             </div>
@@ -6740,6 +6745,31 @@
         // ╔══════════════════════════════════════════════════════════════════╗
         // ║  UEHNEST · BỔ SUNG TÍNH NĂNG (KDX)  — KẾT THÚC                   ║
         // ╚══════════════════════════════════════════════════════════════════╝
+    </script>
+    <script src="/assets/ueh-mascot.js" defer></script>
+    <script>
+        // Linh vật pixel màn đăng nhập + nút xem mật khẩu
+        window.addEventListener('DOMContentLoaded', function () {
+            var pass = document.getElementById('password'), btn = document.getElementById('password-toggle');
+            if (pass && btn) btn.addEventListener('click', function () {
+                var show = pass.type === 'password';
+                pass.type = show ? 'text' : 'password';
+                btn.setAttribute('aria-pressed', String(show));
+                btn.setAttribute('aria-label', show ? 'Ẩn mật khẩu' : 'Hiện mật khẩu');
+                btn.firstElementChild.className = (show ? 'fa-regular fa-eye-slash' : 'fa-regular fa-eye') + ' text-sm';
+            });
+            var form = document.getElementById('auth-form');
+            if (form && pass && btn) form.addEventListener('submit', function () { // gửi xong thì che lại mật khẩu
+                if (pass.type === 'text') btn.click();
+            });
+            if (window.UehMascot) {
+                window.uehMascot = UehMascot.mount(document.getElementById('ueh-mascot'), {
+                    variant: 'cu', size: 144,
+                    track: [document.getElementById('username'), document.getElementById('fullname')],
+                    password: pass, toggle: btn
+                });
+            }
+        });
     </script>
 </body>
 
