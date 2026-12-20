@@ -141,7 +141,8 @@
         .nb { display: grid; grid-template-columns: minmax(260px, 340px) 1fr; gap: 16px; align-items: start; }
         @media (max-width: 900px) { .nb { grid-template-columns: 1fr; } }
         .srclist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; max-height: 62vh; overflow: auto; }
-        .srclist li { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: start; padding: 10px; border-radius: 14px; background: var(--surface-2); }
+        .srclist li.grp{display:block;border:0;background:none;padding:10px 2px 2px}
+.srclist li { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: start; padding: 10px; border-radius: 14px; background: var(--surface-2); }
         .srclist li.off { opacity: .6; }
         .srclist .t { font-weight: 600; font-size: 14px; line-height: 1.3; word-break: break-word; }
         .srclist .s { font-size: 12px; color: var(--ink-3); }
@@ -176,7 +177,7 @@
                 <span class="logo" aria-hidden="true">U</span>
                 <div>
                     <h1 style="font-size:19px">Báo cáo mentor</h1>
-                    <small>UEHNEST · khu riêng cho mentor · môn <span id="subject-name">Tài chính doanh nghiệp</span></small>
+                    <small>UEHNEST · khu riêng cho mentor · môn <span id="subject-name">…</span></small>
                 </div>
             </div>
             <button class="pill hidden" id="pill-store" type="button" title="Nơi lưu dữ liệu"></button>
@@ -287,7 +288,8 @@
             <section id="panel-nb" role="tabpanel" aria-labelledby="tab-nb" class="stack hidden">
                 <div class="nb">
                     <aside class="card stack" aria-labelledby="src-h" style="gap:12px">
-                        <div class="colhead" style="margin:0"><h3 id="src-h">Thư viện nguồn</h3><button class="btn sm teal" type="button" id="src-add">+ Thêm</button></div>
+                        <div class="colhead" style="margin:0"><h3 id="src-h">Thư viện nguồn</h3><button class="btn sm" type="button" id="src-add" title="Tuỳ chọn: thêm tài liệu riêng ngoài kho">Bổ sung</button></div>
+                        <label class="muted" style="font-size:12px">Môn (lấy tự động từ ngân hàng đề &amp; kho tài liệu UEHNEST)<select id="src-subject" aria-label="Chọn môn"></select></label>
                         <p class="muted" style="margin:0">AI chỉ đọc các nguồn <b>đã kiểm</b> và đang được tick. Mỗi nguồn nên là một chương/mục, ghi rõ giáo trình, trang.</p>
                         <div class="row" style="gap:8px"><input type="text" id="src-filter" placeholder="Lọc theo tên…" aria-label="Lọc nguồn"><button class="btn sm" type="button" id="src-all">Chọn hết</button></div>
                         <ul class="srclist" id="src-list"></ul>

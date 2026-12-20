@@ -5,7 +5,7 @@ Chạy hoàn toàn trên trình duyệt + Firebase **gói Spark (miễn phí)**,
 | Phần | Làm gì | Cần AI? |
 | --- | --- | --- |
 | 1. Nạp file & sửa lỗi hiển thị | Đọc PDF/DOCX/TXT, sửa chữ phông cũ (TCVN3 `.VnTime`, VNI), ký hiệu phông Symbol, đổi công thức Word (Equation) sang LaTeX, giữ chỉ số trên/dưới, dựng lại bảng đúng cột. Tải bản sạch `.md` (LaTeX) hoặc `.txt` (chữ thường Σ, √, x²) để nạp vào NotebookLM, ChatGPT, Gemini… | Không. Chỉ bản scan/ảnh/MathType mới cần “Nhờ AI đọc lại”. |
-| 2. Giải thích chuyên sâu | Kiểu notebook: thư viện nguồn đã kiểm → tìm đoạn liên quan → gửi AI kèm **prompt chuyên gia ẩn** (`lib/prompts.js`) theo nhu cầu (giải chi tiết / giải thích khái niệm / gợi ý / chấm bài). AI ghi nguồn [S1], mọi phép tính (NPV, IRR, PV, FV, PMT…) do code tính. Có so với AI thường và chấm Đúng/Sai. | Có — Gemini API key riêng của từng mentor. |
+| 2. Giải thích chuyên sâu | Kiểu notebook: thư viện nguồn **tự lấy từ kho có sẵn của UEHNEST** (ngân hàng đề của môn + kho tài liệu đã duyệt, xem `lib/library.js`), người dùng không phải tải gì lên → tìm đoạn liên quan → gửi AI kèm **prompt chuyên gia ẩn** (`lib/prompts.js`) theo nhu cầu (giải chi tiết / giải thích khái niệm / gợi ý / chấm bài). AI ghi nguồn [S1], mọi phép tính (NPV, IRR, PV, FV, PMT…) do code tính. Có so với AI thường và chấm Đúng/Sai. | Có — Gemini API key riêng của từng mentor. |
 | 3. Nhật ký lỗi AI khác | Ghi lỗi của NotebookLM, ChatGPT, Astro AI, Uni Network…, kèm ảnh, xuất CSV. | Không. |
 
 ## Bật lưu chung cho cả nhóm
@@ -27,3 +27,10 @@ cd baocaomentor && npm test
 ```
 
 Mã tự viết; thư viện ngoài chỉ tải từ CDN: KaTeX (MIT), pdf.js (Apache-2.0), JSZip (MIT), Firebase JS SDK (Apache-2.0).
+
+## Thư viện nguồn lấy từ đâu
+
+- **Ngân hàng đề** (`artifacts/{appId}/public/data/subjects/{môn}`): mỗi chương thành một nguồn gồm câu hỏi, phương án, đáp án đúng và giải thích. Được chọn sẵn.
+- **Kho tài liệu** (`.../public/data/documents`, chỉ tài liệu `approved` đúng môn): kho chỉ lưu link (Drive/OneDrive…), nên AI chỉ thấy tên + mô tả. Mặc định không chọn; mentor có thể bấm “Gắn nội dung” để dán chữ đã sửa lỗi (từ phần 1) vào tài liệu đó.
+- **Mentor bổ sung**: tuỳ chọn, cho tài liệu ngoài kho.
+- Chọn môn ở đầu cột; mặc định Tài chính doanh nghiệp.

@@ -143,3 +143,34 @@ test('Gemini key dạng mới AQ.… và dạng cũ AIza… đều gửi nguyên
         assert.equal(sent, key);
     }
 });
+
+test('thư viện nguồn lấy từ ngân hàng đề và kho tài liệu có sẵn', async () => {
+    const { subjectToSources, documentsToSources, matchesSubject, defaultSubject } = await import('../lib/library.js');
+    const data = { chapters: [
+        { name: 'Chương 3: Giá trị thời gian của tiền', questions: [
+            { type: 'multiple-choice', question: 'NPV dương nghĩa là gì?', options: ['A. Lỗ', 'B. Tạo giá trị', 'C. Hoà vốn', 'D. Không rõ'], correctIndex: 1, rationales: ['', 'Dự án tạo thêm giá trị cho cổ đông.', '', ''] },
+            { type: 'fill-in', question: 'PV của 110 sau 1 năm, r = 10%?', exactAnswer: '100', rationale: 'PV = 110/1,1' },
+        ] },
+        { name: 'Chương trống', questions: [] },
+    ] };
+    const src = subjectToSources('Tài chính doanh nghiệp', data);
+    assert.equal(src.length, 1);
+    assert.equal(src[0].id, 'bank:0');
+    assert.equal(src[0].count, 2);
+    assert.ok(src[0].verified);
+    assert.match(src[0].content, /- D\. Không rõ\nĐáp án đúng: B\nGiải thích: Dự án tạo thêm/);
+    assert.match(src[0].content, /Đáp án: 100\nLời giải: PV = 110\/1,1/);
+    assert.ok(matchesSubject('tài chính doanh nghiệp 1', 'Tài chính doanh nghiệp'));
+    assert.ok(matchesSubject('TCDN', 'Tài chính doanh nghiệp'));
+    assert.ok(!matchesSubject('Kinh tế vi mô', 'Tài chính doanh nghiệp'));
+    const kho = documentsToSources([
+        { id: 'a', title: 'Đề cương TCDN', subject: 'TCDN', status: 'approved', url: 'https://drive.google.com/x', type: 'Đề cương', verified: true },
+        { id: 'b', title: 'Chờ duyệt', subject: 'TCDN', status: 'pending' },
+        { id: 'c', title: 'Vi mô', subject: 'Kinh tế vi mô', status: 'approved' },
+        { id: 'd', title: 'Lạ', subject: 'TCDN', status: 'approved', url: 'javascript:alert(1)' },
+    ], 'Tài chính doanh nghiệp');
+    assert.deepEqual(kho.map(k => k.id), ['kho:a', 'kho:d']);
+    assert.ok(kho[0].linkOnly && kho[0].verified && kho[0].url.startsWith('https://'));
+    assert.equal(kho[1].url, '');
+    assert.equal(defaultSubject(['Kinh tế vi mô', 'Tài chính doanh nghiệp']), 'Tài chính doanh nghiệp');
+});
