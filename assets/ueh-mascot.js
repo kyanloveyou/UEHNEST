@@ -316,9 +316,10 @@
         }
         const onMove = e => { st.mouse = [e.clientX, e.clientY]; };
         const onType = e => { st.typingUntil = performance.now() + 1400; st.caret = caretPoint(e.target); };
+        const onClick = e => { st.caret = caretPoint(e.target); }; // bấm vào ô: vẫn nhìn theo chuột, không coi là đang gõ
         const onToggleDown = e => { e.preventDefault(); }; // giữ con trỏ trong ô mật khẩu khi bấm nút xem
         root.addEventListener('pointermove', onMove, { passive: true });
-        [...track, pass].filter(Boolean).forEach(el => { el.addEventListener('input', onType); el.addEventListener('keyup', onType); el.addEventListener('click', onType); });
+        [...track, pass].filter(Boolean).forEach(el => { el.addEventListener('input', onType); el.addEventListener('keyup', onType); el.addEventListener('click', onClick); });
         if (toggle) toggle.addEventListener('mousedown', onToggleDown);
 
         function eyeScreenCenter() {
@@ -420,11 +421,12 @@
 
         return {
             name: spec.name,
+            poses: spec.poses,
             get state() { return { mode: st.mode, look: st.look.slice(), hands: st.hands.map(h => [h.x, h.y]), blink: st.blink }; },
             destroy() {
                 alive = false; if (raf) cancelAnimationFrame(raf); if (timer) clearTimeout(timer);
                 root.removeEventListener('pointermove', onMove);
-                [...track, pass].filter(Boolean).forEach(el => { el.removeEventListener('input', onType); el.removeEventListener('keyup', onType); el.removeEventListener('click', onType); });
+                [...track, pass].filter(Boolean).forEach(el => { el.removeEventListener('input', onType); el.removeEventListener('keyup', onType); el.removeEventListener('click', onClick); });
                 if (toggle) toggle.removeEventListener('mousedown', onToggleDown);
             },
         };
