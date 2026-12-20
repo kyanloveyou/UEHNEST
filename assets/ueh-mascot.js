@@ -199,24 +199,46 @@
         px(base, 16, 1, PAL.Y); for (let x = 17; x <= 24; x++) px(base, x, 2, PAL.Y); for (let y = 3; y <= 6; y++) px(base, 24, y, PAL.Y);
         rect(base, 23, 7, 25, 8, PAL.Y);
         outline(base);
-        const hand = grid(9, 9);
-        ellipse(hand, 4.5, 4.5, 3.9, 3.9, SKINd);
-        ellipse(hand, 4.2, 4.2, 3.2, 3.2, SKIN);
-        px(hand, 3, 2, '#fde7bf'); px(hand, 2, 3, '#fde7bf');
-        outline(hand);
-        // tay chữ V (số 2): khe giữa hai ngón vừa đủ cho một mắt nhìn qua
-        const handV = grid(10, 11);
-        ['.ss....ss.', '.ss....ss.', '.ss....ss.', '.sss..sss.', '.ssssssss.', 'ssssssssss',
-         'ssssssssss', 'ssssssssss', 'ssssssssss', '.ssssssss.', '..ssssss..'].forEach((r, y) =>
-            [...r].forEach((ch, x) => { if (ch === 's') handV[y][x] = x === 0 || x === 9 || y >= 9 ? SKINd : SKIN; }));
-        px(handV, 2, 5, '#fde7bf'); px(handV, 3, 6, '#fde7bf');
-        outline(handV);
+        // bàn tay vẽ tay từng pixel: viền nâu đậm, đổ bóng mép dưới/phải, vệt sáng trên
+        const HAND_EDGE = '#5a3320', LIGHT = '#fde7bf';
+        function handFrom(mask, ox = 1, oy = 1) {
+            const g = grid(mask[0].length + 2, mask.length + 2);
+            mask.forEach((r, y) => [...r].forEach((ch, x) => { if (ch !== '.') g[y + oy][x + ox] = ch === 'l' ? LIGHT : ch === 'd' ? SKINd : SKIN; }));
+            for (let y = 0; y < g.length; y++) for (let x = 0; x < g[0].length; x++) // bóng mép dưới/phải
+                if (g[y][x] === SKIN && (!g[y + 1] || !g[y + 1][x] || !g[y][x + 1])) g[y][x] = SKINd;
+            return outline(g, HAND_EDGE);
+        }
+        const hand = handFrom([ // bàn tay khép (che mắt)
+            '.ssssss.',
+            'slsdsdss',
+            'slsdsdss',
+            'ssssssss',
+            'ssssssss',
+            'ssssssss',
+            '.ssssss.',
+        ]);
+        // tay chữ V nằm ngang: hai ngón chĩa ngang, khe ngang vừa một mắt nhìn qua
+        const handV = handFrom([
+            '........sss.',
+            '.......sssss',
+            'sssssssssssss'.slice(0, 12),
+            'slllssssssss',
+            '.sssssssssss',
+            '........ssss',
+            '........ssss',
+            '........ssss',
+            '........ssss',
+            '.sssssssssss',
+            'sllsssssssss',
+            '.ssssssssss.',
+            '...ssssssss.',
+        ]);
         const ey = FY + 1.5;
         return {
             name: 'Học bá mũ xanh', h: HH, base, face, hand, handV, lid: SKIN,
             eyes: [{ cx: 11.5, cy: ey, r: 1.5, sq: true }, { cx: 20.5, cy: ey, r: 1.5, sq: true }],
             pupilMax: [0.7, 0.6],
-            poses: { rest: [[3.8, 32.5], [28.2, 32.5]], cover: [[11.5, ey + 0.2], [20.5, ey + 0.2]], peek: [[11.5, ey + 0.2], [20.5, FY + 5.5]] },
+            poses: { rest: [[3.8, 32.5], [28.2, 32.5]], cover: [[11.5, ey + 0.2], [20.5, ey + 0.2]], peek: [[11.5, ey + 0.2], [21, FY + 1.5]] },
         };
     }
     const VARIANTS = { hocba: makeHocBa, cu: makeCu, meo: makeMeo, sach: makeSach };
