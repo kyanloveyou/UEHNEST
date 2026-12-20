@@ -133,3 +133,13 @@ test('prompt chuyên gia được gửi ngầm theo nhu cầu, kèm công cụ t
     assert.equal(calls.length, n);
     assert.ok(Math.abs(irr([-1000, 400, 400, 400]).irr - 0.0970) < 1e-3);
 });
+
+test('Gemini key dạng mới AQ.… và dạng cũ AIza… đều gửi nguyên vẹn', async () => {
+    const { makeGeminiGen } = await import('../lib/ai.js');
+    for (const key of ['AQ.Ab8RN6Lx_example-Key.123456789', 'AIzaSyExampleExampleExample_123-45']) {
+        let sent = null;
+        const gen = makeGeminiGen({ getKey: () => ` ${key} `, fetchImpl: async (url, opt) => { sent = opt.headers['x-goog-api-key']; return { ok: true, status: 200, text: async () => '{"candidates":[]}' }; } });
+        await gen({ contents: [] });
+        assert.equal(sent, key);
+    }
+});
