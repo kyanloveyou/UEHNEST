@@ -204,12 +204,19 @@
         ellipse(hand, 4.2, 4.2, 3.2, 3.2, SKIN);
         px(hand, 3, 2, '#fde7bf'); px(hand, 2, 3, '#fde7bf');
         outline(hand);
+        // tay chữ V (số 2): khe giữa hai ngón vừa đủ cho một mắt nhìn qua
+        const handV = grid(10, 11);
+        ['.ss....ss.', '.ss....ss.', '.ss....ss.', '.sss..sss.', '.ssssssss.', 'ssssssssss',
+         'ssssssssss', 'ssssssssss', 'ssssssssss', '.ssssssss.', '..ssssss..'].forEach((r, y) =>
+            [...r].forEach((ch, x) => { if (ch === 's') handV[y][x] = x === 0 || x === 9 || y >= 9 ? SKINd : SKIN; }));
+        px(handV, 2, 5, '#fde7bf'); px(handV, 3, 6, '#fde7bf');
+        outline(handV);
         const ey = FY + 1.5;
         return {
-            name: 'Học bá mũ xanh', h: HH, base, face, hand, lid: SKIN,
+            name: 'Học bá mũ xanh', h: HH, base, face, hand, handV, lid: SKIN,
             eyes: [{ cx: 11.5, cy: ey, r: 1.5, sq: true }, { cx: 20.5, cy: ey, r: 1.5, sq: true }],
             pupilMax: [0.7, 0.6],
-            poses: { rest: [[3.8, 32.5], [28.2, 32.5]], cover: [[11.5, ey + 0.2], [20.5, ey + 0.2]], peek: [[9.6, ey + 6.4], [22.4, ey + 6.4]] },
+            poses: { rest: [[3.8, 32.5], [28.2, 32.5]], cover: [[11.5, ey + 0.2], [20.5, ey + 0.2]], peek: [[11.5, ey + 0.2], [20.5, FY + 5.5]] },
         };
     }
     const VARIANTS = { hocba: makeHocBa, cu: makeCu, meo: makeMeo, sach: makeSach };
@@ -248,7 +255,7 @@
             canvas.width = W * U; canvas.height = H * U;
             canvas.style.width = (W * U / dpr) + 'px'; canvas.style.height = (H * U / dpr) + 'px';
             ctx.imageSmoothingEnabled = false;
-            art = { base: bake(spec.base, U), face: bake(spec.face, U), hl: bake(spec.hand, U), hr: bake(mirror(spec.hand), U) };
+            art = { base: bake(spec.base, U), face: bake(spec.face, U), hl: bake(spec.hand, U), hr: bake(mirror(spec.hand), U), hv: spec.handV ? bake(spec.handV, U) : null };
         }
         layout();
         canvas.setAttribute('aria-hidden', 'true');
@@ -314,7 +321,7 @@
                 st.lookT = now < st.typingUntil && st.caret ? lookAt(st.caret) : lookAt(st.mouse);
             } else if (st.mode === 'peek') {
                 const p = now < st.typingUntil && st.caret ? st.caret : (pass ? caretPoint(pass) : null);
-                const l = lookAt(p); st.lookT = [l[0] * 0.8, Math.max(0.55, l[1])];
+                const l = lookAt(p); st.lookT = spec.handV ? [Math.max(-0.2, Math.min(0.2, l[0])), 0.6] : [l[0] * 0.8, Math.max(0.55, l[1])];
             } else if (st.mode === 'cover') {
                 st.lookT = [0, 0];
             } else {
@@ -371,7 +378,11 @@
             // tay
             const [L, Rt] = st.hands;
             ctx.drawImage(art.hl, R(L.x - handW / 2), R(L.y - handH / 2) + bob);
-            ctx.drawImage(art.hr, R(Rt.x - handW / 2), R(Rt.y - handH / 2) + bob);
+            const pk = spec.poses.peek[1];
+            if (art.hv && st.mode === 'peek' && Math.hypot(Rt.x - pk[0], Rt.y - pk[1]) < 1.6) { // giơ chữ V hé một mắt
+                const vw = spec.handV[0].length, vh = spec.handV.length;
+                ctx.drawImage(art.hv, R(Rt.x - vw / 2), R(Rt.y - vh / 2) + bob);
+            } else ctx.drawImage(art.hr, R(Rt.x - handW / 2), R(Rt.y - handH / 2) + bob);
         }
 
         let raf = 0, timer = 0, alive = true;
