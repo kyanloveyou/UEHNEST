@@ -1173,6 +1173,39 @@
         html.auth-pending #auth-section { display: none !important; }
         #auth-restore { display: none; }
         html.auth-pending #auth-restore { display: flex; }
+        /* ===== Điện thoại: tối ưu bố cục toàn trang ===== */
+        @media (max-width: 1023px) {
+            #ux-accent-selector { display: none !important; }
+        }
+        /* ô chọn trong hàng flex không được ép trang rộng hơn màn hình */
+        .flex > select.flex-1, .flex > input.flex-1 { min-width: 0; }
+        @media (max-width: 640px) {
+            body { padding-bottom: 84px; }
+            /* hộp đóng góp: không chiếm giữa màn hình, gọn ở góc trái dưới */
+            #support-widget.morph-center, #support-widget.morph-corner {
+                left: 12px; bottom: 12px; transform: none; z-index: 90;
+                max-width: calc(100vw - 100px); padding: 8px 30px 8px 8px; gap: 10px;
+            }
+            #support-widget #small-qr-img { width: 44px; height: 44px; }
+            #support-widget p { font-size: 11px; margin-bottom: 2px; }
+            #support-mini-btn { left: 12px; bottom: 12px; }
+            /* nút Trợ giảng AI nổi */
+            #ai-fab { right: 12px; bottom: 12px; height: 44px; padding: 0 14px; }
+            #kdx-toast-box { bottom: 76px !important; width: calc(100vw - 32px); }
+            /* nút bấm đủ lớn cho ngón tay */
+            #schedule-section > div:first-child button,
+            #level-selection-section .border-b > button { min-height: 40px; min-width: 40px; justify-content: center; }
+            .lucian-switch, [role="switch"] { min-height: 28px; }
+            /* đầu trang chọn chương: tên môn lên trên, hai nút xuống dưới */
+            #level-selection-section .border-b > .flex-1 { order: -1; flex-basis: 100%; margin: 0; }
+            #level-selection-section .border-b { justify-content: space-between; }
+            #level-selection-section > div { padding: 18px 14px; }
+            /* cửa sổ nổi: luôn vừa màn hình, cuộn được bên trong */
+            .fixed.inset-0 > div:not(.absolute) { max-height: calc(100dvh - 24px); overflow-y: auto; }
+            /* chữ quá nhỏ */
+            .text-\[10px\] { font-size: 11px !important; }
+            input, select, textarea { font-size: 16px !important; } /* tránh iPhone tự phóng to khi bấm vào ô */
+        }
     </style>
 
 
@@ -2545,7 +2578,7 @@
     </div>
     <!-- MÃ NGUỒN HỆ THỐNG -->
     <!-- NÚT GỌI TRỢ GIẢNG AI NỔI Ở GÓC DƯỚI PHẢI -->
-    <button onclick="window.openUEHAILab()" title="Trợ giảng học thuật AI"
+    <button id="ai-fab" onclick="window.openUEHAILab()" title="Trợ giảng học thuật AI" aria-label="Trợ giảng học thuật AI"
         class="fixed bottom-6 right-6 z-[90] h-12 px-4 bg-[#005f69] hover:bg-[#004850] rounded-full flex items-center gap-2.5 text-white shadow-lg transition-all border border-white/20 ueh-keep-white">
         <i class="fa-solid fa-graduation-cap text-base"></i>
         <span class="text-xs font-semibold tracking-wide hidden sm:inline">Trợ giảng AI</span>
@@ -2821,6 +2854,15 @@
                             widget.classList.remove('morph-center');
                             widget.classList.add('morph-corner');
                             supportMorphTimer = null;
+                            // điện thoại: sau vài giây tự thu về nút nhỏ để không che nội dung
+                            if (window.matchMedia && window.matchMedia('(max-width: 640px)').matches) {
+                                supportMorphTimer = setTimeout(() => {
+                                    supportMorphTimer = null;
+                                    if (widget.classList.contains('hidden')) return;
+                                    widget.classList.add('hidden'); widget.classList.remove('morph-corner');
+                                    const mb = document.getElementById('support-mini-btn'); if (mb) mb.classList.remove('hidden');
+                                }, 5000);
+                            }
                         }, 2500);
                     } else {
                         const miniBtn = document.getElementById('support-mini-btn');
@@ -5283,7 +5325,7 @@
                     '<select id="kdx-doc-sort" class="bg-slate-900/80 border border-slate-600 rounded-xl py-2.5 px-3 text-white text-sm"><option value="trust">Tin cậy nhất</option><option value="new">Mới nhất</option></select>' +
                     '</div>' +
                     '<div class="flex flex-wrap items-center justify-between gap-3 mb-4">' +
-                    '<div class="flex items-center gap-4 text-sm text-slate-400"><span id="kdx-doc-count"></span><label class="flex items-center gap-2.5 cursor-pointer select-none"><input id="kdx-doc-mine" type="checkbox" role="switch" aria-checked="false" class="liquid-glass-switch liquid-glass-switch--sm"> Chỉ tài liệu của tôi</label></div>' +
+                    '<div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-slate-400"><span id="kdx-doc-count"></span><label class="flex items-center gap-2.5 cursor-pointer select-none"><input id="kdx-doc-mine" type="checkbox" role="switch" aria-checked="false" class="liquid-glass-switch liquid-glass-switch--sm"> Chỉ tài liệu của tôi</label></div>' +
                     '<button data-kdx-act="share" class="px-5 py-2.5 bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-white font-bold rounded-xl shadow-lg text-sm"><i class="fa-solid fa-cloud-arrow-up mr-2"></i>Chia sẻ tài liệu</button>' +
                     '</div>' +
                     '<div id="kdx-doc-reward"></div>' +
@@ -5560,7 +5602,7 @@
                 const days = [...Array(7)].map((_, i) => '<div class="flex-1 h-2 rounded-full ' + (i < (s % 7 === 0 && s > 0 ? 7 : s % 7) ? 'bg-rose-400' : 'bg-slate-700') + '"></div>').join('');
                 let html =
                     (ev && ev.coinMult > 1 ? '<div class="p-3 rounded-xl bg-fuchsia-900/30 border border-fuchsia-500/50 text-fuchsia-200 text-sm"><i class="fa-solid fa-bolt mr-2"></i>Đang có sự kiện: mọi phần thưởng nhân <b>x' + ev.coinMult + '</b>!</div>' : '') +
-                    '<div class="p-5 rounded-2xl bg-slate-900/60 border border-rose-500/40"><div class="flex items-center justify-between gap-3 mb-3"><div><div class="font-black text-white text-lg"><i class="fa-solid fa-fire text-rose-400 mr-2"></i>Điểm danh hằng ngày</div><div class="text-xs text-slate-400 mt-1">Chuỗi hiện tại: <b class="text-rose-300">' + s + ' ngày</b> • +' + CHECKIN + ' KD mỗi ngày, mốc 7 ngày +' + STREAK_BONUS + ' KD</div></div>' +
+                    '<div class="p-5 rounded-2xl bg-slate-900/60 border border-rose-500/40"><div class="flex flex-wrap items-center justify-between gap-3 mb-3"><div class="min-w-[12rem] flex-1"><div class="font-black text-white text-lg"><i class="fa-solid fa-fire text-rose-400 mr-2"></i>Điểm danh hằng ngày</div><div class="text-xs text-slate-400 mt-1">Chuỗi hiện tại: <b class="text-rose-300">' + s + ' ngày</b> • +' + CHECKIN + ' KD mỗi ngày, mốc 7 ngày +' + STREAK_BONUS + ' KD</div></div>' +
                     '<button data-kdx-q="checkin" ' + (checkedToday() ? 'disabled' : '') + ' class="px-5 py-2.5 rounded-xl font-black text-sm shrink-0 ' + (checkedToday() ? 'bg-slate-700 text-slate-400 cursor-not-allowed' : 'bg-rose-500 hover:bg-rose-400 text-white shadow-lg') + '">' + (checkedToday() ? 'Đã điểm danh' : 'Điểm danh') + '</button></div><div class="flex gap-1.5">' + days + '</div></div>' +
                     '<div class="text-sm font-black text-slate-300 uppercase tracking-wider pt-1"><i class="fa-solid fa-list-check text-emerald-400 mr-2"></i>Nhiệm vụ</div>';
                 K.quests.forEach(q => {
