@@ -128,6 +128,45 @@
         .kpi { display: flex; gap: 12px; flex-wrap: wrap; }
         .kpi .card { padding: 14px 18px; flex: 1 1 160px; }
         .kpi b { font-family: 'Lexend', 'Be Vietnam Pro', system-ui, sans-serif; font-size: 26px; display: block; }
+        /* ---- bổ sung cho bản notebook ---- */
+        .pg { margin: 14px 0 6px; padding-top: 8px; border-top: 2px dashed var(--line-2); color: var(--ink-3); font-size: 12px; font-weight: 600; }
+        .banner { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 12px 16px; border-radius: 18px; background: var(--warn-soft); color: var(--warn); font-size: 14px; margin-bottom: 16px; }
+        .banner b { color: inherit; }
+        .banner .btn { flex: 0 0 auto; }
+        .fixes { display: flex; flex-wrap: wrap; gap: 8px; }
+        .fixes .chip { font-size: 12.5px; padding: 5px 12px; }
+        .views { display: inline-flex; gap: 4px; padding: 3px; border-radius: 12px; background: var(--surface-2); box-shadow: inset 0 0 0 2px var(--line); }
+        .views button { border: 0; background: transparent; padding: 5px 10px; border-radius: 9px; cursor: pointer; font-size: 12.5px; font-weight: 600; }
+        .views button[aria-pressed="true"] { background: var(--surface); box-shadow: 0 1px 0 var(--line-2), inset 0 0 0 2px var(--teal); color: var(--teal); }
+        .nb { display: grid; grid-template-columns: minmax(260px, 340px) 1fr; gap: 16px; align-items: start; }
+        @media (max-width: 900px) { .nb { grid-template-columns: 1fr; } }
+        .srclist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; max-height: 62vh; overflow: auto; }
+        .srclist li { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: start; padding: 10px; border-radius: 14px; background: var(--surface-2); }
+        .srclist li.off { opacity: .6; }
+        .srclist .t { font-weight: 600; font-size: 14px; line-height: 1.3; word-break: break-word; }
+        .srclist .s { font-size: 12px; color: var(--ink-3); }
+        .srclist .acts { display: flex; flex-direction: column; gap: 4px; }
+        .thread { display: flex; flex-direction: column; gap: 14px; }
+        .bubble-q { align-self: flex-end; max-width: 85%; background: var(--teal); color: #fff; padding: 10px 14px; border-radius: 18px 18px 4px 18px; white-space: pre-wrap; word-break: break-word; }
+        html.dark .bubble-q { color: #062124; }
+        .bubble-q small { display: block; opacity: .8; font-size: 11.5px; margin-top: 4px; }
+        .answer { background: var(--surface); border-radius: 20px; box-shadow: inset 0 0 0 2px var(--line); padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+        .answer.general { box-shadow: inset 0 0 0 2px var(--orange-soft); }
+        .cite { display: inline-flex; align-items: center; border: 0; cursor: pointer; padding: 0 6px; margin: 0 1px; border-radius: 6px; font-size: 11.5px; font-weight: 700; background: var(--teal-soft); color: var(--teal); vertical-align: 1px; }
+        .composer { position: sticky; bottom: 0; background: var(--bg); padding-top: 8px; }
+        .composer .card { padding: 14px; }
+        .typing { display: inline-flex; gap: 4px; }
+        .typing i { width: 7px; height: 7px; border-radius: 50%; background: var(--ink-3); animation: blink 1.2s infinite; }
+        .typing i:nth-child(2) { animation-delay: .2s; } .typing i:nth-child(3) { animation-delay: .4s; }
+        @keyframes blink { 50% { opacity: .2; } }
+        @media (prefers-reduced-motion: reduce) { .typing i { animation: none; } }
+        .md h3, .md h4, .md h5 { font-size: 15.5px; margin: 14px 0 4px; }
+        .md ul, .md ol { margin: 6px 0; padding-left: 22px; }
+        textarea.code { font: 13px/1.55 'JetBrains Mono', ui-monospace, monospace; min-height: 50vh; }
+        .empty { text-align: center; padding: 28px 12px; color: var(--ink-3); }
+        .keyrow { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+        .keyrow input[type=password] { flex: 1 1 260px; width: auto; }
+        pre.rules { background: var(--surface-2); border-radius: 12px; padding: 12px; font: 12.5px/1.5 'JetBrains Mono', monospace; white-space: pre-wrap; overflow-x: auto; }
     </style>
 </head>
 <body>
@@ -137,16 +176,16 @@
                 <span class="logo" aria-hidden="true">U</span>
                 <div>
                     <h1 style="font-size:19px">Báo cáo mentor</h1>
-                    <small>UEHNEST · trang kiểm thử nội bộ · môn <span id="subject-name">Tài chính doanh nghiệp</span></small>
+                    <small>UEHNEST · khu riêng cho mentor · môn <span id="subject-name">Tài chính doanh nghiệp</span></small>
                 </div>
             </div>
-            <span class="pill hidden" id="pill-model" title="Model AI dùng ở server"></span>
-            <span class="pill hidden" id="pill-kb" title="Số tài liệu đã kiểm trong kho"></span>
+            <button class="pill hidden" id="pill-store" type="button" title="Nơi lưu dữ liệu"></button>
+            <button class="pill hidden" id="pill-ai" type="button" title="Cài đặt AI"></button>
             <span class="pill hidden" id="pill-user"></span>
+            <a class="btn sm" href="/ueh-dashboard" id="btn-home">Về trang chính</a>
             <button class="btn sm hidden" id="btn-logout" type="button">Đăng xuất</button>
         </header>
 
-        <!-- Cổng vào: chỉ hiện nội dung khi server xác nhận là admin -->
         <section id="gate" class="gate">
             <div class="card">
                 <h2 id="gate-title" style="font-size:20px">Đang kiểm tra quyền…</h2>
@@ -161,125 +200,129 @@
         </section>
 
         <main id="app" class="hidden">
-            <nav class="tabs" role="tablist" aria-label="Các phần kiểm thử">
-                <button class="tab" role="tab" id="tab-ocr" aria-controls="panel-ocr" aria-selected="true" type="button">1 · Kiểm nhận dạng file</button>
-                <button class="tab" role="tab" id="tab-cmp" aria-controls="panel-cmp" aria-selected="false" type="button">2 · So sánh song song</button>
+            <div class="banner hidden" id="banner-local">
+                <span style="flex:1 1 300px"><b>Dữ liệu đang lưu trên trình duyệt này.</b> Firestore chưa cho phép ghi vào <code>mentorLab</code>, nên thư viện nguồn và nhật ký chưa dùng chung được với nhóm.</span>
+                <button class="btn sm" type="button" data-open="dlg-rules">Cách bật lưu chung (miễn phí)</button>
+            </div>
+
+            <details class="card" id="ai-card" style="margin-bottom:16px">
+                <summary style="font-family:'Lexend','Be Vietnam Pro',system-ui,sans-serif">Cài đặt AI <span class="muted" id="ai-state"></span></summary>
+                <div class="stack" style="margin-top:12px;gap:10px">
+                    <p class="muted" style="margin:0">Phần sửa phông/công thức chạy bằng code, <b>không cần AI</b>. AI chỉ dùng cho “Giải thích chuyên sâu” và “Nhờ AI đọc lại” bản scan. Mỗi mentor dùng Gemini API key của riêng mình (lấy miễn phí ở Google AI Studio). Key chỉ nằm trong trình duyệt này, gửi thẳng tới Google, không lưu lên UEHNEST.</p>
+                    <div class="keyrow">
+                        <input type="password" id="ai-key" autocomplete="off" spellcheck="false" placeholder="Dán Gemini API key (AIza…)" aria-label="Gemini API key">
+                        <select id="ai-model" aria-label="Model" style="width:auto">
+                            <option value="gemini-2.5-flash">gemini-2.5-flash (nhanh)</option>
+                            <option value="gemini-2.5-pro">gemini-2.5-pro (kỹ hơn, chậm)</option>
+                        </select>
+                        <div class="checks"><label><input type="checkbox" id="ai-remember"><span>Ghi nhớ trên máy này</span></label></div>
+                        <button class="btn sm teal" type="button" id="ai-save">Lưu</button>
+                        <button class="btn sm" type="button" id="ai-clear">Xoá key</button>
+                    </div>
+                    <p class="status" id="ai-status" role="status"></p>
+                </div>
+            </details>
+
+            <nav class="tabs" role="tablist" aria-label="Các phần của trang mentor">
+                <button class="tab" role="tab" id="tab-file" aria-controls="panel-file" aria-selected="true" type="button">1 · Nạp file &amp; sửa lỗi hiển thị</button>
+                <button class="tab" role="tab" id="tab-nb" aria-controls="panel-nb" aria-selected="false" type="button">2 · Giải thích chuyên sâu</button>
                 <button class="tab" role="tab" id="tab-log" aria-controls="panel-log" aria-selected="false" type="button">3 · Nhật ký lỗi AI khác</button>
             </nav>
 
-            <!-- ============ 1. KIỂM NHẬN DẠNG FILE ============ -->
-            <section id="panel-ocr" role="tabpanel" aria-labelledby="tab-ocr" class="stack">
+            <!-- ============ 1. NẠP FILE ============ -->
+            <section id="panel-file" role="tabpanel" aria-labelledby="tab-file" class="stack">
                 <div class="card stack">
-                    <label class="drop" id="drop" for="ocr-file">
-                        <input type="file" id="ocr-file" accept=".pdf,.docx,.png,.jpg,.jpeg,.webp,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/*" class="hidden">
-                        <b style="font-family:'Lexend','Be Vietnam Pro',system-ui,sans-serif">Kéo thả hoặc bấm để chọn file đề thi</b>
-                        <div class="muted">PDF, DOCX hoặc ảnh (PNG/JPG/WEBP), tối đa 10 MB. PDF chỉ đọc 30 trang đầu.</div>
+                    <label class="drop" id="drop" for="file-in">
+                        <input type="file" id="file-in" accept=".pdf,.docx,.txt,.md,.png,.jpg,.jpeg,.webp,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,image/*" class="hidden">
+                        <b style="font-family:'Lexend','Be Vietnam Pro',system-ui,sans-serif">Kéo thả hoặc bấm để chọn file đề / tài liệu</b>
+                        <div class="muted">PDF, Word (.docx), TXT/MD hoặc ảnh, tối đa 15 MB. Trang tự sửa chữ phông cũ (.VnTime, VNI), ký hiệu Symbol, công thức Word, chỉ số trên/dưới và bảng — rồi cho tải bản sạch để nạp vào NotebookLM, ChatGPT, Gemini…</div>
                     </label>
-                    <div class="row" style="align-items:center">
-                        <div class="checks" style="flex:0 1 auto"><label><input type="checkbox" id="opt-ai" checked><span>Cho AI chép lại công thức (cột phải)</span></label></div>
-                        <div class="checks" style="flex:0 1 auto"><label><input type="checkbox" id="opt-ocr" checked><span>OCR ảnh bằng Tesseract (cột trái)</span></label></div>
-                        <span class="status" id="ocr-status" role="status" style="flex:1 1 260px"></span>
-                    </div>
+                    <p class="status" id="file-status" role="status"></p>
                 </div>
 
-                <div class="card hidden" id="ocr-report">
-                    <div class="colhead">
-                        <h3>Chỗ nghi lỗi <span class="muted" id="flag-count"></span></h3>
+                <div class="card stack hidden" id="file-report">
+                    <div class="colhead" style="flex-wrap:wrap">
+                        <h3 id="file-name">Kết quả</h3>
                         <div class="row" style="flex:0 1 auto;gap:8px">
-                            <button class="btn sm" type="button" id="btn-to-kb" title="Đưa bản AI đã chép vào form Kho tài liệu (phần 2) để kiểm rồi lưu">Đưa vào kho tài liệu</button>
-                            <button class="btn sm" type="button" id="btn-dl-md">Tải bản .md</button>
+                            <button class="btn sm" type="button" id="btn-dl-md" title="Markdown + LaTeX: hợp với NotebookLM, ChatGPT, Gemini">Tải .md</button>
+                            <button class="btn sm" type="button" id="btn-dl-txt" title="Công thức viết bằng ký tự thường (Σ, √, x²) cho công cụ không hiển thị LaTeX">Tải .txt chữ thường</button>
+                            <button class="btn sm" type="button" id="btn-copy">Sao chép</button>
+                            <button class="btn sm" type="button" id="btn-ai-read" title="Gửi file cho Gemini đọc lại (dùng cho bản scan, ảnh, công thức MathType)">Nhờ AI đọc lại</button>
+                            <button class="btn sm teal" type="button" id="btn-to-src">Thêm vào thư viện nguồn</button>
                         </div>
                     </div>
-                    <ul class="flags" id="flags"></ul>
-                    <details style="margin-top:12px">
-                        <summary>Bảng đếm ký hiệu (thô so với AI)</summary>
-                        <div class="scroll-x"><table class="list sym" id="sym-table"></table></div>
+                    <div class="fixes" id="fixes"></div>
+                    <ul class="flags" id="warns" style="max-height:none"></ul>
+                    <details>
+                        <summary>Chỗ nghi lỗi còn lại <span class="muted" id="flag-count"></span></summary>
+                        <ul class="flags" id="flags" style="margin-top:8px"></ul>
+                        <details style="margin-top:10px"><summary class="muted">Bảng đếm ký hiệu (bản thô so với bản đã sửa)</summary><div class="scroll-x"><table class="list sym" id="sym-table"></table></div></details>
                     </details>
                 </div>
 
-                <div class="grid2 hidden" id="ocr-cols">
+                <div class="grid2 hidden" id="file-cols">
                     <div class="card">
-                        <div class="colhead"><h3>Chữ trích thô</h3><span class="muted" id="raw-meta"></span></div>
+                        <div class="colhead"><h3>Công cụ khác đọc thấy</h3><span class="muted" id="raw-meta"></span></div>
+                        <p class="muted" style="margin:-4px 0 10px">Chữ trích thẳng từ file, giống cách NotebookLM/ChatGPT nhận khi bạn tải file gốc lên.</p>
                         <div class="pane"><pre class="raw" id="raw-view"></pre></div>
                     </div>
                     <div class="card">
                         <div class="colhead">
-                            <h3>Bản hiển thị công thức</h3>
-                            <div class="checks"><label><input type="checkbox" id="opt-src"><span>Xem mã Markdown</span></label></div>
+                            <h3>Sau khi UEHNEST sửa <span class="chip info hidden" id="ver-chip"></span></h3>
+                            <div class="views" role="group" aria-label="Cách xem">
+                                <button type="button" data-view="render" aria-pressed="true">Hiển thị</button>
+                                <button type="button" data-view="md" aria-pressed="false">Markdown</button>
+                                <button type="button" data-view="plain" aria-pressed="false">Chữ thường</button>
+                                <button type="button" data-view="edit" aria-pressed="false">Sửa tay</button>
+                            </div>
                         </div>
-                        <div class="pane"><div class="md" id="md-view"></div><pre class="raw hidden" id="md-src"></pre></div>
+                        <div class="row hidden" id="ver-switch" style="margin:-2px 0 10px;gap:8px"><span class="muted" style="flex:1 1 auto" id="ver-note"></span><button class="btn sm" type="button" id="btn-ver">Xem bản code</button></div>
+                        <div class="pane" id="fix-pane"><div class="md" id="md-view"></div><pre class="raw hidden" id="md-src"></pre><pre class="raw hidden" id="plain-src"></pre></div>
+                        <textarea class="code hidden" id="md-edit" aria-label="Sửa tay Markdown" spellcheck="false"></textarea>
                     </div>
                 </div>
             </section>
 
-            <!-- ============ 2. SO SÁNH SONG SONG ============ -->
-            <section id="panel-cmp" role="tabpanel" aria-labelledby="tab-cmp" class="stack hidden">
-                <form class="card stack" id="cmp-form">
-                    <div><label class="f" for="cmp-q">Câu hỏi</label><textarea id="cmp-q" rows="4" maxlength="6000" placeholder="Vd: Dự án đầu tư 1.000 triệu, thu về 400 triệu mỗi năm trong 3 năm, chi phí vốn 10%. Tính NPV và cho biết có nên đầu tư không?" required></textarea></div>
-                    <div class="row">
-                        <div><label class="f" for="cmp-exp">Đáp án chuẩn (để tự chấm)</label><input type="text" id="cmp-exp" maxlength="1000" placeholder="Vd: B · -5,26 · 9,7% · Không nên đầu tư"></div>
-                        <div style="flex:0 1 150px"><label class="f" for="cmp-tol">Sai số cho số (%)</label><input type="number" id="cmp-tol" min="0" max="20" step="0.1" value="1"></div>
-                        <div style="flex:0 1 auto"><button class="btn primary" type="submit" id="cmp-run">Chạy so sánh</button></div>
-                    </div>
-                    <p class="status" id="cmp-status" role="status"></p>
-                </form>
-
-                <div class="grid2" id="cmp-cols">
-                    <article class="card ans-col a" aria-labelledby="ha">
-                        <div class="colhead"><h3 id="ha"><span class="tag a">A</span> AI phổ thông</h3><span class="muted" id="a-meta"></span></div>
-                        <p class="muted" style="margin:0">Model chung, không có tài liệu, không có công cụ tính.</p>
-                        <div id="a-grade"></div>
-                        <div class="md pane" id="a-out"><span class="muted">Chưa chạy.</span></div>
-                    </article>
-                    <article class="card ans-col b" aria-labelledby="hb">
-                        <div class="colhead"><h3 id="hb"><span class="tag b">B</span> UEHNEST</h3><span class="muted" id="b-meta"></span></div>
-                        <p class="muted" style="margin:0">Chỉ dùng tài liệu đã kiểm trong kho, ghi nguồn, phép tính do code tính.</p>
-                        <div id="b-grade"></div>
-                        <div id="b-warn"></div>
-                        <div class="md pane" id="b-out"><span class="muted">Chưa chạy.</span></div>
-                        <details id="b-tools-wrap" class="hidden"><summary>Phép tính do code thực hiện (<span id="b-tools-n">0</span>)</summary>
-                            <div class="scroll-x"><table class="list tools" id="b-tools"></table></div>
-                        </details>
-                        <details id="b-src-wrap" class="hidden" open><summary>Nguồn đã dùng (<span id="b-src-n">0</span>)</summary>
-                            <div class="stack" id="b-src" style="gap:8px;margin-top:8px"></div>
-                        </details>
-                    </article>
-                </div>
-
-                <div class="card stack">
-                    <div class="colhead">
-                        <h3>Lịch sử so sánh</h3>
-                        <div class="row" style="flex:0 1 auto;gap:8px">
-                            <button class="btn sm" type="button" id="runs-reload">Tải lại</button>
-                            <button class="btn sm teal" type="button" id="runs-csv">Xuất CSV</button>
+            <!-- ============ 2. GIẢI THÍCH CHUYÊN SÂU ============ -->
+            <section id="panel-nb" role="tabpanel" aria-labelledby="tab-nb" class="stack hidden">
+                <div class="nb">
+                    <aside class="card stack" aria-labelledby="src-h" style="gap:12px">
+                        <div class="colhead" style="margin:0"><h3 id="src-h">Thư viện nguồn</h3><button class="btn sm teal" type="button" id="src-add">+ Thêm</button></div>
+                        <p class="muted" style="margin:0">AI chỉ đọc các nguồn <b>đã kiểm</b> và đang được tick. Mỗi nguồn nên là một chương/mục, ghi rõ giáo trình, trang.</p>
+                        <div class="row" style="gap:8px"><input type="text" id="src-filter" placeholder="Lọc theo tên…" aria-label="Lọc nguồn"><button class="btn sm" type="button" id="src-all">Chọn hết</button></div>
+                        <ul class="srclist" id="src-list"></ul>
+                        <p class="muted" id="src-sum" style="margin:0"></p>
+                    </aside>
+                    <div class="stack" style="gap:12px;min-width:0">
+                        <div class="card" style="padding:14px 16px">
+                            <div class="colhead" style="margin:0"><h3>Hỏi đáp theo nguồn</h3><button class="btn sm" type="button" id="nb-new">Cuộc hội thoại mới</button></div>
+                            <p class="muted" style="margin:6px 0 0">AI trả lời như một giảng viên chuyên môn, chỉ dựa trên thư viện nguồn, ghi nguồn [S1]… và để code tính mọi con số (NPV, IRR, PV…).</p>
                         </div>
-                    </div>
-                    <div class="kpi" id="runs-kpi"></div>
-                    <div class="scroll-x"><table class="list" id="runs-table"></table></div>
-                </div>
-
-                <details class="card" id="kb-card">
-                    <summary style="font-family:'Lexend','Be Vietnam Pro',system-ui,sans-serif;font-size:16px">Kho tài liệu đã kiểm (nguồn của cột UEHNEST)</summary>
-                    <div class="stack" style="margin-top:14px">
-                        <p class="muted" style="margin:0">Cột B chỉ đọc các tài liệu đánh dấu “Đã kiểm”. Mỗi tài liệu nên là một chương hoặc một mục, ghi rõ nguồn (giáo trình, chương, trang) để AI trích dẫn.</p>
-                        <form id="kb-form" class="stack" style="gap:12px">
-                            <input type="hidden" id="kb-id">
-                            <div class="row">
-                                <div><label class="f" for="kb-title">Tiêu đề</label><input type="text" id="kb-title" maxlength="200" required placeholder="Chương 5: Thẩm định dự án đầu tư"></div>
-                                <div><label class="f" for="kb-source">Nguồn</label><input type="text" id="kb-source" maxlength="300" required placeholder="Giáo trình TCDN – UEH (2023), tr.112–140"></div>
+                        <div class="thread" id="thread"><div class="empty card">Chưa có câu hỏi. Chọn nguồn bên trái rồi đặt câu hỏi ở dưới.</div></div>
+                        <form class="composer" id="nb-form">
+                            <div class="card stack" style="gap:10px">
+                                <div class="row" style="gap:10px">
+                                    <div style="flex:0 1 260px"><label class="f" for="nb-need">Bạn cần gì?</label><select id="nb-need"></select></div>
+                                    <div class="checks" style="flex:0 1 auto;align-self:flex-end"><label><input type="checkbox" id="nb-compare"><span>So với AI thường (không nguồn)</span></label></div>
+                                </div>
+                                <textarea id="nb-q" rows="3" maxlength="8000" placeholder="Vd: Dự án đầu tư 1.000 triệu, thu về 400 triệu mỗi năm trong 3 năm, chi phí vốn 10%. Tính NPV và cho biết có nên đầu tư không?" aria-label="Câu hỏi" required></textarea>
+                                <details id="nb-grade-wrap"><summary class="muted">Chấm tự động (nhập đáp án chuẩn)</summary>
+                                    <div class="row" style="margin-top:8px">
+                                        <div><label class="f" for="nb-exp">Đáp án chuẩn</label><input type="text" id="nb-exp" maxlength="1000" placeholder="Vd: B · -5,26 · 9,7%"></div>
+                                        <div style="flex:0 1 140px"><label class="f" for="nb-tol">Sai số số (%)</label><input type="number" id="nb-tol" min="0" max="20" step="0.1" value="1"></div>
+                                    </div>
+                                </details>
+                                <div class="row" style="align-items:center"><p class="status" id="nb-status" role="status" style="flex:1 1 auto;margin:0"></p><button class="btn primary" type="submit" id="nb-send" style="flex:0 0 auto">Gửi câu hỏi</button></div>
                             </div>
-                            <div><label class="f" for="kb-content">Nội dung (Markdown, công thức LaTeX trong $...$)</label><textarea id="kb-content" rows="8" required></textarea></div>
-                            <div class="row" style="align-items:center">
-                                <div class="checks" style="flex:0 1 auto"><label><input type="checkbox" id="kb-verified"><span>Đã kiểm, cho cột UEHNEST dùng</span></label></div>
-                                <label class="btn sm" style="flex:0 1 auto" for="kb-file">Lấy chữ từ file…</label>
-                                <input type="file" id="kb-file" class="hidden" accept=".pdf,.docx,.txt,.md">
-                                <span style="flex:1 1 auto"></span>
-                                <button class="btn sm" type="button" id="kb-reset">Làm mới form</button>
-                                <button class="btn sm teal" type="submit" id="kb-save" style="flex:0 1 auto">Lưu tài liệu</button>
-                            </div>
-                            <p class="status" id="kb-status" role="status"></p>
                         </form>
-                        <div class="scroll-x"><table class="list" id="kb-table"></table></div>
+                    </div>
+                </div>
+                <details class="card" id="hist-card">
+                    <summary style="font-family:'Lexend','Be Vietnam Pro',system-ui,sans-serif">Lịch sử hỏi đáp &amp; chấm điểm</summary>
+                    <div class="stack" style="margin-top:12px">
+                        <div class="row" style="justify-content:flex-end;gap:8px"><button class="btn sm" type="button" id="hist-reload">Tải lại</button><button class="btn sm teal" type="button" id="hist-csv">Xuất CSV</button></div>
+                        <div class="kpi" id="hist-kpi"></div>
+                        <div class="scroll-x"><table class="list" id="hist-table"></table></div>
                     </div>
                 </details>
             </section>
@@ -308,7 +351,6 @@
                     <div><label class="f" for="log-note">Ghi chú</label><textarea id="log-note" rows="3" maxlength="4000"></textarea></div>
                     <div class="row" style="align-items:center"><p class="status" id="log-status" role="status" style="flex:1 1 auto;margin:0"></p><button class="btn primary" type="submit" style="flex:0 1 auto" id="log-save">Lưu vào nhật ký</button></div>
                 </form>
-
                 <div class="card stack">
                     <div class="colhead">
                         <h3>Nhật ký <span class="muted" id="log-count"></span></h3>
@@ -326,732 +368,42 @@
     </div>
 
     <dialog id="dlg">
-        <div class="colhead"><h3 id="dlg-title"></h3><button class="btn sm" type="button" onclick="this.closest('dialog').close()">Đóng</button></div>
+        <div class="colhead"><h3 id="dlg-title"></h3><button class="btn sm" type="button" data-close>Đóng</button></div>
         <div id="dlg-body"></div>
     </dialog>
 
-    <script type="module">
-        import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
-        import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, connectAuthEmulator } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
-        import { getFunctions, httpsCallable, connectFunctionsEmulator } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-functions.js';
+    <dialog id="dlg-src" aria-labelledby="src-form-h" style="width:min(900px,94vw)">
+        <form id="src-form" class="stack" style="gap:12px" method="dialog">
+            <div class="colhead" style="margin:0"><h3 id="src-form-h">Nguồn tài liệu</h3><button class="btn sm" type="button" data-close>Đóng</button></div>
+            <input type="hidden" id="src-id">
+            <div class="row">
+                <div><label class="f" for="src-title">Tiêu đề</label><input type="text" id="src-title" maxlength="200" required placeholder="Chương 5: Thẩm định dự án đầu tư"></div>
+                <div><label class="f" for="src-cite">Nguồn (giáo trình, trang)</label><input type="text" id="src-cite" maxlength="300" required placeholder="Giáo trình TCDN – UEH (2023), tr.112–140"></div>
+            </div>
+            <div><label class="f" for="src-content">Nội dung (Markdown, công thức LaTeX trong $...$)</label><textarea id="src-content" rows="14" required class="code" style="min-height:40vh"></textarea></div>
+            <div class="row" style="align-items:center">
+                <div class="checks" style="flex:0 1 auto"><label><input type="checkbox" id="src-verified"><span>Đã kiểm, cho AI dùng</span></label></div>
+                <label class="btn sm" style="flex:0 1 auto" for="src-file">Lấy chữ từ file…</label>
+                <input type="file" id="src-file" class="hidden" accept=".pdf,.docx,.txt,.md">
+                <span style="flex:1 1 auto"></span>
+                <button class="btn sm teal" type="submit" id="src-save">Lưu nguồn</button>
+            </div>
+            <p class="status" id="src-status" role="status"></p>
+        </form>
+    </dialog>
 
-        /* Cấu hình web công khai của Firebase (giống trang chính) — không phải bí mật. API key Gemini nằm ở server. */
-        const app = initializeApp({
-            apiKey: 'AIzaSyBUimWro0Bvc_qxsixDRaSv7E0hRtU8aCo',
-            authDomain: 'khaidayy-hub.firebaseapp.com',
-            projectId: 'khaidayy-hub',
-            storageBucket: 'khaidayy-hub.firebasestorage.app',
-            messagingSenderId: '391963324847',
-            appId: '1:391963324847:web:0f2a0f49af7710f67a3f5a',
-        });
-        const auth = getAuth(app);
-        const fns = getFunctions(app, 'asia-southeast1');
-        const LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname) && new URLSearchParams(location.search).has('emu');
-        if (LOCAL) {
-            connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
-            connectFunctionsEmulator(fns, '127.0.0.1', 5001);
-        }
-        const mentorApi = httpsCallable(fns, 'mentor_api', { timeout: 300000 });
+    <dialog id="dlg-rules" aria-labelledby="rules-h" style="width:min(760px,94vw)">
+        <div class="colhead"><h3 id="rules-h">Bật lưu chung cho cả nhóm (gói Spark miễn phí)</h3><button class="btn sm" type="button" data-close>Đóng</button></div>
+        <ol style="padding-left:20px;margin:6px 0 12px;line-height:1.7">
+            <li>Mở Firebase Console → project <b>khaidayy-hub</b> → Firestore Database → tab <b>Rules</b>.</li>
+            <li>Dán đoạn dưới vào <b>bên trong</b> khối <code>match /databases/{database}/documents {&nbsp;…&nbsp;}</code>, không xoá các rules cũ.</li>
+            <li>Thêm email đăng nhập của mentor khác vào danh sách (ID + <code>@khaidayyhub.com</code>), bấm <b>Publish</b>, rồi tải lại trang này.</li>
+        </ol>
+        <pre class="rules" id="rules-text"></pre>
+        <div class="row" style="justify-content:flex-end"><button class="btn sm teal" type="button" id="rules-copy">Sao chép</button></div>
+        <p class="muted">Dữ liệu đã lưu trên trình duyệt này không tự chuyển lên. Có thể xuất CSV trước, hoặc mở từng nguồn và lưu lại sau khi bật.</p>
+    </dialog>
 
-        const $ = id => document.getElementById(id);
-        const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-        const fmtTime = ms => ms ? new Date(ms).toLocaleString('vi-VN', { hour12: false }) : '';
-        const VERDICT = { dung: 'Đúng', sai: 'Sai', khong_ro: 'Không rõ' };
-        let ME = null;
-
-        async function api(action, data = {}) {
-            try {
-                const res = await mentorApi({ action, ...data });
-                return res.data;
-            } catch (e) {
-                const code = String(e.code || '').replace('functions/', '');
-                const msg = code === 'internal' && /internal/i.test(e.message)
-                    ? 'Không gọi được server (hàm mentor_api chưa deploy hoặc lỗi mạng).'
-                    : (e.message || 'Lỗi không rõ');
-                const err = new Error(msg); err.code = code; throw err;
-            }
-        }
-
-        function loadScript(src) {
-            return new Promise((resolve, reject) => {
-                if (document.querySelector(`script[src="${src}"]`)) return resolve();
-                const s = document.createElement('script');
-                s.src = src; s.crossOrigin = 'anonymous'; s.referrerPolicy = 'no-referrer';
-                s.onload = resolve; s.onerror = () => reject(new Error('Không tải được thư viện: ' + src));
-                document.head.appendChild(s);
-            });
-        }
-        const LIB = {
-            pdf: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',
-            pdfWorker: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js',
-            mammoth: 'https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.4.21/mammoth.browser.min.js',
-            jszip: 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js',
-            tesseract: 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js',
-        };
-
-        /* ==================== CỔNG QUYỀN ==================== */
-        function gate(title, msg, showLogin = false) {
-            $('app').classList.add('hidden');
-            $('gate').classList.remove('hidden');
-            $('gate-title').textContent = title;
-            $('gate-msg').innerHTML = msg;
-            $('login-form').classList.toggle('hidden', !showLogin);
-        }
-
-        $('login-form').addEventListener('submit', async e => {
-            e.preventDefault();
-            const u = $('login-user').value.toLowerCase().replace(/[^a-z0-9]/g, '');
-            if (!u) return;
-            $('login-status').textContent = 'Đang đăng nhập…';
-            try { await signInWithEmailAndPassword(auth, `${u}@khaidayyhub.com`, $('login-pass').value); $('login-status').textContent = ''; }
-            catch (err) { $('login-status').textContent = 'Sai ID hoặc mật khẩu.'; $('login-status').classList.add('err'); }
-        });
-        $('btn-logout').addEventListener('click', () => signOut(auth));
-
-        onAuthStateChanged(auth, async user => {
-            ['pill-user', 'btn-logout', 'pill-model', 'pill-kb'].forEach(id => $(id).classList.toggle('hidden', !user));
-            if (!user) { ME = null; return gate('Đăng nhập', 'Trang nội bộ cho nhóm kiểm thử. Dùng tài khoản admin UEHNEST.', true); }
-            $('pill-user').textContent = user.email;
-            gate('Đang kiểm tra quyền…', '');
-            try {
-                ME = await api('whoami');
-            } catch (e) {
-                ME = null;
-                if (e.code === 'permission-denied') return gate('Không có quyền', 'Tài khoản <b>' + esc(user.email) + '</b> không phải admin. Trang này chỉ dành cho nhóm kiểm thử.');
-                return gate('Chưa kết nối được server', esc(e.message));
-            }
-            $('pill-model').textContent = 'Model: ' + ME.model;
-            $('pill-kb').textContent = ME.kbVerified + ' tài liệu đã kiểm';
-            $('subject-name').textContent = ME.subject.name;
-            $('gate').classList.add('hidden');
-            $('app').classList.remove('hidden');
-            setupLogForm();
-            loadRuns(); loadKb(); loadLogs();
-        });
-
-        /* ==================== TABS ==================== */
-        const TABS = ['ocr', 'cmp', 'log'];
-        function showTab(name) {
-            TABS.forEach(t => {
-                $('tab-' + t).setAttribute('aria-selected', String(t === name));
-                $('panel-' + t).classList.toggle('hidden', t !== name);
-            });
-            try { sessionStorage.setItem('mentor_tab', name); } catch (e) { }
-        }
-        TABS.forEach(t => $('tab-' + t).addEventListener('click', () => showTab(t)));
-        try { const t = sessionStorage.getItem('mentor_tab'); if (TABS.includes(t)) showTab(t); } catch (e) { }
-
-        /* ==================== MARKDOWN + KATEX ==================== */
-        const MATH_RE = /\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\\\(([\s\S]+?)\\\)|(?<![\\$\w])\$(?![\s$])([^$\n]+?)(?<![\s\\])\$(?![\w$])/g;
-
-        function renderTex(tex, display, ctx) {
-            if (!window.katex) return `<code>${esc(tex)}</code>`;
-            try {
-                return window.katex.renderToString(tex, { displayMode: display, throwOnError: true, strict: 'ignore', trust: false, output: 'html' });
-            } catch (e) {
-                const msg = String(e.message || e).replace(/^KaTeX parse error:\s*/, '');
-                ctx.errors.push({ line: ctx.line, tex, msg });
-                return `<span class="tex-err" title="${esc(msg)}">${esc(tex)}</span>`;
-            }
-        }
-
-        function inline(text, ctx) {
-            let out = '', last = 0;
-            for (const m of text.matchAll(MATH_RE)) {
-                out += inlineText(text.slice(last, m.index));
-                const display = m[1] !== undefined || m[2] !== undefined;
-                out += renderTex((m[1] ?? m[2] ?? m[3] ?? m[4]).trim(), display, ctx);
-                last = m.index + m[0].length;
-            }
-            return out + inlineText(text.slice(last));
-        }
-        function inlineText(t) {
-            return esc(t)
-                .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
-                .replace(/(^|[^*\w])\*(?!\s)(.+?)(?<!\s)\*(?!\w)/g, '$1<em>$2</em>')
-                .replace(/`([^`]+)`/g, '<code>$1</code>')
-                .replace(/\[\?\]/g, '<span class="unk" title="AI không đọc được">[?]</span>');
-        }
-
-        /* Tách ô bảng theo dấu |, bỏ qua | nằm trong công thức $...$ và \| */
-        function splitCells(line) {
-            let s = line.trim();
-            if (s.startsWith('|')) s = s.slice(1);
-            if (s.endsWith('|') && !s.endsWith('\\|')) s = s.slice(0, -1);
-            const cells = []; let cur = '', inMath = false;
-            for (let i = 0; i < s.length; i++) {
-                const c = s[i];
-                if (c === '\\' && s[i + 1] === '|') { cur += '|'; i++; continue; }
-                if (c === '$') inMath = !inMath;
-                if (c === '|' && !inMath) { cells.push(cur.trim()); cur = ''; continue; }
-                cur += c;
-            }
-            cells.push(cur.trim());
-            return cells;
-        }
-
-        function renderMarkdown(md) {
-            const lines = String(md || '').replace(/\r/g, '').split('\n');
-            const ctx = { errors: [], tables: [], line: 0 };
-            const html = [];
-            let para = [], list = null;
-            const flushPara = () => { if (para.length) { html.push(`<p data-line="${para[0].n}">${para.map(p => { ctx.line = p.n; return inline(p.t, ctx); }).join('<br>')}</p>`); para = []; } };
-            const flushList = () => { if (list) { html.push(`<${list.tag}>${list.items.map(it => { ctx.line = it.n; return `<li data-line="${it.n}">${inline(it.t, ctx)}</li>`; }).join('')}</${list.tag}>`); list = null; } };
-            for (let i = 0; i < lines.length; i++) {
-                const n = i + 1, line = lines[i], t = line.trim();
-                if (t.startsWith('$$') && !(t.length > 4 && t.endsWith('$$'))) {
-                    flushPara(); flushList();
-                    const buf = [t.slice(2)]; let j = i + 1;
-                    while (j < lines.length && !lines[j].trim().endsWith('$$')) buf.push(lines[j++]);
-                    if (j < lines.length) buf.push(lines[j].trim().slice(0, -2));
-                    else ctx.errors.push({ line: n, tex: t, msg: 'Khối $$ không được đóng' });
-                    ctx.line = n;
-                    html.push(`<div data-line="${n}">${renderTex(buf.join('\n').trim(), true, ctx)}</div>`);
-                    i = Math.min(j, lines.length - 1);
-                    continue;
-                }
-                if (t.startsWith('|')) {
-                    flushPara(); flushList();
-                    const rows = [];
-                    while (i < lines.length && lines[i].trim().startsWith('|')) rows.push({ n: i + 1, cells: splitCells(lines[i]) }), i++;
-                    i--;
-                    const sepIdx = rows.findIndex(r => r.cells.every(c => /^:?-{2,}:?$/.test(c)));
-                    const header = sepIdx === 1 ? rows[0] : null;
-                    const body = rows.filter((r, k) => k !== sepIdx && r !== header);
-                    const width = header ? header.cells.length : Math.max(...rows.map(r => r.cells.length));
-                    const bad = rows.filter((r, k) => k !== sepIdx && r.cells.length !== width);
-                    ctx.tables.push({ line: rows[0].n, width, rows: rows.length, bad: bad.map(r => ({ line: r.n, cells: r.cells.length })), noHeader: !header });
-                    const cell = (c, tag, r) => { ctx.line = r.n; return `<${tag}>${inline(c, ctx)}</${tag}>`; };
-                    html.push(`<table data-line="${rows[0].n}">` +
-                        (header ? `<thead><tr class="${header.cells.length !== width ? 'bad-row' : ''}">${header.cells.map(c => cell(c, 'th', header)).join('')}</tr></thead>` : '') +
-                        `<tbody>${body.map(r => `<tr data-line="${r.n}" class="${r.cells.length !== width ? 'bad-row' : ''}">${r.cells.map(c => cell(c, 'td', r)).join('')}</tr>`).join('')}</tbody></table>`);
-                    continue;
-                }
-                const h = /^(#{1,6})\s+(.*)$/.exec(t);
-                if (h) { flushPara(); flushList(); ctx.line = n; const lv = Math.min(6, h[1].length + 2); html.push(`<h${lv} data-line="${n}" style="margin:10px 0 4px">${inline(h[2], ctx)}</h${lv}>`); continue; }
-                const li = /^\s*([-*+]|\d+[.)])\s+(.*)$/.exec(line);
-                if (li) {
-                    flushPara();
-                    const tag = /\d/.test(li[1]) ? 'ol' : 'ul';
-                    if (!list || list.tag !== tag) { flushList(); list = { tag, items: [] }; }
-                    list.items.push({ n, t: li[2] });
-                    continue;
-                }
-                if (!t) { flushPara(); flushList(); continue; }
-                flushList();
-                para.push({ n, t: line });
-            }
-            flushPara(); flushList();
-            return { html: html.join('\n'), errors: ctx.errors, tables: ctx.tables };
-        }
-
-        /* ==================== 1. TRÍCH THÔ ==================== */
-        async function extractPdf(buf) {
-            await loadScript(LIB.pdf);
-            window.pdfjsLib.GlobalWorkerOptions.workerSrc = LIB.pdfWorker;
-            const pdf = await window.pdfjsLib.getDocument({ data: new Uint8Array(buf.slice(0)) }).promise;
-            const pages = Math.min(pdf.numPages, 30);
-            const out = [];
-            for (let p = 1; p <= pages; p++) {
-                const tc = await (await pdf.getPage(p)).getTextContent();
-                let line = '';
-                const lines = [];
-                for (const it of tc.items) {
-                    line += it.str;
-                    if (it.hasEOL) { lines.push(line); line = ''; }
-                }
-                if (line) lines.push(line);
-                out.push(`--- Trang ${p} ---`, ...lines);
-            }
-            return { text: out.join('\n'), meta: `${pdf.numPages} trang${pdf.numPages > 30 ? ' (đọc 30)' : ''}` };
-        }
-
-        /* Lọc XML của Word: giữ chữ, bảng và công thức OMML; bỏ định dạng để gửi AI gọn nhẹ. */
-        function slimDocxXml(xml) {
-            const body = (/<w:body>([\s\S]*)<\/w:body>/.exec(xml) || [, xml])[1];
-            return body
-                .replace(/<w:(rPr|pPr|tblPr|tcPr|trPr|sectPr|tblGrid)\b[\s\S]*?<\/w:\1>/g, '')
-                .replace(/<m:(rPr|ctrlPr|fPr|dPr|sSubPr|sSupPr|naryPr|radPr|accPr|barPr|eqArrPr|funcPr|limLowPr|limUppPr|mPr|sSubSupPr|oMathParaPr)\b[\s\S]*?<\/m:\1>/g, '')
-                .replace(/<w:(proofErr|bookmarkStart|bookmarkEnd|lastRenderedPageBreak|noProof|softHyphen)\b[^>]*\/>/g, '')
-                .replace(/\s(w|w14|wp14|mc):[a-zA-Z]+="[^"]*"/g, '')
-                .replace(/<w:r>\s*<w:t(?: xml:space="preserve")?>/g, '<w:t>')
-                .replace(/<\/w:t>\s*<\/w:r>/g, '</w:t>')
-                .replace(/>\s+</g, '><')
-                .slice(0, 380000);
-        }
-
-        async function extractDocx(buf) {
-            await Promise.all([loadScript(LIB.mammoth), loadScript(LIB.jszip)]);
-            const raw = await window.mammoth.extractRawText({ arrayBuffer: buf });
-            const zip = await window.JSZip.loadAsync(buf);
-            const xml = await zip.file('word/document.xml')?.async('string') || '';
-            const omml = (xml.match(/<m:oMath[\s>]/g) || []).length;
-            const images = Object.keys(zip.files).filter(f => /^word\/media\//.test(f)).length;
-            return { text: raw.value, meta: `DOCX · ${omml} công thức Equation · ${images} ảnh`, omml, images, docxXml: slimDocxXml(xml) };
-        }
-
-        async function extractImage(file) {
-            if (!$('opt-ocr').checked) return { text: '', meta: 'Ảnh · chưa OCR' };
-            await loadScript(LIB.tesseract);
-            const res = await window.Tesseract.recognize(file, 'vie+eng', {
-                logger: m => { if (m.status) ocrStatus(`OCR: ${m.status} ${m.progress ? Math.round(m.progress * 100) + '%' : ''}`); },
-            });
-            return { text: res.data.text, meta: `Ảnh · OCR Tesseract (độ tin ${Math.round(res.data.confidence)}%)` };
-        }
-
-        const toBase64 = buf => new Promise((resolve, reject) => {
-            const r = new FileReader();
-            r.onload = () => resolve(String(r.result).split(',')[1]);
-            r.onerror = reject;
-            r.readAsDataURL(new Blob([buf]));
-        });
-
-        /* ==================== 1. PHÁT HIỆN CHỖ NGHI LỖI ==================== */
-        const count = (s, re) => (String(s || '').match(re) || []).length;
-
-        function analyze(raw, md, render, meta) {
-            const flags = [];
-            const add = (sev, where, line, msg) => flags.push({ sev, where, line, msg });
-            const rawLines = String(raw || '').split('\n');
-
-            // --- Phía chữ trích thô ---
-            const subs = [];
-            rawLines.forEach((l, i) => {
-                const n = i + 1;
-                if (/[\uE000-\uF8FF\uFFFD]/.test(l)) add('error', 'raw', n, 'Ký tự lạ: font công thức không giải mã được, ký hiệu đã mất');
-                const ex = /\(\s*1\s*\+\s*[a-zA-Z%0-9.,]{1,6}\s*\)\s?([tnTN]|\d{1,2})(?![\d.,%])/.exec(l);
-                if (ex) add('warn', 'raw', n, `Nghi mất số mũ: “${ex[0].trim()}” (đúng ra phải là mũ ${ex[1]})`);
-                if (/^\s*\(?\s*1\s*\+\s*[a-zA-Z%0-9.,]{1,6}\s*\)?\s*[\dtnTN]{0,2}\s*$/.test(l)) add('warn', 'raw', n, 'Nghi phân số bị tách: mẫu số nằm riêng một dòng');
-                for (const m of l.matchAll(/\b(CF|PV|FV|EPS|DPS|P|D|E|V|r|g|k)([0-9]|t|n)\b/g)) subs.push({ n, s: m[0] });
-            });
-            if (subs.length) {
-                const lines = [...new Set(subs.map(s => s.n))];
-                add('info', 'raw', lines[0], `Chỉ số dưới bị dính vào chữ (${subs.length} chỗ, vd ${[...new Set(subs.map(s => s.s))].slice(0, 5).join(', ')}): CF${'\u2080'} thành CF0, CFₜ thành CFt`);
-            }
-            // Bảng trong chữ thô: các dòng liền nhau có ≥2 số, số giá trị mỗi dòng phải bằng nhau
-            const numsIn = l => count(l.replace(/(\d)[.,](\d{3})/g, '$1$2'), /-?\d+(?:[.,]\d+)?%?/g);
-            let blk = [];
-            const checkBlock = () => {
-                if (blk.length >= 3) {
-                    const freq = {}; blk.forEach(b => freq[b.k] = (freq[b.k] || 0) + 1);
-                    const mode = Number(Object.entries(freq).sort((a, b) => b[1] - a[1])[0][0]);
-                    blk.filter(b => b.k !== mode).forEach(b => add('warn', 'raw', b.n, `Bảng có thể lệch cột: dòng này có ${b.k} giá trị, các dòng khác ${mode}`));
-                }
-                blk = [];
-            };
-            rawLines.forEach((l, i) => { const k = numsIn(l); if (k >= 2) blk.push({ n: i + 1, k }); else checkBlock(); });
-            checkBlock();
-            if (meta?.omml) add('warn', 'raw', 1, `File Word có ${meta.omml} công thức Equation: trích thô (mammoth) bỏ qua công thức, chỉ còn chữ`);
-
-            // --- Phía bản AI (Markdown + LaTeX) ---
-            if (md) {
-                render.errors.forEach(e => add('error', 'ai', e.line, `Công thức vỡ (KaTeX): ${e.msg} — “${e.tex.slice(0, 60)}”`));
-                render.tables.forEach(t => t.bad.forEach(b => add('error', 'ai', b.line, `Bảng lệch cột: dòng có ${b.cells} ô, tiêu đề ${t.width} ô`)));
-                md.split('\n').forEach((l, i) => {
-                    const n = i + 1;
-                    const noBlock = l.replace(/\$\$/g, '').replace(/\\\$/g, '');
-                    if (!/^\s*\|/.test(l) && count(noBlock, /\$/g) % 2 === 1 && !/^\s*\$\$|\$\$\s*$/.test(l)) add('error', 'ai', n, 'Dấu $ không khép: công thức bị cắt');
-                    if (/\\frac\s*\{\s*\}|\\frac\s*\{[^{}]*\}\s*\{\s*\}|\\frac\s*(?![\s{\\\d])/.test(l)) add('error', 'ai', n, 'Phân số thiếu tử hoặc mẫu');
-                    for (const m of l.matchAll(MATH_RE)) {
-                        const tex = m[1] ?? m[2] ?? m[3] ?? m[4];
-                        if (/[\w)}]\s*\/\s*\(?[\w\\]+\)?\s*[\^+\-]/.test(tex) && !/\\frac/.test(tex)) add('info', 'ai', n, `Phân số viết bằng “/” dễ hiểu sai thứ tự: ${tex.slice(0, 50)}`);
-                        // KaTeX không coi ngoặc tròn/vuông lệch là lỗi, nhưng thường là dấu hiệu công thức bị cắt.
-                        const t2 = tex.replace(/\\[{}()[\]]|\\left.|\\right./g, '');
-                        if (count(t2, /\(/g) !== count(t2, /\)/g) || count(t2, /\[/g) !== count(t2, /\]/g)) add('error', 'ai', n, `Công thức vỡ: ngoặc không khớp — “${tex.slice(0, 60)}”`);
-                    }
-                    if (/\[\?\]/.test(l)) add('warn', 'ai', n, 'AI đánh dấu chỗ không đọc được [?]');
-                });
-                if (meta?.truncated) add('warn', 'ai', md.split('\n').length, 'Bản AI bị cắt do quá dài (thiếu phần cuối file)');
-            }
-
-            // --- So ký hiệu giữa hai bên ---
-            const sym = [
-                ['Σ (tổng)', count(raw, /[Σ∑]/g), count(md, /\\sum|[Σ∑]/g)],
-                ['Mũ ^', count(raw, /[\^⁰¹²³⁴⁵⁶⁷⁸⁹ⁿᵗ]/g), count(md, /\^/g)],
-                ['Chỉ số dưới _', count(raw, /[_₀₁₂₃₄₅₆₇₈₉ₜₙ]/g), count(md, /(?<!\\)_/g)],
-                ['Căn √', count(raw, /√/g), count(md, /\\sqrt|√/g)],
-                ['Phân số', count(raw, /\//g), count(md, /\\[dt]?frac/g)],
-                ['± ≤ ≥ ≠', count(raw, /[±≤≥≠]/g), count(md, /\\pm|\\le(q)?\b|\\ge(q)?\b|\\neq?\b|[±≤≥≠]/g)],
-                ['Dòng bảng', rawLines.filter(l => numsIn(l) >= 2).length, count(md, /^\s*\|/gm)],
-            ];
-            if (md) {
-                const [s, e, u] = sym;
-                if (s[2] > 0 && s[1] === 0) add('warn', 'raw', 1, `Trích thô mất ký hiệu Σ (bản AI có ${s[2]} chỗ)`);
-                if (e[2] > 0 && e[1] === 0) add('warn', 'raw', 1, `Trích thô mất toàn bộ số mũ (bản AI có ${e[2]} chỗ ^)`);
-                if (u[2] > 0 && u[1] === 0) add('info', 'raw', 1, `Trích thô không giữ chỉ số dưới (bản AI có ${u[2]} chỗ _)`);
-                if (s[1] > 0 && s[2] < s[1]) add('warn', 'ai', 1, `Bản AI có ít Σ hơn bản gốc (${s[2]}/${s[1]})`);
-            }
-            const order = { error: 0, warn: 1, info: 2 };
-            flags.sort((a, b) => order[a.sev] - order[b.sev] || a.where.localeCompare(b.where) || a.line - b.line);
-            return { flags, sym };
-        }
-
-        /* ==================== 1. LUỒNG XỬ LÝ FILE ==================== */
-        let lastOcr = null;
-        const ocrStatus = (t, err = false) => { $('ocr-status').textContent = t; $('ocr-status').classList.toggle('err', err); };
-
-        async function handleFile(file) {
-            if (!file) return;
-            if (file.size > 10 * 1024 * 1024) return ocrStatus('File lớn hơn 10 MB.', true);
-            const name = file.name.toLowerCase();
-            const kind = /\.pdf$/.test(name) || file.type === 'application/pdf' ? 'pdf'
-                : /\.docx$/.test(name) ? 'docx'
-                    : /^image\/(png|jpeg|webp)$/.test(file.type) ? 'image' : null;
-            if (!kind) return ocrStatus('Chỉ nhận PDF, DOCX, PNG, JPG, WEBP.', true);
-            ['ocr-report', 'ocr-cols'].forEach(id => $(id).classList.add('hidden'));
-            const buf = await file.arrayBuffer();
-            let ex;
-            try {
-                ocrStatus('Đang trích chữ thô…');
-                ex = kind === 'pdf' ? await extractPdf(buf) : kind === 'docx' ? await extractDocx(buf) : await extractImage(file);
-            } catch (e) { return ocrStatus('Lỗi trích chữ: ' + e.message, true); }
-
-            let ai = null;
-            if ($('opt-ai').checked) {
-                ocrStatus('Đang cho AI chép lại công thức (có thể mất 20–60 giây)…');
-                try {
-                    ai = kind === 'docx'
-                        ? await api('transcribe', { fileName: file.name, docxXml: ex.docxXml })
-                        : await api('transcribe', { fileName: file.name, mimeType: file.type || 'application/pdf', dataBase64: await toBase64(buf) });
-                } catch (e) { ocrStatus('AI lỗi: ' + e.message + ' — vẫn hiện phần trích thô.', true); }
-            }
-            const md = ai?.markdown || '';
-            const render = renderMarkdown(md || '_Chưa có bản AI (tắt tuỳ chọn hoặc gọi AI lỗi)._');
-            const { flags, sym } = analyze(ex.text, md, render, { omml: ex.omml, truncated: ai?.truncated });
-            lastOcr = { fileName: file.name, raw: ex.text, md };
-            showOcr(ex, render, md, flags, sym, ai);
-            if (!$('ocr-status').classList.contains('err')) ocrStatus(`Xong: ${file.name}${ai ? ` · AI ${Math.round(ai.ms / 1000)} giây` : ''}`);
-        }
-
-        function showOcr(ex, render, md, flags, sym, ai) {
-            const flagLines = {};
-            flags.filter(f => f.where === 'raw').forEach(f => { if (!flagLines[f.line] || f.sev === 'error') flagLines[f.line] = f.sev; });
-            $('raw-view').innerHTML = String(ex.text || '(không trích được chữ)').split('\n')
-                .map((l, i) => `<div class="ln${flagLines[i + 1] ? ' flag-' + flagLines[i + 1] : ''}" data-n="${i + 1}">${esc(l) || ' '}</div>`).join('');
-            $('raw-meta').textContent = ex.meta || '';
-            $('md-view').innerHTML = render.html;
-            $('md-src').innerHTML = esc(md).split('\n').map((l, i) => `<div class="ln" data-n="${i + 1}">${l || ' '}</div>`).join('');
-            $('flags').innerHTML = flags.length ? flags.map((f, i) =>
-                `<li data-i="${i}"><span class="chip ${f.sev}">${{ error: 'Lỗi', warn: 'Nghi lỗi', info: 'Lưu ý' }[f.sev]}</span><span style="flex:1">${esc(f.msg)}</span><span class="where">${f.where === 'raw' ? 'Thô' : 'AI'} · dòng ${f.line}</span></li>`).join('')
-                : '<li><span class="chip dung">Ổn</span><span>Không phát hiện chỗ nghi lỗi theo các quy tắc hiện có. Vẫn nên đọc lại bằng mắt.</span></li>';
-            $('flags').onclick = e => {
-                const li = e.target.closest('li[data-i]'); if (!li) return;
-                const f = flags[Number(li.dataset.i)];
-                if (f.where === 'raw') jump($('raw-view').querySelector(`.ln[data-n="${f.line}"]`));
-                else {
-                    const target = [...$('md-view').querySelectorAll('[data-line]')].filter(el => Number(el.dataset.line) <= f.line).pop();
-                    jump(target);
-                }
-            };
-            const c = { error: 0, warn: 0, info: 0 }; flags.forEach(f => c[f.sev]++);
-            $('flag-count').textContent = `· ${c.error} lỗi · ${c.warn} nghi lỗi · ${c.info} lưu ý`;
-            $('sym-table').innerHTML = '<tr><th>Ký hiệu</th><th>Trích thô</th><th>Bản AI</th></tr>' + sym.map(([k, a, b]) => `<tr><td>${k}</td><td>${a}</td><td>${md ? b : '—'}</td></tr>`).join('');
-            $('btn-to-kb').disabled = !md;
-            ['ocr-report', 'ocr-cols'].forEach(id => $(id).classList.remove('hidden'));
-        }
-        function jump(el) {
-            if (!el) return;
-            el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            el.classList.add('pulse'); setTimeout(() => el.classList.remove('pulse'), 1600);
-        }
-
-        $('ocr-file').addEventListener('change', e => { handleFile(e.target.files[0]); e.target.value = ''; });
-        const drop = $('drop');
-        ['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
-        ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
-        drop.addEventListener('drop', e => handleFile(e.dataTransfer.files[0]));
-        $('opt-src').addEventListener('change', e => { $('md-view').classList.toggle('hidden', e.target.checked); $('md-src').classList.toggle('hidden', !e.target.checked); });
-        $('btn-dl-md').addEventListener('click', () => {
-            if (!lastOcr) return;
-            download(`${lastOcr.fileName.replace(/\.[^.]+$/, '')}.md`, lastOcr.md || lastOcr.raw, 'text/markdown');
-        });
-        $('btn-to-kb').addEventListener('click', () => {
-            if (!lastOcr?.md) return;
-            resetKb();
-            $('kb-title').value = lastOcr.fileName.replace(/\.[^.]+$/, '');
-            $('kb-content').value = lastOcr.md;
-            $('kb-verified').checked = false;
-            showTab('cmp');
-            $('kb-card').open = true;
-            $('kb-status').textContent = 'Đã đưa bản AI vào form. Đọc soát, sửa lỗi, ghi nguồn rồi mới đánh dấu “Đã kiểm”.';
-            $('kb-card').scrollIntoView({ behavior: 'smooth' });
-        });
-
-        /* ==================== 2. SO SÁNH ==================== */
-        const cmpStatus = (t, err = false) => { $('cmp-status').textContent = t; $('cmp-status').classList.toggle('err', err); };
-        let lastRunId = null;
-
-        function gradeHtml(col, g, runId) {
-            if (!g) return '';
-            return `<div class="row" style="align-items:center;gap:8px">
-                <span class="chip ${g.verdict}" style="font-size:13px">${VERDICT[g.verdict] || g.verdict}</span>
-                <span class="muted" style="flex:1 1 auto">${esc(g.reason || '')}</span>
-                ${runId ? `<span style="flex:0 0 auto;display:flex;gap:6px"><button class="btn sm" type="button" data-grade="${col}:dung">Chấm Đúng</button><button class="btn sm" type="button" data-grade="${col}:sai">Chấm Sai</button></span>` : ''}
-            </div>`;
-        }
-
-        function showColumn(col, r) {
-            $(`${col}-meta`).textContent = r.error ? '' : `${(r.ms / 1000).toFixed(1)} giây · ${r.usage?.input || 0}/${r.usage?.output || 0} token`;
-            $(`${col}-out`).innerHTML = r.error ? `<p class="status err">${esc(r.error)}</p>` : renderMarkdown(r.answer || '').html;
-            $(`${col}-grade`).innerHTML = gradeHtml(col, r.grade, lastRunId);
-        }
-
-        $('cmp-cols').addEventListener('click', async e => {
-            const b = e.target.closest('[data-grade]'); if (!b || !lastRunId) return;
-            const [column, verdict] = b.dataset.grade.split(':');
-            try {
-                await api('runs.grade', { id: lastRunId, column, verdict });
-                $(`${column}-grade`).innerHTML = gradeHtml(column, { verdict, reason: 'Đã chấm tay' }, lastRunId);
-                loadRuns();
-            } catch (err) { cmpStatus(err.message, true); }
-        });
-
-        $('cmp-form').addEventListener('submit', async e => {
-            e.preventDefault();
-            const question = $('cmp-q').value.trim();
-            if (!question) return;
-            $('cmp-run').disabled = true;
-            ['a', 'b'].forEach(c => { $(`${c}-out`).innerHTML = '<span class="muted">Đang chạy…</span>'; $(`${c}-grade`).innerHTML = ''; $(`${c}-meta`).textContent = ''; });
-            $('b-warn').innerHTML = ''; ['b-tools-wrap', 'b-src-wrap'].forEach(id => $(id).classList.add('hidden'));
-            cmpStatus('Đang gọi 2 cột cùng lúc…');
-            try {
-                const r = await api('compare', { question, expected: $('cmp-exp').value.trim(), tolPct: Number($('cmp-tol').value) });
-                lastRunId = r.id;
-                showColumn('a', r.a);
-                showColumn('b', r.b);
-                const B = r.b;
-                const warns = [];
-                if (B.refused) warns.push('Kho chưa có tài liệu đã kiểm khớp với câu hỏi, cột B từ chối trả lời (không bịa).');
-                if (B.suspiciousNumbers?.length) warns.push(`Có số không đến từ câu hỏi, tài liệu hay công cụ (nghi AI tự nhẩm): ${B.suspiciousNumbers.map(esc).join(', ')}`);
-                $('b-warn').innerHTML = warns.map(w => `<p class="chip warn" style="display:block;border-radius:12px;padding:8px 12px;margin:0">${w}</p>`).join('');
-                if (B.toolCalls?.length) {
-                    $('b-tools-n').textContent = B.toolCalls.length;
-                    $('b-tools').innerHTML = '<tr><th>Hàm</th><th>Tham số</th><th>Kết quả</th></tr>' + B.toolCalls.map(t =>
-                        `<tr><td>${esc(t.name)}</td><td>${esc(JSON.stringify(t.args))}</td><td>${t.ok ? esc(JSON.stringify(t.result)) : '<span class="status err">' + esc(t.error) + '</span>'}</td></tr>`).join('');
-                    $('b-tools-wrap').classList.remove('hidden');
-                }
-                if (B.sources?.length) {
-                    $('b-src-n').textContent = B.sources.length;
-                    $('b-src').innerHTML = B.sources.map(s => `<div class="src"><span class="tag b">${esc(s.tag)}</span> <b>${esc(s.title)}</b> <span class="muted">— ${esc(s.source || 'không ghi nguồn')} · điểm ${s.score}</span><details><summary class="muted">Đoạn trích</summary><pre>${esc(s.excerpt)}</pre></details></div>`).join('');
-                    $('b-src-wrap').classList.remove('hidden');
-                }
-                cmpStatus('Xong. Đã lưu vào lịch sử.');
-                loadRuns();
-            } catch (err) {
-                ['a', 'b'].forEach(c => $(`${c}-out`).innerHTML = '<span class="muted">—</span>');
-                cmpStatus(err.message, true);
-            } finally { $('cmp-run').disabled = false; }
-        });
-        $('cmp-q').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) $('cmp-form').requestSubmit(); });
-
-        let runs = [];
-        async function loadRuns() {
-            try { runs = (await api('runs.list')).items; } catch (e) { $('runs-table').innerHTML = `<tr><td class="status err">${esc(e.message)}</td></tr>`; return; }
-            const graded = runs.filter(r => r.expected);
-            const score = c => graded.filter(r => r[c].verdict === 'dung').length;
-            $('runs-kpi').innerHTML = `
-                <div class="card"><span class="muted">Số lượt có đáp án chuẩn</span><b>${graded.length}</b></div>
-                <div class="card"><span class="muted"><span class="tag a">A</span> AI phổ thông đúng</span><b>${score('a')}/${graded.length}</b></div>
-                <div class="card"><span class="muted"><span class="tag b">B</span> UEHNEST đúng</span><b>${score('b')}/${graded.length}</b></div>`;
-            $('runs-table').innerHTML = runs.length
-                ? '<tr><th>Thời gian</th><th>Câu hỏi</th><th>Đáp án chuẩn</th><th>A</th><th>B</th><th>Người chạy</th></tr>' + runs.map(r => `<tr>
-                    <td style="white-space:nowrap">${fmtTime(r.createdAt)}</td>
-                    <td>${esc(r.question.slice(0, 140))}${r.question.length > 140 ? '…' : ''}</td>
-                    <td>${esc(r.expected)}</td>
-                    <td><span class="chip ${r.a.verdict}">${VERDICT[r.a.verdict] || '—'}${r.a.manual ? ' (tay)' : ''}</span><div class="muted">${esc(r.a.final)}</div></td>
-                    <td><span class="chip ${r.b.verdict}">${VERDICT[r.b.verdict] || '—'}${r.b.manual ? ' (tay)' : ''}</span><div class="muted">${esc(r.b.final)}</div></td>
-                    <td class="muted">${esc(r.createdBy)}</td></tr>`).join('')
-                : '<tr><td class="muted">Chưa có lượt nào.</td></tr>';
-        }
-        $('runs-reload').addEventListener('click', loadRuns);
-        $('runs-csv').addEventListener('click', () => {
-            const head = ['Thời gian', 'Câu hỏi', 'Đáp án chuẩn', 'Model', 'A: kết quả', 'A: đáp án cuối', 'A: lý do', 'B: kết quả', 'B: đáp án cuối', 'B: lý do', 'B: nguồn', 'B: số nghi tự nhẩm', 'Người chạy'];
-            const rows = runs.map(r => [fmtTime(r.createdAt), r.question, r.expected, r.model, VERDICT[r.a.verdict] || '', r.a.final, r.a.reason, VERDICT[r.b.verdict] || '', r.b.final, r.b.reason,
-                (r.b.sources || []).map(s => `${s.tag} ${s.title} (${s.source})`).join('; '), (r.b.suspiciousNumbers || []).join('; '), r.createdBy]);
-            download(`uehnest-so-sanh-${stamp()}.csv`, toCsv([head, ...rows]), 'text/csv');
-        });
-
-        /* ---- Kho tài liệu ---- */
-        let kb = [];
-        const kbStatus = (t, err = false) => { $('kb-status').textContent = t; $('kb-status').classList.toggle('err', err); };
-        function resetKb() { $('kb-form').reset(); $('kb-id').value = ''; $('kb-save').textContent = 'Lưu tài liệu'; kbStatus(''); }
-        $('kb-reset').addEventListener('click', resetKb);
-        async function loadKb() {
-            try { kb = (await api('kb.list')).items; } catch (e) { $('kb-table').innerHTML = `<tr><td class="status err">${esc(e.message)}</td></tr>`; return; }
-            const v = kb.filter(d => d.verified).length;
-            $('pill-kb').textContent = v + ' tài liệu đã kiểm';
-            $('kb-table').innerHTML = kb.length
-                ? '<tr><th>Tiêu đề</th><th>Nguồn</th><th>Trạng thái</th><th>Độ dài</th><th>Sửa lần cuối</th><th></th></tr>' + kb.map(d => `<tr>
-                    <td><b>${esc(d.title)}</b></td><td>${esc(d.source)}</td>
-                    <td><span class="chip ${d.verified ? 'dung' : 'khong_ro'}">${d.verified ? 'Đã kiểm' : 'Chưa kiểm'}</span></td>
-                    <td class="muted">${d.chars.toLocaleString('vi-VN')} ký tự</td>
-                    <td class="muted">${esc(d.updatedBy || '')}<br>${fmtTime(d.updatedAt)}</td>
-                    <td style="white-space:nowrap"><button class="btn sm" type="button" data-kb-edit="${d.id}">Sửa</button> <button class="btn sm danger" type="button" data-kb-del="${d.id}">Xoá</button></td></tr>`).join('')
-                : '<tr><td class="muted">Kho trống. Cột UEHNEST sẽ từ chối mọi câu hỏi cho đến khi có tài liệu đã kiểm.</td></tr>';
-        }
-        $('kb-table').addEventListener('click', async e => {
-            const ed = e.target.closest('[data-kb-edit]'), del = e.target.closest('[data-kb-del]');
-            if (ed) {
-                kbStatus('Đang mở…');
-                try {
-                    const d = await api('kb.get', { id: ed.dataset.kbEdit });
-                    $('kb-id').value = d.id; $('kb-title').value = d.title; $('kb-source').value = d.source; $('kb-content').value = d.content; $('kb-verified').checked = d.verified;
-                    $('kb-save').textContent = 'Cập nhật tài liệu'; kbStatus('Đang sửa: ' + d.title);
-                    $('kb-form').scrollIntoView({ behavior: 'smooth' });
-                } catch (err) { kbStatus(err.message, true); }
-            }
-            if (del && confirm('Xoá tài liệu này khỏi kho?')) {
-                try { await api('kb.delete', { id: del.dataset.kbDel }); loadKb(); } catch (err) { kbStatus(err.message, true); }
-            }
-        });
-        $('kb-form').addEventListener('submit', async e => {
-            e.preventDefault();
-            kbStatus('Đang lưu…');
-            try {
-                await api('kb.save', { id: $('kb-id').value || undefined, title: $('kb-title').value, source: $('kb-source').value, content: $('kb-content').value, verified: $('kb-verified').checked });
-                resetKb(); kbStatus('Đã lưu.'); loadKb();
-            } catch (err) { kbStatus(err.message, true); }
-        });
-        $('kb-file').addEventListener('change', async e => {
-            const f = e.target.files[0]; e.target.value = '';
-            if (!f) return;
-            kbStatus('Đang lấy chữ…');
-            try {
-                const buf = await f.arrayBuffer();
-                const n = f.name.toLowerCase();
-                const text = n.endsWith('.pdf') ? (await extractPdf(buf)).text : n.endsWith('.docx') ? (await extractDocx(buf)).text : await f.text();
-                $('kb-content').value = text;
-                if (!$('kb-title').value) $('kb-title').value = f.name.replace(/\.[^.]+$/, '');
-                kbStatus('Đã lấy chữ thô. Công thức trong PDF/Word thường bị vỡ: nên dùng phần 1 để AI chép lại rồi bấm “Đưa vào kho tài liệu”.');
-            } catch (err) { kbStatus(err.message, true); }
-        });
-
-        /* ==================== 3. NHẬT KÝ LỖI ==================== */
-        let shots = [], logs = [];
-        const logStatus = (t, err = false) => { $('log-status').textContent = t; $('log-status').classList.toggle('err', err); };
-        function setupLogForm() {
-            if ($('log-tool').options.length) return;
-            $('log-tool').innerHTML = ME.aiTools.map(t => `<option>${esc(t)}</option>`).join('');
-            $('log-types').innerHTML = ME.errorTypes.map(t => `<label><input type="checkbox" name="etype" value="${esc(t)}"><span>${esc(t)}</span></label>`).join('');
-            $('log-sev').innerHTML = ME.severity.map((s, i) => `<label><input type="radio" name="sev" value="${esc(s)}" ${i === 1 ? 'checked' : ''}><span>${esc(s)}</span></label>`).join('');
-            $('log-filter-tool').innerHTML = '<option value="">Mọi công cụ</option>' + ME.aiTools.map(t => `<option>${esc(t)}</option>`).join('');
-            $('log-filter-type').innerHTML = '<option value="">Mọi loại lỗi</option>' + ME.errorTypes.map(t => `<option>${esc(t)}</option>`).join('');
-        }
-        $('log-tool').addEventListener('change', () => $('log-tool-other-wrap').classList.toggle('hidden', $('log-tool').value !== 'Khác'));
-
-        /* Nén ảnh về JPEG ≤ ~600KB để lưu thẳng vào Firestore (không cần Storage). */
-        async function compressImage(file) {
-            const bmp = await createImageBitmap(file);
-            let scale = Math.min(1, 1600 / Math.max(bmp.width, bmp.height)), q = 0.85, url = '';
-            for (let k = 0; k < 8; k++) {
-                const c = document.createElement('canvas');
-                c.width = Math.round(bmp.width * scale); c.height = Math.round(bmp.height * scale);
-                const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(bmp, 0, 0, c.width, c.height);
-                url = c.toDataURL('image/jpeg', q);
-                if (url.length <= 600000) return url;
-                if (q > 0.55) q -= 0.15; else scale *= 0.8;
-            }
-            throw new Error('Ảnh quá lớn, không nén được');
-        }
-        async function addShots(files) {
-            for (const f of files) {
-                if (shots.length >= 3) { logStatus('Tối đa 3 ảnh.', true); break; }
-                if (!/^image\/(png|jpeg|webp)$/.test(f.type)) continue;
-                try { shots.push(await compressImage(f)); } catch (e) { logStatus(e.message, true); }
-            }
-            renderThumbs();
-        }
-        function renderThumbs() {
-            $('log-thumbs').innerHTML = shots.map((s, i) => `<span class="t"><img src="${s}" alt="Ảnh chụp ${i + 1}"><button type="button" data-rm="${i}" aria-label="Bỏ ảnh ${i + 1}">×</button></span>`).join('');
-        }
-        $('log-thumbs').addEventListener('click', e => { const b = e.target.closest('[data-rm]'); if (b) { shots.splice(Number(b.dataset.rm), 1); renderThumbs(); } });
-        $('log-shots').addEventListener('change', e => { addShots([...e.target.files]); e.target.value = ''; });
-        document.addEventListener('paste', e => {
-            if ($('panel-log').classList.contains('hidden')) return;
-            const files = [...(e.clipboardData?.files || [])].filter(f => f.type.startsWith('image/'));
-            if (files.length) { e.preventDefault(); addShots(files); }
-        });
-
-        $('log-form').addEventListener('submit', async e => {
-            e.preventDefault();
-            const errorTypes = [...document.querySelectorAll('input[name=etype]:checked')].map(i => i.value);
-            if (!errorTypes.length) return logStatus('Chọn ít nhất một loại lỗi.', true);
-            $('log-save').disabled = true; logStatus('Đang lưu…');
-            try {
-                await api('ailog.add', {
-                    tool: $('log-tool').value, toolOther: $('log-tool-other').value, modelVersion: $('log-model').value,
-                    files: $('log-files').value.split(',').map(s => s.trim()).filter(Boolean).slice(0, 20),
-                    prompt: $('log-prompt').value, aiOutput: $('log-output').value, expected: $('log-expected').value,
-                    errorTypes, severity: document.querySelector('input[name=sev]:checked')?.value, note: $('log-note').value, screenshots: shots,
-                });
-                $('log-form').reset(); shots = []; renderThumbs(); $('log-tool-other-wrap').classList.add('hidden');
-                logStatus('Đã lưu vào nhật ký.'); loadLogs();
-            } catch (err) { logStatus(err.message, true); }
-            finally { $('log-save').disabled = false; }
-        });
-
-        const filteredLogs = () => logs.filter(l => (!$('log-filter-tool').value || l.tool === $('log-filter-tool').value) && (!$('log-filter-type').value || l.errorTypes.includes($('log-filter-type').value)));
-        function renderLogs() {
-            const list = filteredLogs();
-            $('log-count').textContent = `· ${list.length}/${logs.length} mục`;
-            $('log-table').innerHTML = list.length
-                ? '<tr><th>Thời gian</th><th>Công cụ</th><th>Loại lỗi</th><th>Mức độ</th><th>Câu hỏi / ghi chú</th><th>Người ghi</th><th></th></tr>' + list.map(l => `<tr>
-                    <td style="white-space:nowrap">${fmtTime(l.createdAt)}</td>
-                    <td><b>${esc(l.tool === 'Khác' && l.toolOther ? l.toolOther : l.tool)}</b><div class="muted">${esc(l.modelVersion)}</div></td>
-                    <td>${l.errorTypes.map(t => `<span class="chip info" style="margin:2px">${esc(t)}</span>`).join('')}</td>
-                    <td><span class="chip ${l.severity === 'Nặng' ? 'error' : l.severity === 'Vừa' ? 'warn' : 'info'}">${esc(l.severity)}</span></td>
-                    <td>${esc((l.prompt || l.note || '').slice(0, 160))}</td>
-                    <td class="muted">${esc(l.createdBy)}</td>
-                    <td style="white-space:nowrap"><button class="btn sm" type="button" data-log-view="${l.id}">Xem${l.shotCount ? ` (${l.shotCount} ảnh)` : ''}</button> <button class="btn sm danger" type="button" data-log-del="${l.id}">Xoá</button></td></tr>`).join('')
-                : '<tr><td class="muted">Chưa có mục nào.</td></tr>';
-        }
-        async function loadLogs() {
-            try { logs = (await api('ailog.list')).items; renderLogs(); }
-            catch (e) { $('log-table').innerHTML = `<tr><td class="status err">${esc(e.message)}</td></tr>`; }
-        }
-        ['log-filter-tool', 'log-filter-type'].forEach(id => $(id).addEventListener('change', renderLogs));
-        $('log-reload').addEventListener('click', loadLogs);
-        $('log-table').addEventListener('click', async e => {
-            const v = e.target.closest('[data-log-view]'), d = e.target.closest('[data-log-del]');
-            if (v) {
-                const l = logs.find(x => x.id === v.dataset.logView); if (!l) return;
-                $('dlg-title').textContent = `${l.tool === 'Khác' && l.toolOther ? l.toolOther : l.tool} · ${fmtTime(l.createdAt)}`;
-                const field = (k, val) => val ? `<p style="margin:8px 0 2px" class="f">${k}</p><div class="src"><pre style="margin:0">${esc(val)}</pre></div>` : '';
-                $('dlg-body').innerHTML = field('File đã up', (l.files || []).join(', ')) + field('Câu hỏi', l.prompt) + field('Kết quả AI', l.aiOutput) + field('Đáp án đúng', l.expected) + field('Ghi chú', l.note) + '<div id="dlg-shots" class="muted">' + (l.shotCount ? 'Đang tải ảnh…' : '') + '</div>';
-                $('dlg').showModal();
-                if (l.shotCount) {
-                    try { const r = await api('ailog.shots', { id: l.id }); $('dlg-shots').innerHTML = r.shots.filter(s => /^data:image\/(jpeg|png|webp);base64,/.test(s)).map((s, i) => `<img src="${s}" alt="Ảnh chụp ${i + 1}">`).join(''); }
-                    catch (err) { $('dlg-shots').textContent = err.message; }
-                }
-            }
-            if (d && confirm('Xoá mục nhật ký này?')) {
-                try { await api('ailog.delete', { id: d.dataset.logDel }); loadLogs(); } catch (err) { logStatus(err.message, true); }
-            }
-        });
-        $('log-csv').addEventListener('click', () => {
-            const head = ['Thời gian', 'Công cụ', 'Model/phiên bản', 'File đã up', 'Loại lỗi', 'Mức độ', 'Câu hỏi', 'Kết quả AI', 'Đáp án đúng', 'Ghi chú', 'Số ảnh', 'Người ghi', 'ID'];
-            const rows = filteredLogs().map(l => [fmtTime(l.createdAt), l.tool === 'Khác' && l.toolOther ? `Khác: ${l.toolOther}` : l.tool, l.modelVersion, (l.files || []).join('; '), l.errorTypes.join('; '), l.severity, l.prompt, l.aiOutput, l.expected, l.note, l.shotCount, l.createdBy, l.id]);
-            download(`uehnest-nhat-ky-loi-ai-${stamp()}.csv`, toCsv([head, ...rows]), 'text/csv');
-        });
-
-        /* ==================== TIỆN ÍCH ==================== */
-        function toCsv(rows) {
-            const cell = v => {
-                let s = v === null || v === undefined ? '' : String(v);
-                if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; // chặn công thức khi mở bằng Excel
-                return /[",\n\r;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-            };
-            return '\uFEFF' + rows.map(r => r.map(cell).join(',')).join('\r\n');
-        }
-        function download(name, text, type) {
-            const url = URL.createObjectURL(new Blob([text], { type: type + ';charset=utf-8' }));
-            const a = Object.assign(document.createElement('a'), { href: url, download: name });
-            document.body.appendChild(a); a.click(); a.remove();
-            setTimeout(() => URL.revokeObjectURL(url), 2000);
-        }
-        const stamp = () => new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '');
-
-        window.__mentorTest = { renderMarkdown, analyze, toCsv };
-    </script>
+    <script type="module" src="./app.js"></script>
 </body>
 </html>

@@ -1,0 +1,224 @@
+/*
+ * Đọc file Word (.docx) và dựng lại Markdown sạch:
+ *  - giải mã chữ phông TCVN3/VNI theo tên phông của từng đoạn chữ (cả phông đặt trong Style),
+ *  - đổi ký hiệu phông Symbol (w:sym, chữ phông Symbol) sang Unicode,
+ *  - đổi công thức Equation (OMML) sang LaTeX,
+ *  - giữ chỉ số trên/dưới (CF₀, (1+r)ᵗ) và bảng (đúng số cột, kể cả ô gộp).
+ * Đồng thời trả về "bản thô" giống cách các công cụ khác đọc file để so sánh.
+ */
+import { parseXml, kids, kid, attr, find, findAll, textOf } from './xml.js';
+import { fontKind, decodeByFont, decodeSymbol, fixPrivateUse, autoDecode, normalizeText } from './vnfont.js';
+import { ommlToLatex, tidyLatex } from './omml.js';
+import { attachScript, mergeAdjacentMath } from './textfix.js';
+
+function readStyles(xml) {
+    const styles = new Map();
+    let defaultFont = null, defaultPara = null;
+    if (!xml) return { styles, defaultFont, defaultPara };
+    const root = parseXml(xml);
+    const fontOf = rPr => { const f = kid(rPr, 'w:rFonts'); return f ? attr(f, 'w:ascii') || attr(f, 'w:hAnsi') || attr(f, 'w:cs') || null : null; };
+    const dd = find(root, 'w:docDefaults');
+    defaultFont = fontOf(find(dd, 'w:rPr'));
+    for (const s of findAll(root, 'w:style')) {
+        const id = attr(s, 'w:styleId');
+        styles.set(id, {
+            type: attr(s, 'w:type'),
+            name: attr(kid(s, 'w:name'), 'w:val') || id,
+            basedOn: attr(kid(s, 'w:basedOn'), 'w:val'),
+            font: fontOf(kid(s, 'w:rPr')),
+        });
+        if (attr(s, 'w:type') === 'paragraph' && (attr(s, 'w:default') === '1' || attr(s, 'w:default') === 'true')) defaultPara = id;
+    }
+    return { styles, defaultFont, defaultPara };
+}
+
+function styleFont(st, id, depth = 0) {
+    const s = id && st.styles.get(id);
+    if (!s || depth > 10) return null;
+    return s.font || styleFont(st, s.basedOn, depth + 1);
+}
+
+function headingLevel(st, id) {
+    const s = id && st.styles.get(id);
+    if (!s) { const g = /^(?:Heading|Tieude)(\d)$/i.exec(id || ''); return g ? Math.min(4, Number(g[1])) : 0; }
+    const m = /^heading\s*(\d)/i.exec(s.name) || /^(?:Heading|Tieude|Tiêu đề)\s*(\d)$/i.exec(id || '');
+    if (m) return Math.min(4, Number(m[1]));
+    if (/^title$/i.test(s.name)) return 1;
+    return 0;
+}
+
+export async function docxToMarkdown(zip) {
+    const read = async name => (zip.file(name) ? await zip.file(name).async('string') : '');
+    const docXml = await read('word/document.xml');
+    if (!docXml) throw new Error('Không thấy word/document.xml: file không phải .docx hợp lệ');
+    const st = readStyles(await read('word/styles.xml'));
+    const root = parseXml(docXml);
+    const body = find(root, 'w:body');
+    const stats = { tcvn3: 0, vni: 0, symbol: 0, pua: 0, omml: 0, scripts: 0, mathtype: 0, images: 0, tables: 0, autoTcvn3: 0, autoVni: 0, fonts: new Set() };
+    const warns = [];
+    const blocks = []; // { md, raw, list }
+
+    function runText(r, paraFont) {
+        const rPr = kid(r, 'w:rPr');
+        const f = kid(rPr, 'w:rFonts');
+        const font = (f && (attr(f, 'w:ascii') || attr(f, 'w:hAnsi') || attr(f, 'w:cs'))) || styleFont(st, attr(kid(rPr, 'w:rStyle'), 'w:val')) || paraFont;
+        if (font) stats.fonts.add(font);
+        const kind = fontKind(font);
+        let md = '', raw = '';
+        for (const c of kids(r)) {
+            if (c.name === 'w:t') {
+                const t = textOf(c);
+                raw += t;
+                let d = decodeByFont(t, kind);
+                if (kind && d !== t) stats[kind.enc] += [...t].filter((ch, i) => ch !== [...d][i]).length || 1;
+                const p = fixPrivateUse(d);
+                if (p !== d) stats.pua++;
+                md += p.replace(/\$/g, '\\$');
+            } else if (c.name === 'w:tab') { md += ' '; raw += '\t'; }
+            else if (c.name === 'w:br' || c.name === 'w:cr') { md += ' '; raw += '\n'; }
+            else if (c.name === 'w:noBreakHyphen') { md += '-'; raw += '-'; }
+            else if (c.name === 'w:sym') {
+                const sf = attr(c, 'w:font') || '';
+                const code = parseInt(attr(c, 'w:char') || '0', 16);
+                raw += String.fromCharCode(code);
+                if (/symbol/i.test(sf)) { md += decodeSymbol(String.fromCharCode(code)); stats.symbol++; }
+                else if (/wingdings|webdings/i.test(sf)) md += '•';
+                else md += fixPrivateUse(String.fromCharCode(code));
+            } else if (c.name === 'w:object') {
+                const ole = find(c, 'o:OLEObject');
+                const prog = attr(ole, 'ProgID') || '';
+                if (/Equation/i.test(prog)) { stats.mathtype++; md += ' [⚠ công thức MathType — chưa đọc được, xem ảnh gốc] '; }
+                else { stats.images++; md += ' [đối tượng nhúng] '; }
+            } else if (c.name === 'w:drawing' || c.name === 'w:pict') {
+                const ole = find(c, 'o:OLEObject');
+                if (ole && /Equation/i.test(attr(ole, 'ProgID') || '')) { stats.mathtype++; md += ' [⚠ công thức MathType — chưa đọc được, xem ảnh gốc] '; }
+                else { stats.images++; md += ` [hình ${stats.images}] `; }
+            }
+        }
+        if (kind?.enc === 'symbol' && md) stats.symbol++;
+        const va = attr(kid(rPr, 'w:vertAlign'), 'w:val');
+        return { md, raw, va: va === 'superscript' ? 'sup' : va === 'subscript' ? 'sub' : null };
+    }
+
+    function inline(node, paraFont, acc) {
+        for (const c of kids(node)) {
+            switch (c.name) {
+                case 'w:r': {
+                    const { md, raw, va } = runText(c, paraFont);
+                    acc.raw += raw;
+                    if (va && md.trim()) { acc.md = attachScript(acc.md, md, va); stats.scripts++; }
+                    else acc.md += md;
+                    break;
+                }
+                case 'm:oMath': {
+                    stats.omml++;
+                    acc.raw += textOf(c);
+                    const tex = tidyLatex(ommlToLatex(c, { decodeSymbol, fixText: (t, font) => fixPrivateUse(decodeByFont(t, fontKind(font || paraFont))) }));
+                    if (tex) acc.md += `$${tex}$`;
+                    break;
+                }
+                case 'm:oMathPara': {
+                    for (const o of kids(c, 'm:oMath')) {
+                        stats.omml++;
+                        acc.raw += textOf(o) + '\n';
+                        const tex = tidyLatex(ommlToLatex(o, { decodeSymbol, fixText: (t, font) => fixPrivateUse(decodeByFont(t, fontKind(font || paraFont))) }));
+                        if (tex) acc.display.push(tex);
+                    }
+                    break;
+                }
+                case 'w:del': case 'w:instrText': case 'w:pPr': case 'w:rPr': break;
+                case 'w:hyperlink': case 'w:smartTag': case 'w:ins': case 'w:fldSimple': case 'w:customXml': case 'w:dir': case 'w:bdo':
+                    inline(c, paraFont, acc); break;
+                case 'w:sdt': inline(kid(c, 'w:sdtContent'), paraFont, acc); break;
+                default: break;
+            }
+        }
+        return acc;
+    }
+
+    /* Sửa nốt chữ tiếng Việt mã cũ không khai báo phông (vd copy từ web), chỉ ở phần ngoài công thức. */
+    function autoFix(md) {
+        return md.split(/(\$[^$]*\$)/).map((seg, i) => {
+            if (i % 2) return seg;
+            const r = autoDecode(seg);
+            if (r.enc === 'tcvn3') stats.autoTcvn3++;
+            if (r.enc === 'vni') stats.autoVni++;
+            return r.text;
+        }).join('');
+    }
+
+    function paragraph(p) {
+        const pPr = kid(p, 'w:pPr');
+        const styleId = attr(kid(pPr, 'w:pStyle'), 'w:val') || st.defaultPara;
+        const paraFont = styleFont(st, styleId) || st.defaultFont;
+        const acc = inline(p, paraFont, { md: '', raw: '', display: [] });
+        let md = mergeAdjacentMath(normalizeText(autoFix(acc.md)).replace(/[ \t]+/g, ' ').trim());
+        const out = [];
+        if (md) {
+            const h = headingLevel(st, styleId);
+            const isList = !!kid(pPr, 'w:numPr');
+            if (h) md = `${'#'.repeat(h)} ${md}`;
+            else if (isList) md = `- ${md}`;
+            else if (/^([-*+]|\d+[.)])\s/.test(md) || /^[#|>]/.test(md)) md = '\\' + md; // tránh hiểu nhầm là danh sách/bảng
+            out.push({ md, list: isList && !h });
+        }
+        for (const tex of acc.display) out.push({ md: `$$${tex}$$` });
+        return { blocks: out, raw: acc.raw };
+    }
+
+    function cellText(tc) {
+        const parts = [];
+        for (const c of kids(tc)) {
+            if (c.name === 'w:p') parts.push(...paragraph(c).blocks.map(b => b.md.replace(/^\$\$([\s\S]*)\$\$$/, '$$$1$').replace(/^- /, '')));
+            else if (c.name === 'w:tbl') parts.push(...kids(c, 'w:tr').map(tr => kids(tr, 'w:tc').map(cellText).join(' ; ')));
+            else if (c.name === 'w:sdt') parts.push(cellText(kid(c, 'w:sdtContent')));
+        }
+        return parts.join(' ').replace(/\|/g, '\\|').trim();
+    }
+
+    function table(tbl) {
+        stats.tables++;
+        const rows = [], raw = [];
+        for (const tr of kids(tbl, 'w:tr')) {
+            const cells = [];
+            for (const tc of kids(tr, 'w:tc')) {
+                const tcPr = kid(tc, 'w:tcPr');
+                const span = Number(attr(kid(tcPr, 'w:gridSpan'), 'w:val') || 1);
+                const vm = kid(tcPr, 'w:vMerge');
+                const cont = vm && attr(vm, 'w:val') !== 'restart';
+                cells.push(cont ? '' : cellText(tc));
+                for (let k = 1; k < span; k++) cells.push('');
+            }
+            rows.push(cells);
+            raw.push(kids(tr, 'w:tc').map(tc => textOf(tc)).join('\t'));
+        }
+        if (!rows.length) return;
+        const width = Math.max(...rows.map(r => r.length));
+        rows.forEach(r => { while (r.length < width) r.push(''); });
+        const line = r => `| ${r.map(c => c || ' ').join(' | ')} |`;
+        const md = [line(rows[0]), `|${' --- |'.repeat(width)}`, ...rows.slice(1).map(line)].join('\n');
+        blocks.push({ md, raw: raw.join('\n') });
+    }
+
+    function walk(node) {
+        for (const c of kids(node)) {
+            if (c.name === 'w:p') { const r = paragraph(c); r.blocks.forEach((b, i) => blocks.push({ ...b, raw: i ? '' : r.raw })); if (!r.blocks.length && r.raw) blocks.push({ md: '', raw: r.raw }); }
+            else if (c.name === 'w:tbl') table(c);
+            else if (c.name === 'w:sdt') walk(kid(c, 'w:sdtContent'));
+            else if (c.name === 'w:customXml') walk(c);
+        }
+    }
+    walk(body);
+
+    let md = '';
+    blocks.forEach((b, i) => {
+        if (!b.md) return;
+        const prev = blocks.slice(0, i).reverse().find(x => x.md);
+        md += !md ? b.md : (b.list && prev?.list ? '\n' : '\n\n') + b.md;
+    });
+    const raw = blocks.map(b => b.raw).filter(Boolean).join('\n');
+
+    if (stats.mathtype) warns.push(`${stats.mathtype} công thức MathType (đối tượng OLE) không đọc được bằng code. Nên lưu file sang PDF rồi bật “Nhờ AI đọc lại”, hoặc mở bằng Word và đổi sang Equation.`);
+    if (stats.images) warns.push(`${stats.images} hình/đối tượng nhúng chỉ còn chỗ đánh dấu [hình N]. Nếu hình là công thức hay bảng, cần nhập lại.`);
+    return { markdown: md, raw, stats: { ...stats, fonts: [...stats.fonts] }, warns };
+}
