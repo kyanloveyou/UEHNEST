@@ -10,7 +10,7 @@
 (function (root) {
     'use strict';
 
-    const W = 32, H = 34;
+    const W = 32, H0 = 34, H = H0;
     const PAL = {
         K: '#1b1a22',   // viền
         T: '#005f69', Td: '#00474f', Tl: '#13818a',   // xanh UEH
@@ -155,7 +155,64 @@
             poses: { rest: [[3.8, 23], [28.2, 23]], cover: [[11.8, 18], [20.2, 18]], peek: [[10.2, 21.4], [21.8, 21.4]] },
         };
     }
-    const VARIANTS = { cu: makeCu, meo: makeMeo, sach: makeSach };
+
+    /* "Học bá mũ xanh" — dựa trên sprite CC0 "Tiny Creatures" của Clint Bellanger & Kenney
+       (opengameart.org/content/tiny-creatures, tile 10), đổi sang màu UEHNEST, phóng 2×, thêm mũ cử nhân,
+       mắt nhìn theo chuột và đôi tay che mắt. */
+    const HOCBA = [
+        '...aaaaaaaaaa...',
+        '..aaaaaaaaaaaa..',
+        '..aabbbbbbbbaa..',
+        '..aabbbbbbbbaa..',
+        '..aabbbbbbbbaa..',
+        '..aacccdddccaa..',
+        '..aacccdcdccaa..',
+        '.aaacccdddccaaa.',
+        '.aabbbbbbbbbbaa.',
+        '.aaaefafggaeaaa.',
+        '..aahiiiggihaa..',
+        '.aaahhiiiihhaaa.',
+        'aaabbhhhhhhbbaaa',
+        'aaiibbhhhhbbiiaa',
+        'aaiiaccccccaiiaa',
+        'aaaaabbaabbaaaaa',
+    ];
+    function makeHocBa() {
+        const SKIN = '#f9cf8c', SKINd = '#e8b06a';
+        const MAP = { a: PAL.Td, b: PAL.Tl, c: PAL.T, d: PAL.C, e: SKINd, f: SKIN, g: PAL.O, h: PAL.Y, i: SKIN };
+        const OY = 4, HH = 38, base = grid(W, HH), face = grid(W, HH);
+        const put2 = (tx, y, c) => { for (let dx = 0; dx < 2; dx++) { px(base, tx * 2 + dx, y, c); px(base, tx * 2 + dx, y + 1, c); } };
+        HOCBA.forEach((row, ty) => [...row].forEach((ch, tx) => {
+            if (ch === '.' || ty === 9) return;
+            put2(tx, ty * 2 + OY + (ty > 9 ? 2 : 0), MAP[ch]);
+        }));
+        // hàng mặt nới cao 4 px (sprite gốc chỉ 2 px) để mắt đủ to
+        const FY = 9 * 2 + OY;
+        rect(base, 2, FY, 29, FY + 3, PAL.Td);
+        rect(base, 7, FY, 24, FY + 3, SKIN);
+        rect(base, 7, FY, 8, FY + 3, SKINd); rect(base, 23, FY, 24, FY + 3, SKINd);
+        rect(face, 10, FY, 12, FY + 2, PAL.Wt); rect(face, 19, FY, 21, FY + 2, PAL.Wt);
+        rect(face, 15, FY + 2, 16, FY + 3, PAL.O);
+        px(face, 9, FY + 3, '#f59a7a'); px(face, 22, FY + 3, '#f59a7a');
+        // mũ cử nhân đội trên mũ xanh
+        rect(base, 9, 1, 22, 1, PAL.Nl); rect(base, 6, 2, 25, 2, PAL.N); rect(base, 8, 3, 23, 3, PAL.N);
+        px(base, 16, 1, PAL.Y); for (let x = 17; x <= 24; x++) px(base, x, 2, PAL.Y); for (let y = 3; y <= 6; y++) px(base, 24, y, PAL.Y);
+        rect(base, 23, 7, 25, 8, PAL.Y);
+        outline(base);
+        const hand = grid(9, 9);
+        ellipse(hand, 4.5, 4.5, 3.9, 3.9, SKINd);
+        ellipse(hand, 4.2, 4.2, 3.2, 3.2, SKIN);
+        px(hand, 3, 2, '#fde7bf'); px(hand, 2, 3, '#fde7bf');
+        outline(hand);
+        const ey = FY + 1.5;
+        return {
+            name: 'Học bá mũ xanh', h: HH, base, face, hand, lid: SKIN,
+            eyes: [{ cx: 11.5, cy: ey, r: 1.5, sq: true }, { cx: 20.5, cy: ey, r: 1.5, sq: true }],
+            pupilMax: [0.7, 0.6],
+            poses: { rest: [[3.8, 32.5], [28.2, 32.5]], cover: [[11.5, ey + 0.2], [20.5, ey + 0.2]], peek: [[9.6, ey + 6.4], [22.4, ey + 6.4]] },
+        };
+    }
+    const VARIANTS = { hocba: makeHocBa, cu: makeCu, meo: makeMeo, sach: makeSach };
 
     /* ---------- dựng hình ---------- */
     function bake(g, U) {
@@ -167,17 +224,18 @@
     }
     function eyeCells(e) {
         const cells = [];
-        for (let y = Math.floor(e.cy - e.r - 1); y <= Math.ceil(e.cy + e.r); y++)
-            for (let x = Math.floor(e.cx - e.r - 1); x <= Math.ceil(e.cx + e.r); x++) {
-                const dx = (x + 0.5 - e.cx) / e.r, dy = (y + 0.5 - e.cy) / e.r;
-                if (dx * dx + dy * dy <= 1) cells.push([x, y]);
+        for (let y = Math.floor(e.cy - e.ry - 1); y <= Math.ceil(e.cy + e.ry); y++)
+            for (let x = Math.floor(e.cx - e.rx - 1); x <= Math.ceil(e.cx + e.rx); x++) {
+                const dx = (x + 0.5 - e.cx) / e.rx, dy = (y + 0.5 - e.cy) / e.ry;
+                if (e.sq ? Math.abs(dx) <= 1 && Math.abs(dy) <= 1 : dx * dx + dy * dy <= 1) cells.push([x, y]);
             }
         return cells;
     }
 
     function mount(canvas, opt = {}) {
         if (!canvas || !canvas.getContext) return null;
-        const spec = (VARIANTS[opt.variant] || makeCu)();
+        const spec = (VARIANTS[opt.variant] || makeHocBa)();
+        const H = spec.h || H0;
         const size = opt.size || 160;
         const reduce = root.matchMedia ? root.matchMedia('(prefers-reduced-motion: reduce)').matches : false;
         const ctx = canvas.getContext('2d');
@@ -194,9 +252,10 @@
         }
         layout();
         canvas.setAttribute('aria-hidden', 'true');
-        canvas.dataset.mascot = opt.variant || 'cu';
+        canvas.dataset.mascot = opt.variant || 'hocba';
 
-        const eyes = spec.eyes.map(e => ({ ...e, cells: eyeCells(e) }));
+        const eyes = spec.eyes.map(e0 => { const e = { ...e0, rx: e0.rx || e0.r, ry: e0.ry || e0.r }; e.cells = eyeCells(e); return e; });
+        const [pmx, pmy] = spec.pupilMax || [1.25, 1.15];
         const handW = spec.hand[0].length, handH = spec.hand.length;
         const track = (opt.track || []).filter(Boolean), pass = opt.password || null, toggle = opt.toggle || null;
 
@@ -300,12 +359,12 @@
                 ctx.beginPath();
                 e.cells.forEach(([x, y]) => ctx.rect(R(x + fx), R(y + fy) + bob, U, U));
                 ctx.clip();
-                const px0 = e.cx - 1 + st.look[0] * 1.25 + fx, py0 = e.cy - 1 + st.look[1] * 1.15 + fy;
-                ctx.fillStyle = PAL.P; ctx.fillRect(R(px0), R(py0) + bob, 2 * U, 2 * U);
-                ctx.fillStyle = PAL.Wt; ctx.fillRect(R(px0), R(py0) + bob, Math.ceil(U * 0.75), Math.ceil(U * 0.75));
+                const px0 = e.cx - 1 + st.look[0] * pmx + fx, py0 = e.cy - 1 + st.look[1] * pmy + fy;
+                ctx.fillStyle = spec.pupil || PAL.P; ctx.fillRect(R(px0), R(py0) + bob, 2 * U, 2 * U);
+                if (!spec.glow) { ctx.fillStyle = PAL.Wt; ctx.fillRect(R(px0), R(py0) + bob, Math.ceil(U * 0.75), Math.ceil(U * 0.75)); }
                 if (st.blink > 0.02) { // mí mắt
-                    const top = e.cy - e.r - 0.5 + fy, hgt = (e.r * 2 + 1) * st.blink;
-                    ctx.fillStyle = spec.lid; ctx.fillRect(R(e.cx - e.r - 1 + fx), R(top) + bob, R(e.r * 2 + 2), Math.max(1, R(hgt)));
+                    const top = e.cy - e.ry - 0.5 + fy, hgt = (e.ry * 2 + 1) * st.blink;
+                    ctx.fillStyle = spec.lid; ctx.fillRect(R(e.cx - e.rx - 1 + fx), R(top) + bob, R(e.rx * 2 + 2), Math.max(1, R(hgt)));
                 }
                 ctx.restore();
             });

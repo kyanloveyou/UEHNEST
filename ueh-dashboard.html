@@ -1780,7 +1780,7 @@
             <i class="fa-solid fa-circle-notch fa-spin text-3xl text-teal-400 mb-3"></i>
             <p id="loading-text" class="text-white ueh-keep-white text-sm font-medium">Đang đồng bộ dữ liệu hệ thống...</p>
         </div>
-        <div class="flex justify-center -mt-2 mb-3"><canvas id="ueh-mascot" width="160" height="170" style="image-rendering:pixelated;width:144px;height:153px" aria-hidden="true"></canvas></div>
+        <div class="flex justify-center -mt-2 mb-3"><canvas id="ueh-mascot" width="160" height="190" style="image-rendering:pixelated;width:160px;height:190px" aria-hidden="true"></canvas></div>
         <div class="flex mb-6 bg-slate-100 dark:bg-slate-900 rounded-xl p-1 border border-slate-200 dark:border-slate-700">
             <button id="tab-login" onclick="window.switchTab('login')"
                 class="flex-1 py-2 rounded-lg text-sm font-semibold bg-[#005f69] text-white ueh-keep-white transition-all shadow-sm">Đăng nhập</button>
@@ -6764,7 +6764,7 @@
             });
             if (window.UehMascot) {
                 window.uehMascot = UehMascot.mount(document.getElementById('ueh-mascot'), {
-                    variant: 'cu', size: 144,
+                    variant: 'hocba', size: 144,
                     track: [document.getElementById('username'), document.getElementById('fullname')],
                     password: pass, toggle: btn
                 });
