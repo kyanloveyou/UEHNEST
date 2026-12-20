@@ -19,6 +19,7 @@ import { gradeAnswer, finalAnswer } from './lib/grade.js';
 import { makeGeminiGen, runDeep, runGeneral, runTranscribe } from './lib/ai.js';
 import { NEEDS } from './lib/prompts.js';
 import { createFirestoreStore, createLocalStore, RULES_SNIPPET } from './lib/store.js';
+import { subjectToSources, documentsToSources, defaultSubject } from './lib/library.js';
 
 /* Cấu hình web công khai của Firebase (giống trang chính) — không phải bí mật. */
 const FIREBASE = {
@@ -30,7 +31,6 @@ const FIREBASE = {
     appId: '1:391963324847:web:0f2a0f49af7710f67a3f5a',
 };
 const MAIN_ADMIN_EMAIL = 'khaianhxuanai@khaidayyhub.com';
-const SUBJECT = 'Tài chính doanh nghiệp';
 const AI_TOOLS = ['NotebookLM', 'ChatGPT', 'Gemini', 'Claude', 'Copilot', 'Perplexity', 'Astro AI', 'Uni Network', 'Khác'];
 const ERROR_TYPES = ['Lỗi hiển thị phông chữ', 'Lỗi hiển thị công thức', 'Bảng lệch cột', 'Sai công thức', 'Tính toán sai', 'Bịa nguồn / ảo giác', 'Đọc sai file / OCR', 'Trả lời ngoài tài liệu', 'Thiếu bước giải', 'Khác'];
 const SEVERITY = ['Nhẹ', 'Vừa', 'Nặng'];
@@ -128,7 +128,6 @@ onAuthStateChanged(auth, async user => {
     $('banner-local').classList.toggle('hidden', STORE.mode === 'cloud');
     $('gate').classList.add('hidden');
     $('app').classList.remove('hidden');
-    $('subject-name').textContent = SUBJECT;
     refreshAiState();
     setupLogForm();
     loadSources(); loadHistory(); loadLogs();
@@ -342,46 +341,104 @@ $('btn-ai-read').addEventListener('click', async () => {
     finally { $('btn-ai-read').disabled = false; }
 });
 
-/* ==================== 2. THƯ VIỆN NGUỒN ==================== */
-let SOURCES = [];
-const SEL_KEY = 'mentor_src_sel';
-let SEL = new Set(JSON.parse(ls.get(SEL_KEY) || 'null') || []);
-let selInit = !!ls.get(SEL_KEY);
-const saveSel = () => ls.set(SEL_KEY, JSON.stringify([...SEL]));
+/* ==================== 2. THƯ VIỆN NGUỒN (lấy từ kho có sẵn của UEHNEST) ==================== */
+let SUBJ = '', SUBJECT_DATA = new Map(), KHO_DOCS = [], MINE = [], SOURCES = [];
+const OVR_KEY = 'mentor_src_pick';
+let OVR = (() => { try { return JSON.parse(ls.get(OVR_KEY) || '{}') || {}; } catch { return {}; } })();
+const pickKey = s => `${SUBJ}|${s.id}`;
+const isPicked = s => (pickKey(s) in OVR ? OVR[pickKey(s)] : !s.linkOnly) && s.verified;
+const pub = (...p) => collection(fdb, 'artifacts', FIREBASE.appId, 'public', 'data', ...p);
 
 async function loadSources() {
-    try { SOURCES = await STORE.list('sources'); }
-    catch (e) { $('src-list').innerHTML = `<li><span class="status err">${esc(e.message)}</span></li>`; return; }
-    if (!selInit) { SOURCES.filter(s => s.verified).forEach(s => SEL.add(s.id)); selInit = true; saveSel(); }
+    $('src-list').innerHTML = '<li><span class="muted">Đang tải kho của UEHNEST…</span></li>';
+    try {
+        const snap = await getDocs(pub('subjects'));
+        SUBJECT_DATA = new Map(snap.docs.map(d => [d.id, d.data()]));
+    } catch (e) { $('src-list').innerHTML = `<li><span class="status err">Không đọc được ngân hàng đề: ${esc(e.message)}</span></li>`; }
+    try { KHO_DOCS = (await getDocs(pub('documents'))).docs.map(d => ({ id: d.id, ...d.data() })); } catch { KHO_DOCS = []; }
+    try { MINE = await STORE.list('sources'); } catch { MINE = []; }
+    const names = [...SUBJECT_DATA.keys()].sort((a, b) => a.localeCompare(b, 'vi'));
+    const saved = ls.get('mentor_subject');
+    SUBJ = names.includes(saved) ? saved : defaultSubject(names);
+    $('src-subject').innerHTML = names.length ? names.map(n => `<option ${n === SUBJ ? 'selected' : ''}>${esc(n)}</option>`).join('') : '<option value="">(chưa có môn)</option>';
+    buildSources();
+}
+function buildSources() {
+    $('subject-name').textContent = SUBJ || 'chưa chọn môn';
+    const bank = SUBJ ? subjectToSources(SUBJ, SUBJECT_DATA.get(SUBJ)) : [];
+    const attached = new Map(MINE.filter(m => String(m.id).startsWith('kho:')).map(m => [m.id, m]));
+    const kho = documentsToSources(KHO_DOCS, SUBJ).map(k => {
+        const a = attached.get(k.id);
+        return a?.content ? { ...k, content: a.content, linkOnly: false, verified: !!a.verified, attachedBy: a.updatedBy } : k;
+    });
+    const mine = MINE.filter(m => !String(m.id).startsWith('kho:') && (!m.subject || m.subject === SUBJ)).map(m => ({ ...m, origin: 'mine' }));
+    SOURCES = [...bank, ...kho, ...mine];
     renderSources();
 }
-function usableSources() { return SOURCES.filter(s => s.verified && SEL.has(s.id)); }
+function usableSources() { return SOURCES.filter(isPicked); }
+function srcItem(s) {
+    const meta = s.origin === 'bank' ? `${s.count} câu · ${(s.content || '').length.toLocaleString('vi-VN')} ký tự`
+        : s.origin === 'kho' ? (s.linkOnly ? 'chỉ có tên + mô tả, chưa gắn nội dung' : `đã gắn nội dung · ${(s.content || '').length.toLocaleString('vi-VN')} ký tự`)
+            : `${esc(s.source || 'chưa ghi nguồn')} · ${(s.content || '').length.toLocaleString('vi-VN')} ký tự`;
+    const acts = s.origin === 'bank' ? `<button class="btn sm" type="button" data-src-view="${esc(s.id)}">Xem</button>`
+        : s.origin === 'kho' ? `${s.url ? `<a class="btn sm" href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">Mở link</a>` : ''}<button class="btn sm" type="button" data-src-edit="${esc(s.id)}">${s.linkOnly ? 'Gắn nội dung' : 'Sửa nội dung'}</button>`
+            : `<button class="btn sm" type="button" data-src-edit="${esc(s.id)}">Sửa</button><button class="btn sm danger" type="button" data-src-del="${esc(s.id)}">Xoá</button>`;
+    const chip = !s.verified ? '<span class="chip khong_ro">Chưa kiểm</span>' : s.premium ? '<span class="chip warn">Premium</span>' : '';
+    return `<li class="${s.verified ? '' : 'off'}">
+        <input type="checkbox" data-sel="${esc(s.id)}" ${isPicked(s) ? 'checked' : ''} ${s.verified ? '' : 'disabled title="Chưa kiểm: AI không dùng"'} aria-label="Dùng nguồn ${esc(s.title)}">
+        <div><div class="t">${esc(s.title)}</div><div class="s">${meta}</div>${chip ? `<div style="margin-top:4px">${chip}</div>` : ''}</div>
+        <div class="acts">${acts}</div></li>`;
+}
 function renderSources() {
     const f = $('src-filter').value.trim().toLowerCase();
-    const list = SOURCES.filter(s => !f || (s.title + ' ' + s.source).toLowerCase().includes(f));
-    $('src-list').innerHTML = list.length ? list.map(s => `<li class="${s.verified ? '' : 'off'}">
-        <input type="checkbox" data-sel="${esc(s.id)}" ${SEL.has(s.id) ? 'checked' : ''} ${s.verified ? '' : 'disabled title="Chưa kiểm: AI không dùng"'} aria-label="Dùng nguồn ${esc(s.title)}">
-        <div><div class="t">${esc(s.title)}</div><div class="s">${esc(s.source || 'chưa ghi nguồn')} · ${(s.content || '').length.toLocaleString('vi-VN')} ký tự</div>
-        <span class="chip ${s.verified ? 'dung' : 'khong_ro'}" style="margin-top:4px">${s.verified ? 'Đã kiểm' : 'Chưa kiểm'}</span></div>
-        <div class="acts"><button class="btn sm" type="button" data-src-edit="${esc(s.id)}">Sửa</button><button class="btn sm danger" type="button" data-src-del="${esc(s.id)}">Xoá</button></div></li>`).join('')
-        : `<li><span class="muted">${SOURCES.length ? 'Không có nguồn khớp bộ lọc.' : 'Chưa có nguồn. Bấm “+ Thêm” hoặc nạp file ở phần 1 rồi “Thêm vào thư viện nguồn”.'}</span></li>`;
+    const groups = [
+        ['bank', 'Ngân hàng đề của môn', 'Câu hỏi, đáp án và giải thích đang dùng trong phần Huấn luyện.'],
+        ['kho', 'Kho tài liệu', 'Tài liệu đã duyệt. AI chỉ đọc được tên và mô tả, trừ khi mentor gắn nội dung.'],
+        ['mine', 'Mentor bổ sung', ''],
+    ];
+    const html = groups.map(([o, name, hint]) => {
+        const items = SOURCES.filter(s => s.origin === o && (!f || (s.title + ' ' + (s.source || '')).toLowerCase().includes(f)));
+        if (!items.length && o !== 'bank') return '';
+        return `<li class="grp"><b>${name}</b> <span class="muted">(${items.length})</span>${hint ? `<div class="muted" style="font-size:12px">${hint}</div>` : ''}</li>` +
+            (items.length ? items.map(srcItem).join('') : `<li><span class="muted">${SUBJ ? 'Môn này chưa có câu hỏi trong ngân hàng đề.' : 'Chưa có môn nào.'}</span></li>`);
+    }).join('');
+    $('src-list').innerHTML = html;
     const u = usableSources();
     $('src-sum').textContent = `Đang dùng ${u.length}/${SOURCES.length} nguồn · ${u.reduce((n, s) => n + (s.content || '').length, 0).toLocaleString('vi-VN')} ký tự`;
 }
+$('src-subject').addEventListener('change', () => { SUBJ = $('src-subject').value; ls.set('mentor_subject', SUBJ); buildSources(); HISTORY = []; });
 $('src-filter').addEventListener('input', renderSources);
-$('src-all').addEventListener('click', () => { const v = SOURCES.filter(s => s.verified); const all = v.every(s => SEL.has(s.id)); v.forEach(s => all ? SEL.delete(s.id) : SEL.add(s.id)); saveSel(); renderSources(); });
-$('src-list').addEventListener('change', e => { const c = e.target.closest('[data-sel]'); if (!c) return; c.checked ? SEL.add(c.dataset.sel) : SEL.delete(c.dataset.sel); saveSel(); renderSources(); });
+$('src-all').addEventListener('click', () => {
+    const v = SOURCES.filter(s => s.verified); const all = v.every(isPicked);
+    v.forEach(s => { OVR[pickKey(s)] = !all; }); ls.set(OVR_KEY, JSON.stringify(OVR)); renderSources();
+});
+$('src-list').addEventListener('change', e => {
+    const c = e.target.closest('[data-sel]'); if (!c) return;
+    OVR[`${SUBJ}|${c.dataset.sel}`] = c.checked; ls.set(OVR_KEY, JSON.stringify(OVR)); renderSources();
+});
 $('src-list').addEventListener('click', async e => {
-    const ed = e.target.closest('[data-src-edit]'), del = e.target.closest('[data-src-del]');
-    if (ed) { const s = SOURCES.find(x => x.id === ed.dataset.srcEdit); if (s) openSourceForm(s); }
+    const v = e.target.closest('[data-src-view]'), ed = e.target.closest('[data-src-edit]'), del = e.target.closest('[data-src-del]');
+    if (v) {
+        const s = SOURCES.find(x => x.id === v.dataset.srcView); if (!s) return;
+        await katexReady();
+        $('dlg-title').textContent = s.title;
+        $('dlg-body').innerHTML = `<p class="muted">${esc(s.source)} · ${s.count} câu</p><div class="md src">${renderMarkdown(s.content).html}</div>`;
+        $('dlg').showModal();
+    }
+    if (ed) {
+        const s = SOURCES.find(x => x.id === ed.dataset.srcEdit); if (!s) return;
+        openSourceForm(s.origin === 'kho' ? { id: s.id, title: s.title, source: s.source, content: s.linkOnly ? '' : s.content, verified: s.linkOnly ? false : s.verified, kho: s } : s);
+        if (s.origin === 'kho' && s.linkOnly) $('src-status').textContent = 'Mở link, tải file về, nạp ở phần 1 hoặc bấm “Lấy chữ từ file…” để đưa nội dung đã sửa lỗi vào đây.';
+    }
     if (del && confirm('Xoá nguồn này khỏi thư viện?')) {
-        try { await STORE.del('sources', del.dataset.srcDel); SEL.delete(del.dataset.srcDel); saveSel(); loadSources(); } catch (err) { alert(err.message); }
+        try { await STORE.del('sources', del.dataset.srcDel); MINE = await STORE.list('sources'); buildSources(); } catch (err) { alert(err.message); }
     }
 });
 function openSourceForm(s = {}) {
     $('src-id').value = s.id || ''; $('src-title').value = s.title || ''; $('src-cite').value = s.source || '';
     $('src-content').value = s.content || ''; $('src-verified').checked = !!s.verified; $('src-status').textContent = '';
-    $('src-save').textContent = s.id ? 'Cập nhật nguồn' : 'Lưu nguồn';
+    $('src-title').readOnly = $('src-cite').readOnly = !!s.kho;
+    $('src-save').textContent = s.kho ? 'Gắn nội dung' : s.id ? 'Cập nhật nguồn' : 'Lưu nguồn';
     $('dlg-src').showModal();
 }
 $('src-add').addEventListener('click', () => openSourceForm());
@@ -391,11 +448,13 @@ $('src-form').addEventListener('submit', async e => {
     if (content.length > 700000) { $('src-status').textContent = 'Nội dung quá dài (tối đa ~700.000 ký tự). Hãy tách theo chương.'; return; }
     $('src-status').textContent = 'Đang lưu…';
     try {
-        const old = SOURCES.find(s => s.id === $('src-id').value);
-        const saved = await STORE.put('sources', { ...(old || {}), id: $('src-id').value || undefined, title: $('src-title').value.trim(), source: $('src-cite').value.trim(), content, verified: $('src-verified').checked, updatedBy: USER.email, createdBy: old?.createdBy || USER.email });
-        if (saved.verified && !old) { SEL.add(saved.id); saveSel(); }
+        const id = $('src-id').value;
+        const old = MINE.find(s => s.id === id);
+        const saved = await STORE.put('sources', { ...(old || {}), id: id || undefined, subject: old?.subject || SUBJ, title: $('src-title').value.trim(), source: $('src-cite').value.trim(), content, verified: $('src-verified').checked, updatedBy: USER.email, createdBy: old?.createdBy || USER.email });
+        if (saved.verified) { OVR[`${SUBJ}|${saved.id}`] = true; ls.set(OVR_KEY, JSON.stringify(OVR)); }
         $('dlg-src').close();
-        await loadSources();
+        MINE = await STORE.list('sources');
+        buildSources();
         showTab('nb');
     } catch (err) { $('src-status').textContent = err.message; }
 });
@@ -466,7 +525,7 @@ $('nb-form').addEventListener('submit', async e => {
     if (!question) return;
     if (!getKey()) { nbStatus('Cần Gemini API key: mở “Cài đặt AI” ở đầu trang.', true); $('ai-card').open = true; return; }
     const docs = usableSources().filter(s => s.content);
-    if (!docs.length) return nbStatus('Chưa có nguồn nào “Đã kiểm” được chọn. Thêm/chọn nguồn ở cột trái.', true);
+    if (!docs.length) return nbStatus('Chưa chọn nguồn nào có nội dung ở cột trái (ngân hàng đề của môn đang trống?).', true);
     await katexReady();
     const need = $('nb-need').value, compare = $('nb-compare').checked;
     const expected = $('nb-exp').value.trim(), tolPct = Number($('nb-tol').value) || 1;
@@ -482,7 +541,7 @@ $('nb-form').addEventListener('submit', async e => {
     const index = buildIndex(docs);
     const histSnap = HISTORY.slice();
     const [deep, general] = await Promise.all([
-        runDeep({ gen, question, history: histSnap, index, subjectName: SUBJECT, need }).catch(err => ({ error: err.message })),
+        runDeep({ gen, question, history: histSnap, index, subjectName: SUBJ || 'Tài chính doanh nghiệp', need }).catch(err => ({ error: err.message })),
         compare ? runGeneral({ gen, question }).catch(err => ({ error: err.message })) : Promise.resolve(null),
     ]);
     const gB = expected && !deep.error ? gradeAnswer(deep.answer, expected, tolPct) : null;
@@ -490,7 +549,7 @@ $('nb-form').addEventListener('submit', async e => {
     let rec = null;
     try {
         rec = await STORE.put('chats', {
-            question, need, expected, tolPct, model: getModel(), createdBy: USER.email, turn: histSnap.length + 1,
+            question, need, expected, tolPct, subject: SUBJ, model: getModel(), createdBy: USER.email, turn: histSnap.length + 1,
             sources: docs.map(d => d.title).slice(0, 30),
             b: deep.error ? { error: deep.error } : { answer: deep.answer, final: finalAnswer(deep.answer).text, verdict: gB?.verdict || '', reason: gB?.reason || '', refused: !!deep.refused, suspicious: deep.suspiciousNumbers || [], tools: (deep.toolCalls || []).length, cited: (deep.sources || []).map(s => `${s.tag} ${s.title}`) },
             a: !general ? null : general.error ? { error: general.error } : { answer: general.answer, final: finalAnswer(general.answer).text, verdict: gA?.verdict || '', reason: gA?.reason || '' },
