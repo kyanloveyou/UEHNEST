@@ -1,5 +1,9 @@
 # mentor-backend — server cho trang nội bộ `/baocaomentor`
 
+> **Hiện chưa dùng.** Project đang ở gói Spark nên trang `/baocaomentor` chạy không cần server
+> (xem `baocaomentor/README.md`). Thư mục này để dành cho khi lên gói Blaze: deploy hàm này rồi
+> thay hàm `gen` trong `baocaomentor/app.js` bằng lệnh gọi Cloud Function để dùng key chung ở server.
+
 Một Cloud Function duy nhất: `mentor_api` (callable, Gen 2, vùng `asia-southeast1`).
 
 - **Quyền:** mọi lệnh đều kiểm ở server. Chỉ được gọi khi đăng nhập Firebase **và** thuộc một trong ba nhóm:

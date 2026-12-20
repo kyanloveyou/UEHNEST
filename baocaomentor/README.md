@@ -1,0 +1,29 @@
+# /baocaomentor — khu riêng cho mentor
+
+Chạy hoàn toàn trên trình duyệt + Firebase **gói Spark (miễn phí)**, không cần Cloud Functions.
+
+| Phần | Làm gì | Cần AI? |
+| --- | --- | --- |
+| 1. Nạp file & sửa lỗi hiển thị | Đọc PDF/DOCX/TXT, sửa chữ phông cũ (TCVN3 `.VnTime`, VNI), ký hiệu phông Symbol, đổi công thức Word (Equation) sang LaTeX, giữ chỉ số trên/dưới, dựng lại bảng đúng cột. Tải bản sạch `.md` (LaTeX) hoặc `.txt` (chữ thường Σ, √, x²) để nạp vào NotebookLM, ChatGPT, Gemini… | Không. Chỉ bản scan/ảnh/MathType mới cần “Nhờ AI đọc lại”. |
+| 2. Giải thích chuyên sâu | Kiểu notebook: thư viện nguồn đã kiểm → tìm đoạn liên quan → gửi AI kèm **prompt chuyên gia ẩn** (`lib/prompts.js`) theo nhu cầu (giải chi tiết / giải thích khái niệm / gợi ý / chấm bài). AI ghi nguồn [S1], mọi phép tính (NPV, IRR, PV, FV, PMT…) do code tính. Có so với AI thường và chấm Đúng/Sai. | Có — Gemini API key riêng của từng mentor. |
+| 3. Nhật ký lỗi AI khác | Ghi lỗi của NotebookLM, ChatGPT, Astro AI, Uni Network…, kèm ảnh, xuất CSV. | Không. |
+
+## Bật lưu chung cho cả nhóm
+
+Mặc định nếu Firestore chưa cho phép, dữ liệu lưu trong trình duyệt (IndexedDB) của từng người.
+Để dùng chung: Firebase Console → Firestore → Rules, dán đoạn trong `lib/store.js` (`RULES_SNIPPET`, trang cũng có nút “Cách bật lưu chung”) vào trong khối `match /databases/{database}/documents { … }`, thêm email mentor, bấm Publish. Không cần Blaze.
+
+## AI và API key
+
+- Mỗi mentor dán Gemini API key của mình (Google AI Studio, miễn phí) ở “Cài đặt AI”. Key nằm trong `sessionStorage` (hoặc `localStorage` nếu tick “Ghi nhớ”), gửi thẳng tới Google qua header `x-goog-api-key`, không lưu lên Firestore.
+- Nếu đã nhập key ở trang chính trong cùng tab thì trang dùng lại key đó.
+- Khi có gói Blaze: chuyển sang key chung ở server bằng cách thay hàm `gen` trong `app.js` bằng hàm gọi Cloud Function (mã server mẫu ở `mentor-backend/`). Các phần còn lại giữ nguyên.
+- Repo đang công khai nên nội dung prompt trong `lib/prompts.js` ai cũng đọc được trên GitHub (trang không hiển thị nó).
+
+## Kiểm thử
+
+```bash
+cd baocaomentor && npm test
+```
+
+Mã tự viết; thư viện ngoài chỉ tải từ CDN: KaTeX (MIT), pdf.js (Apache-2.0), JSZip (MIT), Firebase JS SDK (Apache-2.0).
