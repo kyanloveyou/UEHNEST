@@ -1720,7 +1720,7 @@
                     <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Google Gemini API Key</label>
                     <input type="password" id="user-gemini-api-key"
                         class="w-full bg-white dark:bg-slate-900 text-slate-900 dark:text-white p-2.5 rounded-lg border border-slate-300 dark:border-slate-600 text-sm focus:outline-none"
-                        placeholder="AIzaSy...">
+                        placeholder="AQ.… hoặc AIzaSy…">
                 </div>
                 <div class="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-4 rounded-xl text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
                     <b class="text-slate-900 dark:text-white block mb-1.5"><i class="fa-solid fa-circle-info text-[#005f69] mr-1.5"></i>Hướng dẫn khởi tạo API Key:</b>
@@ -4145,7 +4145,8 @@
             const uid = currentUser.uid;
             const key = document.getElementById('user-gemini-api-key').value.trim();
             const passphrase = document.getElementById('user-gemini-passphrase').value;
-            if (!/^AIza[\w-]+$/.test(key)) return alert('API Key không đúng định dạng.');
+            // Key Gemini mới dạng "AQ.…", key cũ dạng "AIza…": chỉ chặn ký tự lạ, không ép tiền tố.
+            if (!/^[A-Za-z0-9][\w.-]{19,199}$/.test(key)) return alert('API Key không đúng định dạng (key Gemini thường bắt đầu bằng AQ. hoặc AIza).');
             try {
                 if (passphrase) await encryptApiKeyToLocal(key, passphrase);
                 else localStorage.removeItem(aiStorageKey('enc_gemini_key'));
@@ -4169,7 +4170,7 @@
         window.callGeminiGenerate = async function (promptText, modelName = 'gemini-2.5-flash') {
             const activeKey = await window.ensureUserApiKey();
             if (activeKey) {
-                const cleanApiKey = activeKey.replace(/[^a-zA-Z0-9_-]/g, '');
+                const cleanApiKey = activeKey.replace(/[^a-zA-Z0-9_.-]/g, '');
                 const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent`;
                 const response = await fetch(apiUrl, {
                     method: 'POST',

@@ -165,7 +165,7 @@ $('ai-save').addEventListener('click', () => {
     const k = $('ai-key').value.trim();
     ls.set(K_MODEL, $('ai-model').value);
     if (k) {
-        if (!/^AIza[\w-]{20,}$/.test(k)) { $('ai-status').textContent = 'Key không đúng định dạng (bắt đầu bằng AIza…).'; $('ai-status').classList.add('err'); return; }
+        if (!/^[A-Za-z0-9][\w.-]{19,199}$/.test(k)) { $('ai-status').textContent = 'Key không đúng định dạng (key Gemini thường bắt đầu bằng AQ. hoặc AIza).'; $('ai-status').classList.add('err'); return; }
         ss.set(K_KEY, k);
         ls.set(K_KEY, $('ai-remember').checked ? k : null);
     } else if (ls.get(K_KEY)) ls.set(K_KEY, $('ai-remember').checked ? ls.get(K_KEY) : null);
