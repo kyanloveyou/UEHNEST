@@ -11,7 +11,7 @@ import { expertPrompt, FINAL_LINE, TRANSCRIBE_PROMPT } from './prompts.js';
 
 export class AiError extends Error { constructor(msg, status) { super(msg); this.status = status; } }
 
-export function makeGeminiGen({ getKey, model = 'gemini-2.5-flash', fetchImpl = (...a) => fetch(...a), baseUrl = 'https://generativelanguage.googleapis.com' }) {
+export function makeGeminiGen({ getKey, model = 'gemini-3.5-flash-lite', fetchImpl = (...a) => fetch(...a), baseUrl = 'https://generativelanguage.googleapis.com' }) {
     return async function gen(body, { timeoutMs = 120000 } = {}) {
         const key = String(getKey() || '').trim().replace(/[^\w.-]/g, ''); // giữ dấu chấm của key dạng AQ.…
         if (!key) throw new AiError('Chưa nhập Gemini API key (mục “Cài đặt AI” ở đầu trang).', 401);

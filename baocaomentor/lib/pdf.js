@@ -10,6 +10,41 @@ import { attachScript, mergeAdjacentMath } from './textfix.js';
 
 const median = arr => { const a = [...arr].sort((x, y) => x - y); return a.length ? a[Math.floor(a.length / 2)] : 0; };
 
+const COL_GAP = 1.0, HARD_GAP = 2.5, STACK_PITCH = 1.05;
+const MATH_SIGN = /[=∑Σ√×÷±≤≥≠∫]|\$/;
+const BRACKET_ONLY = /^[\[\](){}|⎡⎢⎣⎤⎥⎦⎛⎜⎝⎞⎟⎠⎧⎨⎩⎫⎬⎭]+$/;
+const DANGLING = /(^[=+×·÷,)\]])|(^[-−](?!\s*\d))|([=+\-−×·÷,(\[]$)/;
+
+/* Khối “bảng” thật ra là công thức nhiều tầng bị tách: ô chỉ có ngoặc, ô bắt đầu/kết thúc bằng dấu phép tính (“DOL =”, “PV = [1 −”). */
+function looksLikeMath(block) {
+    const cells = block.flatMap(b => b.cells.map(c => c.text.replace(/\$[^$]*\$/g, 'x').trim()));
+    return cells.some(t => BRACKET_ONLY.test(t) || DANGLING.test(t));
+}
+
+/* Dựng bảng Markdown. Cột = hợp các khoảng [x, cuối ô] chồng nhau giữa các hàng, nên số căn phải hay căn giữa vẫn đúng cột. */
+function tableOf(block, rowsL, stats) {
+    const size = median(block.map(b => b.size));
+    const spans = rowsL.flatMap(b => b.cells.map(c => ({ x: c.x, end: c.end }))).sort((a, b) => a.x - b.x);
+    const cols = [];
+    for (const s of spans) {
+        const c = cols[cols.length - 1];
+        if (c && s.x < c.end - 0.2 * size) c.end = Math.max(c.end, s.end); else cols.push({ x: s.x, end: s.end });
+    }
+    const colOf = c => {
+        let k = 0, best = -Infinity;
+        cols.forEach((col, n) => { const ov = Math.min(col.end, c.end) - Math.max(col.x, c.x) - (c.x > col.end ? c.x - col.end : 0); if (ov > best) { best = ov; k = n; } });
+        return k;
+    };
+    const rows = rowsL.map(b => ({ y: b.y, cells: Array(cols.length).fill('') }));
+    for (const b of block) {
+        const r = b.cells.length >= 2 ? rows[rowsL.indexOf(b)] : rows.reduce((m, r) => Math.abs(r.y - b.y) < Math.abs(m.y - b.y) ? r : m);
+        b.cells.forEach(c => { const k = colOf(c); r.cells[k] = r.cells[k] ? (b.y > r.y ? `${c.text} ${r.cells[k]}` : `${r.cells[k]} ${c.text}`) : c.text; });
+    }
+    stats.tables++;
+    const line = r => `| ${r.cells.map(c => c.replace(/\|/g, '\\|') || ' ').join(' | ')} |`;
+    return { y: block[0].y, size, md: [line(rows[0]), `|${' --- |'.repeat(cols.length)}`, ...rows.slice(1).map(line)].join('\n'), block: true, last: block[block.length - 1] };
+}
+
 /* Gom các item (đã có x, y, w, size, text) của một trang thành Markdown. */
 export function layoutPage(items, stats) {
     items = items.filter(it => it.text && it.text.trim());
@@ -47,15 +82,15 @@ export function layoutPage(items, stats) {
     }
     lines.sort((a, b) => b.y - a.y);
 
-    // 3. Ghép chữ trong dòng; khoảng trống lớn (> 2,5 cỡ chữ) là ranh giới cột
+    // 3. Ghép chữ trong dòng. Khoảng trống > 1 cỡ chữ có thể là ranh giới cột (ô bảng số liệu thường chỉ cách nhau chừng đó);
+    //    > 2,5 cỡ chữ thì chắc chắn là cột. Dòng không thành bảng thì ghép lại như cũ.
     for (const l of lines) {
         l.items.sort((a, b) => a.x - b.x);
-        const cells = [{ x: l.items[0].x, text: '' }];
+        const cells = [{ x: l.items[0].x, end: l.items[0].x, text: '', hard: true }];
         let end = null;
         for (const it of l.items) {
-            const cell = cells[cells.length - 1];
             const gap = end === null ? 0 : it.x - end;
-            if (end !== null && gap > 2.5 * l.size && !it.script) cells.push({ x: it.x, text: '' });
+            if (end !== null && gap > COL_GAP * l.size && !it.script) cells.push({ x: it.x, end: it.x, text: '', hard: gap > HARD_GAP * l.size });
             const c = cells[cells.length - 1];
             if (it.script && c.text && gap < 0.6 * l.size) { c.text = attachScript(c.text, it.text, it.script); stats.scripts++; }
             else {
@@ -63,45 +98,59 @@ export function layoutPage(items, stats) {
                 c.text += it.text.replace(/\$/g, '\\$');
             }
             end = Math.max(end ?? -Infinity, it.x + it.w);
-            void cell;
+            c.end = Math.max(c.end, it.x + it.w);
         }
-        l.cells = cells.map(c => ({ x: c.x, text: mergeAdjacentMath(c.text.replace(/\s+/g, ' ').trim()) })).filter(c => c.text);
+        l.cells = cells.map(c => ({ ...c, text: mergeAdjacentMath(c.text.replace(/\s+/g, ' ').trim()) })).filter(c => c.text);
     }
+    const joinCells = l => l.cells.map((c, k) => (k ? (c.hard ? '   ' : ' ') : '') + c.text).join('');
 
-    // 4. Khối dòng nhiều cột liên tiếp → bảng, căn cột theo toạ độ x
+    // 4. Khối dòng nhiều cột liên tiếp → bảng. Ô chữ xuống dòng (vd “Dòng tiền / (CF)”) nằm riêng một dòng thì gộp vào hàng gần nhất.
+    //    Khối có dấu hiệu công thức nhiều tầng (ô chỉ có ngoặc, ô kết thúc bằng “=”…) thì không phải bảng.
     const out = [];
     let i = 0;
     while (i < lines.length) {
         if (lines[i].cells.length >= 2) {
-            let j = i;
-            while (j < lines.length && lines[j].cells.length >= 2) j++;
-            if (j - i >= 2) {
-                const block = lines.slice(i, j);
-                const size = median(block.map(b => b.size));
-                const anchors = [];
-                block.flatMap(b => b.cells.map(c => c.x)).sort((a, b) => a - b).forEach(x => {
-                    const a = anchors[anchors.length - 1];
-                    if (a && x - a.max < 2 * size) { a.max = x; a.xs.push(x); } else anchors.push({ max: x, xs: [x] });
-                });
-                const cols = anchors.map(a => median(a.xs));
-                const rows = block.map(b => {
-                    const row = Array(cols.length).fill('');
-                    b.cells.forEach(c => {
-                        let k = 0, bd = Infinity;
-                        cols.forEach((x, n) => { const d = Math.abs(x - c.x); if (d < bd) { bd = d; k = n; } });
-                        row[k] = row[k] ? `${row[k]} ${c.text}` : c.text;
-                    });
-                    return row.map(t => t.replace(/\|/g, '\\|'));
-                });
-                stats.tables++;
-                const line = r => `| ${r.map(c => c || ' ').join(' | ')} |`;
-                out.push({ y: block[0].y, size, md: [line(rows[0]), `|${' --- |'.repeat(cols.length)}`, ...rows.slice(1).map(line)].join('\n'), block: true, last: block[block.length - 1] });
+            let j = i + 1;
+            const pitch = 2.2 * lines[i].size;
+            while (j < lines.length) {
+                const l = lines[j], prev = lines[j - 1];
+                if (prev.y - l.y > Math.max(pitch, 2.2 * l.size)) break;
+                if (l.cells.length >= 2) { j++; continue; }
+                // dòng một ô: chỉ nhận khi ngắn, nằm trong cột đầu và ngay sau còn hàng bảng
+                const nx = lines[j + 1];
+                const firstCol = lines[i].cells[0];
+                const inFirst = l.cells.length === 1 && l.cells[0].end <= (lines[i].cells[1]?.x ?? Infinity) && l.cells[0].x < firstCol.end + l.size;
+                const short = l.cells.length === 1 && l.cells[0].text.length <= 40;
+                const nextRow = nx && nx.cells.length >= 2 && l.y - nx.y < 2.2 * l.size;
+                const tail = prev.cells.length >= 2 && prev.y - l.y < 1.3 * l.size && !(nx && nx.cells.length >= 2);
+                if (inFirst && short && (nextRow || tail)) { j++; continue; }
+                break;
+            }
+            const block = lines.slice(i, j);
+            const rowsL = block.filter(b => b.cells.length >= 2);
+            if (rowsL.length >= 2 && !looksLikeMath(block)) {
+                out.push(tableOf(block, rowsL, stats));
                 i = j;
                 continue;
             }
         }
-        out.push({ y: lines[i].y, size: lines[i].size, md: lines[i].cells.map(c => c.text).join('   '), last: lines[i] });
+        out.push({ y: lines[i].y, size: lines[i].size, md: joinCells(lines[i]), last: lines[i], line: lines[i] });
         i++;
+    }
+    // 4b. Công thức nhiều tầng (phân số, Σ có cận, căn) bị tách thành nhiều dòng sát nhau: code chưa dựng lại được, báo cho người dùng.
+    for (let k = 0; k < out.length; k++) {
+        if (out[k].block) continue;
+        let e = k;
+        while (e + 1 < out.length && !out[e + 1].block && out[e].y - out[e + 1].y < STACK_PITCH * Math.max(out[e].size, out[e + 1].size)) e++;
+        if (e > k) {
+            const grp = out.slice(k, e + 1);
+            const txt = grp.map(o => o.md);
+            if (txt.some(t => MATH_SIGN.test(t)) && txt.some(t => t.replace(/\$[^$]*\$/g, 'x').length <= 30)) {
+                stats.brokenMath = (stats.brokenMath || 0) + 1;
+                (stats.brokenMathAt ||= []).push(txt.find(t => /=/.test(t)) || txt.find(t => MATH_SIGN.test(t)));
+            }
+        }
+        k = e;
     }
     // 5. Khoảng cách dọc lớn → xuống đoạn
     let md = '', prev = null;
@@ -135,7 +184,7 @@ function fixItemText(str, fontName, stats) {
 export async function pdfToMarkdown(pdfjsLib, data, { maxPages = 30, onProgress } = {}) {
     const pdf = await pdfjsLib.getDocument({ data, isEvalSupported: false }).promise;
     const pages = Math.min(pdf.numPages, maxPages);
-    const stats = { tcvn3: 0, vni: 0, symbol: 0, pua: 0, scripts: 0, tables: 0, autoTcvn3: 0, autoVni: 0, fonts: new Set(), pages: pdf.numPages };
+    const stats = { brokenMath: 0, brokenMathAt: [], tcvn3: 0, vni: 0, symbol: 0, pua: 0, scripts: 0, tables: 0, autoTcvn3: 0, autoVni: 0, fonts: new Set(), pages: pdf.numPages };
     const mdPages = [], rawPages = [];
     let textChars = 0;
     for (let p = 1; p <= pages; p++) {
@@ -182,6 +231,7 @@ export async function pdfToMarkdown(pdfjsLib, data, { maxPages = 30, onProgress 
     }
     const warns = [];
     if (textChars < 40 * pages) warns.push('PDF gần như không có lớp chữ (bản scan/ảnh chụp). Code không đọc được, hãy bật “Nhờ AI đọc lại” để AI chép từ ảnh.');
+    if (stats.brokenMath) warns.push(`Có ${stats.brokenMath} công thức nhiều tầng (phân số, Σ có cận trên/dưới, căn) bị tách thành nhiều dòng, vd “${String(stats.brokenMathAt[0]).replace(/[$_{}^]|\text/g, '').replace(/\s+/g, ' ').slice(0, 50)}”. Code chưa dựng lại được loại này: bấm “Nhờ AI đọc lại” để có công thức đúng.`);
     if (pdf.numPages > maxPages) warns.push(`Chỉ đọc ${maxPages}/${pdf.numPages} trang đầu.`);
     return { markdown: mdPages.join('\n\n'), raw: rawPages.join('\n'), stats: { ...stats, fonts: [...stats.fonts] }, warns, scanned: textChars < 40 * pages };
 }
