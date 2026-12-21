@@ -149,7 +149,10 @@ if (TABS.includes(ss.get('mentor_tab'))) showTab(ss.get('mentor_tab'));
 const K_KEY = 'mentor_gemini_key', K_MODEL = 'mentor_gemini_model';
 const dashboardKey = () => USER ? ss.get(`uehnest_gemini_key_${FIREBASE.appId}_${USER.uid}`) : null;
 const getKey = () => ss.get(K_KEY) || ls.get(K_KEY) || dashboardKey() || '';
-const getModel = () => ls.get(K_MODEL) || 'gemini-3.5-flash-lite';
+// Chỉ dùng model còn mở cho người dùng mới. Model cũ đã lưu (vd gemini-2.5-flash, Google đã ngừng) tự chuyển sang mặc định.
+const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
+const MODELS = [DEFAULT_MODEL];
+const getModel = () => { const m = ls.get(K_MODEL); if (m && !MODELS.includes(m)) ls.set(K_MODEL, null); return MODELS.includes(m) ? m : DEFAULT_MODEL; };
 const gen = (body, opt) => makeGeminiGen({ getKey, model: getModel() })(body, opt);
 function refreshAiState() {
     const own = ss.get(K_KEY) || ls.get(K_KEY);
@@ -162,7 +165,7 @@ function refreshAiState() {
 $('pill-ai').addEventListener('click', () => { $('ai-card').open = true; $('ai-card').scrollIntoView({ behavior: 'smooth' }); $('ai-key').focus(); });
 $('ai-save').addEventListener('click', () => {
     const k = $('ai-key').value.trim();
-    ls.set(K_MODEL, $('ai-model').value);
+    ls.set(K_MODEL, MODELS.includes($('ai-model').value) ? $('ai-model').value : null);
     if (k) {
         if (!/^[A-Za-z0-9][\w.-]{19,199}$/.test(k)) { $('ai-status').textContent = 'Key không đúng định dạng (key Gemini thường bắt đầu bằng AQ. hoặc AIza).'; $('ai-status').classList.add('err'); return; }
         ss.set(K_KEY, k);

@@ -4395,7 +4395,7 @@
         };
 
         // Gọi Gemini an toàn: Truyền key qua Header x-goog-api-key (tuyệt đối không nối ?key= vào URL) hoặc qua Proxy H1
-        window.callGeminiGenerate = async function (promptText, modelName = 'gemini-2.5-flash') {
+        window.callGeminiGenerate = async function (promptText, modelName = 'gemini-3.5-flash-lite') {
             const activeKey = await window.ensureUserApiKey();
             if (activeKey) {
                 const cleanApiKey = activeKey.replace(/[^a-zA-Z0-9_.-]/g, '');
@@ -4477,7 +4477,7 @@
             const systemPrompt = `Bạn là một giáo sư xuất sắc, chuyên kèm sinh viên học môn ${currentSubject} (theo chuẩn Đại học UEH). Dưới đây là các câu hỏi mà sinh viên này làm SAI.\nHãy làm 3 việc:\n1. Đánh giá sinh viên này đang hổng kiến thức ở phần nào, chương nào.\n2. Đưa ra lộ trình và lời khuyên ôn tập ngắn gọn, dễ hiểu.\n3. Chỉ ra 2 mẹo ghi nhớ (tips/tricks) cho phần kiến thức hay sai đó.\nTrả về định dạng HTML cơ bản (chỉ dùng <b>, <ul>, <li>, <h3>, <br>) để web hiển thị đẹp mắt. Xưng hô thân thiện: "Gia sư AI" và "bạn".\n\n[DANH SÁCH CÂU SAI]:\n${promptData}`;
 
             try {
-                const aiText = await window.callGeminiGenerate(systemPrompt, 'gemini-2.5-flash');
+                const aiText = await window.callGeminiGenerate(systemPrompt, 'gemini-3.5-flash-lite');
                 const cleanAIHTML = window.kdSanitizeHTML(aiText.replace(/```html|```/g, ''));
                 const finalHTML = `<div class="bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 p-6 rounded-xl text-slate-800 dark:text-slate-200 text-sm leading-relaxed space-y-2">${cleanAIHTML}</div>`;
 
@@ -4956,7 +4956,7 @@
             Yêu cầu của người dùng: "${promptText}"`;
 
             try {
-                let aiText = await window.callGeminiGenerate(systemPrompt, 'gemini-2.5-flash');
+                let aiText = await window.callGeminiGenerate(systemPrompt, 'gemini-3.5-flash-lite');
 
                 // Dọn dẹp markdown rác nếu AI lỡ xuất ra
                 aiText = aiText.replace(/```json/gi, '').replace(/```/gi, '').trim();
@@ -5197,7 +5197,7 @@
             const finalPrompt = `${systemPersona}\n\n[TÀI LIỆU TỪ SINH VIÊN]:\n${contextText}\n\n[YÊU CẦU THÊM CỦA SINH VIÊN]:\n${userPrompt || 'Không có yêu cầu thêm, hãy làm theo nhiệm vụ mặc định.'}`;
 
             try {
-                const aiText = await window.callGeminiGenerate(finalPrompt, 'gemini-2.5-flash');
+                const aiText = await window.callGeminiGenerate(finalPrompt, 'gemini-3.5-flash-lite');
                 let safeText = kdEscapeHTML(aiText)
                     .replace(/\*\*(.*?)\*\*/g, '<b class="text-[#005f69] dark:text-teal-300 font-bold">$1</b>')
                     .replace(/\*(.*?)\*/g, '<i class="text-[#0056d2] dark:text-blue-300">$1</i>')
