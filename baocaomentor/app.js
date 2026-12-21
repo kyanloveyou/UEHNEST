@@ -317,6 +317,7 @@ const drop = $('drop');
 ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
 drop.addEventListener('drop', e => handleFile(e.dataTransfer.files[0]));
 const baseName = () => CUR.fileName.replace(/\.[^.]+$/, '');
+$('btn-dl-pdf').addEventListener('click', e => downloadPdf(e.currentTarget));
 $('btn-dl-md').addEventListener('click', () => CUR && download(`${baseName()}_UEHNEST.md`, curMd(), 'text/markdown'));
 $('btn-dl-txt').addEventListener('click', () => CUR && download(`${baseName()}_UEHNEST.txt`, latexToPlain(curMd()).replace(/^<!--\s*(.*?)\s*-->$/gm, '— $1 —'), 'text/plain'));
 $('btn-copy').addEventListener('click', () => CUR && copyText(VIEW === 'plain' ? latexToPlain(curMd()) : curMd(), $('btn-copy')));
@@ -737,6 +738,95 @@ function toCsv(rows) {
     };
     return '\uFEFF' + rows.map(r => r.map(cell).join(',')).join('\r\n');
 }
+let H2P = null;
+function loadHtml2Pdf() {
+    if (window.html2pdf) return Promise.resolve(window.html2pdf);
+    if (!H2P) H2P = new Promise((ok, no) => {
+        const s = Object.assign(document.createElement('script'), { src: 'https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js', crossOrigin: 'anonymous', referrerPolicy: 'no-referrer' });
+        s.onload = () => window.html2pdf ? ok(window.html2pdf) : no(new Error('thư viện PDF không chạy'));
+        s.onerror = () => { H2P = null; no(new Error('không tải được thư viện PDF, kiểm tra mạng rồi thử lại')); };
+        document.head.appendChild(s);
+    });
+    return H2P;
+}
+let MJ = null;
+// MathJax vẽ công thức thành hình vector: chụp sang PDF không lệch như chữ KaTeX (Σ, cận trên/dưới).
+function loadMathJax() {
+    if (window.MathJax && window.MathJax.tex2svg) return Promise.resolve(window.MathJax);
+    if (!MJ) MJ = new Promise((ok, no) => {
+        window.MathJax = { tex: {}, svg: { fontCache: 'local' }, options: { enableAssistiveMml: false, enableMenu: false }, startup: { typeset: false } };
+        const s = Object.assign(document.createElement('script'), { src: 'https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js', crossOrigin: 'anonymous', referrerPolicy: 'no-referrer' });
+        s.onload = () => (window.MathJax && window.MathJax.startup && window.MathJax.startup.promise) ? window.MathJax.startup.promise.then(() => ok(window.MathJax), no) : no(new Error('MathJax không chạy'));
+        s.onerror = () => { MJ = null; no(new Error('không tải được MathJax')); };
+        document.head.appendChild(s);
+    });
+    return MJ;
+}
+const mathJaxAsKatex = mj => ({
+    renderToString(tex, opt) {
+        const display = !!(opt && opt.displayMode);
+        const node = mj.tex2svg(tex, { display });
+        if (node.querySelector('[data-mjx-error]') || !node.querySelector('svg')) return window.katex.renderToString(tex, opt);
+        node.querySelectorAll('mjx-assistive-mml').forEach(e => e.remove());
+        return node.outerHTML;
+    }
+});
+// Thư viện chụp không vẽ được SVG nằm trong chữ (dấu căn, ngoặc dài của KaTeX): đổi từng SVG thành ảnh cùng kích thước.
+async function svgToImages(root) {
+    const jobs = [...root.querySelectorAll('svg')].map(svg => {
+        const r = svg.getBoundingClientRect();
+        if (!r.width || !r.height) return null;
+        const c = svg.cloneNode(true);
+        c.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+        c.setAttribute('width', r.width); c.setAttribute('height', r.height);
+        c.querySelectorAll('path').forEach(pth => { if (!pth.getAttribute('fill')) pth.setAttribute('fill', '#1C1B1A'); });
+        const img = new Image();
+        img.width = r.width; img.height = r.height;
+        const inMj = !!svg.closest('mjx-container');
+        img.style.cssText = `display:${inMj ? 'inline-block' : 'block'};width:${r.width}px;height:${r.height}px;max-width:none;vertical-align:${inMj ? (svg.style.verticalAlign || 'middle') : 'baseline'}`;
+        img.alt = '';
+        const done = new Promise(ok => { img.onload = img.onerror = ok; });
+        img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(c));
+        svg.replaceWith(img);
+        return done;
+    }).filter(Boolean);
+    await Promise.all(jobs);
+}
+// Tải bản UEHNEST đã sửa thành PDF: công thức KaTeX được vẽ sẵn, nền trắng dù trang đang ở chế độ tối.
+async function downloadPdf(btn) {
+    if (!CUR || btn.disabled) return;
+    const label = btn.textContent, status = $('file-status');
+    btn.disabled = true; btn.textContent = 'Đang tạo PDF…';
+    const host = document.createElement('div');
+    host.className = 'pdf-host'; host.setAttribute('aria-hidden', 'true');
+    const sheet = document.createElement('div');
+    sheet.className = 'pdf-sheet';
+    host.appendChild(sheet); document.body.appendChild(host);
+    try {
+        const [h2p, mj] = await Promise.all([loadHtml2Pdf(), loadMathJax().catch(() => null)]);
+        const when = new Date().toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' });
+        let body;
+        if (mj) { setKatex(mathJaxAsKatex(mj)); try { body = renderMarkdown(curMd() || '').html; } finally { setKatex(window.katex); } }
+        else body = renderMarkdown(curMd() || '').html;
+        sheet.innerHTML = `<h1 class="pdf-title">${esc(baseName())}</h1><p class="pdf-meta">Bản đã sửa bởi UEHNEST${CUR.version === 'ai' ? ' (AI đọc lại)' : ''} · ${esc(when)}</p><div class="md">${body}</div>`;
+        try { await document.fonts.ready; } catch { }
+        await svgToImages(sheet);
+        await h2p().set({
+            margin: [12, 12, 14, 12],
+            filename: `${baseName()}_UEHNEST.pdf`,
+            image: { type: 'jpeg', quality: 0.95 },
+            html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff', logging: false, scrollX: 0, scrollY: 0 },
+            jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+            pagebreak: { mode: ['css', 'legacy'], avoid: ['tr', 'p', 'li', 'h1', 'h2', 'h3', 'h4', 'pre', 'img', 'table', '.katex-display', 'mjx-container'] }
+        }).from(sheet).save();
+        if (status) status.textContent = `Đã tạo ${baseName()}_UEHNEST.pdf.`;
+    } catch (err) {
+        if (status) status.textContent = 'Không tạo được PDF: ' + (err && err.message ? err.message : err);
+    } finally {
+        host.remove(); btn.disabled = false; btn.textContent = label;
+    }
+}
+
 function download(name, text, type) {
     const url = URL.createObjectURL(new Blob([text], { type: type + ';charset=utf-8' }));
     const a = Object.assign(document.createElement('a'), { href: url, download: name });

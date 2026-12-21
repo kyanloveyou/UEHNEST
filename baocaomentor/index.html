@@ -95,6 +95,17 @@
         .md .tex-err { background: var(--bad-soft); color: var(--bad); border-radius: 4px; padding: 0 4px; font-family: 'JetBrains Mono', monospace; font-size: 12.5px; }
         .md .unk { background: var(--warn-soft); color: var(--warn); border-radius: 4px; padding: 0 3px; }
         .md .katex-display { overflow-x: auto; overflow-y: hidden; padding: 4px 0; }
+        .pdf-host { position: fixed; left: -20000px; top: 0; }
+        /* bản in PDF: luôn nền trắng chữ đen, kể cả khi trang đang ở chế độ tối */
+        .pdf-sheet { --ink: #1C1B1A; --ink-2: #5C5853; --ink-3: #8A847D; --line: #E3D6CA; --line-2: #CDBBAA; --surface: #fff; --surface-2: #FFF7F0;
+            --bad: #C2264B; --bad-soft: #FFE4EA; --warn: #9A5B00; --warn-soft: #FFF1CC; --teal: #005f69; --mark: #FFF3B0;
+            width: 690px; background: #fff; color: #1C1B1A; padding: 0; font-family: 'Be Vietnam Pro', system-ui, sans-serif; font-size: 14px; line-height: 1.6; }
+        .pdf-sheet h1.pdf-title { font-family: 'Lexend', 'Be Vietnam Pro', system-ui, sans-serif; font-size: 19px; color: #005f69; margin: 0 0 2px; }
+        .pdf-sheet .pdf-meta { color: #5C5853; font-size: 12px; margin: 0 0 12px; padding-bottom: 8px; border-bottom: 2px solid #f26f21; }
+        .pdf-sheet .md .katex-display { overflow: visible; }
+        .pdf-sheet mjx-container { display: inline-block; }
+        .pdf-sheet mjx-container[display="true"] { display: block; text-align: center; margin: 10px 0; }
+        .pdf-sheet .md table { page-break-inside: auto; }
         .flags { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; max-height: 260px; overflow: auto; }
         .flags li { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border-radius: 12px; background: var(--surface-2); cursor: pointer; font-size: 13.5px; }
         .flags li:hover { box-shadow: inset 0 0 0 2px var(--line-2); }
@@ -245,6 +256,7 @@
                     <div class="colhead" style="flex-wrap:wrap">
                         <h3 id="file-name">Kết quả</h3>
                         <div class="row" style="flex:0 1 auto;gap:8px">
+                            <button class="btn sm teal" type="button" id="btn-dl-pdf" title="Bản UEHNEST đã sửa, công thức hiển thị sẵn, dùng để in hoặc nạp vào công cụ khác">Tải PDF</button>
                             <button class="btn sm" type="button" id="btn-dl-md" title="Markdown + LaTeX: hợp với NotebookLM, ChatGPT, Gemini">Tải .md</button>
                             <button class="btn sm" type="button" id="btn-dl-txt" title="Công thức viết bằng ký tự thường (Σ, √, x²) cho công cụ không hiển thị LaTeX">Tải .txt chữ thường</button>
                             <button class="btn sm" type="button" id="btn-copy">Sao chép</button>
