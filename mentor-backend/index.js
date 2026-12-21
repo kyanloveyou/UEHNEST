@@ -18,7 +18,7 @@ initializeApp();
 const db = getFirestore();
 
 const GEMINI_API_KEY = defineSecret('GEMINI_API_KEY');
-const GEMINI_MODEL = defineString('GEMINI_MODEL', { default: 'gemini-2.5-flash' });
+const GEMINI_MODEL = defineString('GEMINI_MODEL', { default: 'gemini-3.5-flash-lite' });
 const GEMINI_BASE_URL = defineString('GEMINI_BASE_URL', { default: 'https://generativelanguage.googleapis.com' });
 const MENTOR_EMAILS = defineString('MENTOR_EMAILS', { default: '' });
 const MENTOR_DAILY_LIMIT = defineInt('MENTOR_DAILY_LIMIT', { default: 300 });
