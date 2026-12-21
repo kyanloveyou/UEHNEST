@@ -149,7 +149,7 @@ if (TABS.includes(ss.get('mentor_tab'))) showTab(ss.get('mentor_tab'));
 const K_KEY = 'mentor_gemini_key', K_MODEL = 'mentor_gemini_model';
 const dashboardKey = () => USER ? ss.get(`uehnest_gemini_key_${FIREBASE.appId}_${USER.uid}`) : null;
 const getKey = () => ss.get(K_KEY) || ls.get(K_KEY) || dashboardKey() || '';
-const getModel = () => ls.get(K_MODEL) || 'gemini-2.5-flash';
+const getModel = () => ls.get(K_MODEL) || 'gemini-3.5-flash-lite';
 const gen = (body, opt) => makeGeminiGen({ getKey, model: getModel() })(body, opt);
 function refreshAiState() {
     const own = ss.get(K_KEY) || ls.get(K_KEY);
