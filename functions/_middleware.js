@@ -1,0 +1,74 @@
+/**
+ * UEHNEST — đường dẫn khó đoán cho các trang (Cloudflare Pages Functions).
+ *
+ * File trong repo giữ nguyên tên (ueh-dashboard.html, baocaomentor/), nhưng trên web:
+ *   - Dashboard chỉ mở được ở  /dp2c64b1t9oetqwe
+ *   - Trang mentor chỉ mở được ở /ef22f1y62zcs777r/
+ *   - Đường cũ /ueh-dashboard(.html) chuyển về trang chủ; /baocaomentor trả 404.
+ *   - Mã nguồn backend, README, package.json, .env... không còn tải được từ web.
+ *
+ * Đổi đường dẫn chỉ làm trang khó đoán. Quyền xem dữ liệu vẫn do Firebase Auth +
+ * Firestore rules quyết định, không phải do đường dẫn.
+ */
+const DASHBOARD_PATH = '/dp2c64b1t9oetqwe';
+const MENTOR_PATH = '/ef22f1y62zcs777r';
+
+// Thư mục chỉ để chứa mã nguồn / cấu hình, không bao giờ phục vụ ra web.
+const BLOCKED_PREFIXES = ['/mentor-backend', '/m9-backend', '/functions', '/baocaomentor', '/.git', '/node_modules'];
+// Tên file không phục vụ ra web ở bất kỳ thư mục nào.
+const BLOCKED_FILE = /(^|\/)(readme\.md|package(-lock)?\.json|\.env[^/]*|\.gitignore|\.firebaserc|firebase\.json|firestore\.[^/]*|storage\.rules|[^/]*\.test\.js)$/i;
+
+function notFound() {
+  return new Response(
+    '<!doctype html><meta charset="utf-8"><title>404</title><p style="font-family:sans-serif">Không tìm thấy trang.</p>',
+    { status: 404, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } },
+  );
+}
+
+function under(path, prefix) {
+  const p = path.toLowerCase();
+  return p === prefix || p.startsWith(prefix + '/');
+}
+
+async function fromAssets(env, request, assetPath) {
+  const url = new URL(request.url);
+  url.pathname = assetPath;
+  const res = await env.ASSETS.fetch(new Request(url.toString(), request));
+  const out = new Response(res.body, res);
+  out.headers.set('x-robots-tag', 'noindex, nofollow, noarchive');
+  return out;
+}
+
+export async function onRequest(context) {
+  const { request, env, next } = context;
+  const url = new URL(request.url);
+  let path;
+  try { path = decodeURIComponent(url.pathname); } catch { return notFound(); }
+  path = path.replace(/\/{2,}/g, '/');
+
+  // Dashboard ở đường mới.
+  if (path === DASHBOARD_PATH || path === DASHBOARD_PATH + '/') {
+    return fromAssets(env, request, '/ueh-dashboard');
+  }
+
+  // Trang mentor ở đường mới; file con (app.js, lib/...) ánh xạ sang baocaomentor/.
+  if (path === MENTOR_PATH) {
+    return Response.redirect(new URL(MENTOR_PATH + '/' + url.search, url).toString(), 308);
+  }
+  if (path.startsWith(MENTOR_PATH + '/')) {
+    const rest = path.slice(MENTOR_PATH.length); // bắt đầu bằng "/"
+    if (BLOCKED_FILE.test(rest) || rest.toLowerCase().startsWith('/test/')) return notFound();
+    return fromAssets(env, request, '/baocaomentor' + rest);
+  }
+
+  // Đường cũ của dashboard: đưa về trang chủ (trang chủ tự chuyển sang đường mới).
+  if (/^\/ueh-dashboard(\.html)?\/?$/i.test(path)) {
+    return Response.redirect(new URL('/' + url.search, url).toString(), 302);
+  }
+
+  if (BLOCKED_PREFIXES.some((p) => under(path, p)) || BLOCKED_FILE.test(path)) {
+    return notFound();
+  }
+
+  return next();
+}
