@@ -1208,6 +1208,113 @@
             .text-\[10px\] { font-size: 11px !important; }
             input, select, textarea { font-size: 16px !important; } /* tránh iPhone tự phóng to khi bấm vào ô */
         }
+
+        /* ===== Thi thử kiểu LMS (danh sách đề, làm bài, kết quả) ===== */
+        .lms-card { position: relative; overflow: hidden; }
+        .lms-topline { position: absolute; left: 0; right: 0; top: 0; height: 4px; background: #f26f21; }
+        .lms-crumb { font-size: 13px; color: #64748b; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; }
+        .lms-crumb button { color: #005f69; font-weight: 600; }
+        .lms-crumb button:hover { text-decoration: underline; }
+        .lms-crumb .sep { color: #94a3b8; }
+        .lms-h1 { font-weight: 800; font-size: clamp(1.2rem, 3vw, 1.6rem); line-height: 1.25; text-transform: uppercase; letter-spacing: .01em; color: #1f2937; }
+        .lms-bar { height: 3px; background: linear-gradient(90deg, #f26f21 0 120px, #e5e7eb 120px); margin: 12px 0 14px; }
+        .lms-lead { font-size: 14px; color: #475569; margin-bottom: 6px; }
+        .lms-sec { background: #f2f2f2; border-left: 4px solid #f26f21; padding: 10px 14px; font-weight: 700; font-size: 16px; color: #333; margin-top: 22px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+        .lms-sec small { font-weight: 500; font-size: 12px; color: #64748b; }
+        .lms-note { font-size: 13px; color: #64748b; margin: 10px 0 2px; }
+        .lms-row { display: flex; gap: 12px; align-items: flex-start; padding: 13px 4px; border-bottom: 1px solid #e2e8f0; cursor: pointer; }
+        .lms-row:hover { background: #fafafa; }
+        .lms-ic { width: 22px; flex: none; margin-top: 1px; color: #5b8fb9; font-size: 20px; text-align: center; }
+        .lms-row .b { flex: 1; min-width: 0; }
+        .lms-link { display: block; color: #c2410c; font-size: 15px; font-weight: 600; text-align: left; line-height: 1.35; overflow-wrap: anywhere; }
+        .lms-row:hover .lms-link { text-decoration: underline; }
+        .lms-meta { font-size: 12.5px; color: #64748b; margin-top: 3px; }
+        .lms-meta .ok { color: #047857; font-weight: 600; }
+        .lms-acts { display: flex; gap: 6px; flex: none; align-items: center; }
+        .lms-btn { flex: none; background: #f1f1f1; border: 1px solid #c8c8c8; border-radius: 6px; padding: 7px 12px; font-size: 13px; font-weight: 600; color: #333; min-height: 36px; white-space: nowrap; }
+        .lms-btn:hover { background: #e6e6e6; }
+        .lms-btn.pri { background: #005f69; border-color: #005f69; color: #fff; }
+        .lms-btn.pri:hover { background: #004850; }
+        .lms-btn.del { background: #fff1f2; border-color: #fecdd3; color: #e11d48; padding: 7px 10px; }
+        html.dark .lms-h1 { color: #f1f5f9; }
+        html.dark .lms-bar { background: linear-gradient(90deg, #f26f21 0 120px, #334155 120px); }
+        html.dark .lms-lead, html.dark .lms-note, html.dark .lms-meta, html.dark .lms-crumb { color: #94a3b8; }
+        html.dark .lms-crumb button { color: #2dd4bf; }
+        html.dark .lms-sec { background: #0f172a; color: #e2e8f0; }
+        html.dark .lms-sec small { color: #94a3b8; }
+        html.dark .lms-row { border-color: #334155; }
+        html.dark .lms-row:hover { background: rgba(15, 23, 42, .5); }
+        html.dark .lms-link { color: #fb923c; }
+        html.dark .lms-meta .ok { color: #34d399; }
+        html.dark .lms-btn { background: #334155; border-color: #475569; color: #e2e8f0; }
+        html.dark .lms-btn.pri { background: #0f766e; border-color: #0f766e; color: #fff; }
+        html.dark .lms-btn.del { background: #4c0519; border-color: #9f1239; color: #fda4af; }
+        /* làm bài */
+        .lms-qinfo { background: #f6f6f6; border: 1px solid #dee2e6; border-radius: 8px 8px 0 0; padding: 9px 12px; font-size: 13px; color: #475569; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; text-align: left; }
+        .lms-qinfo b { font-size: 15px; color: #1f2937; }
+        .lms-qinfo .st-ok { color: #047857; font-weight: 600; }
+        .lms-qflag { margin-left: auto; color: #005f69; font-weight: 600; font-size: 12.5px; display: inline-flex; gap: 6px; align-items: center; padding: 6px 8px; border-radius: 6px; min-height: 32px; }
+        .lms-qflag:hover { background: #e7f3f5; }
+        .lms-qflag.on { color: #c2410c; }
+        #quiz-section.lms-exam #question-text { background: #e7f3f5; border: 1px solid #b8dce2; border-top: 0; border-radius: 0 0 8px 8px; padding: 14px 16px; }
+        #quiz-section.lms-exam #flag-btn { display: none !important; }
+        html.dark .lms-qinfo { background: #0f172a; border-color: #334155; color: #94a3b8; }
+        html.dark .lms-qinfo b { color: #f1f5f9; }
+        html.dark .lms-qinfo .st-ok { color: #34d399; }
+        html.dark .lms-qflag { color: #2dd4bf; }
+        html.dark .lms-qflag:hover { background: #134e4a; }
+        html.dark .lms-qflag.on { color: #fb923c; }
+        html.dark #quiz-section.lms-exam #question-text { background: #0b3a40; border-color: #115e67; }
+        .lms-pal { width: 100%; min-height: 38px; border: 1px solid #b5b5b5; border-radius: 4px; background: #fff; color: #333; font: 600 13px/1 ui-monospace, SFMono-Regular, Menlo, monospace; position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; padding: 0 4px; }
+        .lms-pal:hover { border-color: #005f69; }
+        .lms-pal.ans { background: linear-gradient(#fff 0 58%, #9cc9ce 58%); }
+        .lms-pal.cur { outline: 2px solid #f26f21; outline-offset: 1px; z-index: 1; }
+        .lms-pal.fl::after { content: ""; position: absolute; top: 0; right: 0; border-left: 10px solid transparent; border-top: 10px solid #d9534f; }
+        html.dark .lms-pal { background: #1e293b; border-color: #475569; color: #e2e8f0; }
+        html.dark .lms-pal.ans { background: linear-gradient(#1e293b 0 58%, #0f766e 58%); }
+        #exam-palette-grid .grid-cols-5, #exam-palette-grid .grid-cols-4 { grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); }
+        .lms-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 11.5px; color: #64748b; margin-top: 8px; }
+        .lms-legend i { display: inline-block; width: 12px; height: 12px; border: 1px solid #b5b5b5; border-radius: 2px; vertical-align: -2px; margin-right: 4px; background: #fff; position: relative; overflow: hidden; }
+        .lms-legend i.ans { background: linear-gradient(#fff 0 50%, #9cc9ce 50%); }
+        .lms-legend i.fl::after { content: ""; position: absolute; top: 0; right: 0; border-left: 6px solid transparent; border-top: 6px solid #d9534f; }
+        html.dark .lms-legend { color: #94a3b8; }
+        html.dark .lms-legend i { background: #1e293b; border-color: #475569; }
+        html.dark .lms-legend i.ans { background: linear-gradient(#1e293b 0 50%, #0f766e 50%); }
+        /* kết quả */
+        .lms-res { width: 100%; border-collapse: collapse; margin: 0 0 22px; text-align: left; font-size: 14px; }
+        .lms-res th, .lms-res td { border: 1px solid #dee2e6; padding: 9px 12px; vertical-align: middle; }
+        .lms-res th { background: #f6f6f6; width: 38%; font-weight: 600; color: #334155; }
+        .lms-res td { color: #1f2937; }
+        .lms-res .big { font-size: 1.6rem; font-weight: 800; color: #005f69; font-variant-numeric: tabular-nums; }
+        html.dark .lms-res th, html.dark .lms-res td { border-color: #334155; }
+        html.dark .lms-res th { background: #0f172a; color: #cbd5e1; }
+        html.dark .lms-res td { color: #e2e8f0; }
+        html.dark .lms-res .big { color: #2dd4bf; }
+        .lms-review { margin-top: 22px; text-align: left; }
+        .lms-review > summary { cursor: pointer; list-style: none; }
+        .lms-review > summary::-webkit-details-marker { display: none; }
+        .lms-review[open] > summary .fa-chevron-down { transform: rotate(180deg); }
+        .lms-rv { border: 1px solid #dee2e6; border-radius: 8px; margin-top: 10px; overflow: hidden; }
+        .lms-rv .h { background: #f6f6f6; padding: 7px 12px; font-size: 13px; display: flex; justify-content: space-between; gap: 8px; color: #334155; }
+        .lms-rv .c { padding: 12px; font-size: 14px; color: #1f2937; }
+        .lms-rv .ans-line { margin-top: 8px; font-size: 13.5px; }
+        .lms-rv .fb { background: #fcf8e3; border-top: 1px solid #f0e0a8; padding: 9px 12px; font-size: 13px; color: #5c4a12; }
+        .lms-rv .ok { color: #047857; font-weight: 700; }
+        .lms-rv .no { color: #be123c; font-weight: 700; }
+        .lms-rv .skip { color: #b45309; font-weight: 700; }
+        html.dark .lms-rv { border-color: #334155; }
+        html.dark .lms-rv .h { background: #0f172a; color: #cbd5e1; }
+        html.dark .lms-rv .c { color: #e2e8f0; }
+        html.dark .lms-rv .fb { background: #3a2f0b; border-color: #6b5413; color: #fde68a; }
+        html.dark .lms-rv .ok { color: #34d399; }
+        html.dark .lms-rv .no { color: #fb7185; }
+        html.dark .lms-rv .skip { color: #fbbf24; }
+        @media (max-width: 640px) {
+            .lms-row { flex-wrap: wrap; }
+            .lms-row .b { flex-basis: calc(100% - 34px); }
+            .lms-acts { margin-left: 34px; }
+            .lms-res th { width: 44%; }
+        }
     </style>
 
 
@@ -2276,62 +2383,44 @@
     </div>
 
     <!-- PHẦN CHỌN LEVEL ĐƯỢC CHIA CỘT THÊM PHÒNG HỒI SỨC -->
-    <div id="level-selection-section" class="hidden w-full max-w-6xl px-4 mt-6 text-center pb-12">
-        <div class="bg-white dark:bg-slate-800 rounded-2xl p-6 md:p-8 border border-slate-200 dark:border-slate-700 shadow-sm">
-            <div class="flex flex-wrap items-center justify-between gap-4 mb-8 border-b border-slate-200 dark:border-slate-700 pb-5">
-                <button onclick="window.backToDashboardFromLevels()"
-                    class="text-slate-700 dark:text-slate-300 hover:text-[#005f69] transition-colors flex items-center font-semibold text-sm bg-slate-100 dark:bg-slate-700 px-3.5 py-2 rounded-lg hover:bg-slate-200 shrink-0">
-                    <i class="fa-solid fa-arrow-left mr-2 text-xs"></i> Danh mục môn
-                </button>
-                <div class="text-center flex-1 mx-2">
-                    <span class="text-[11px] font-bold uppercase tracking-wider text-[#005f69] dark:text-teal-400 block mb-0.5">Đề cương Học phần</span>
-                    <h2 id="module-title-display"
-                        class="text-xl md:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-                        Tên Môn</h2>
+    <div id="level-selection-section" class="hidden w-full max-w-6xl px-4 mt-6 text-left pb-12">
+        <div class="lms-card bg-white dark:bg-slate-800 rounded-2xl p-6 md:p-8 border border-slate-200 dark:border-slate-700 shadow-sm">
+            <div class="lms-topline" aria-hidden="true"></div>
+            <nav class="lms-crumb" aria-label="Vị trí">
+                <button type="button" onclick="window.backToDashboardFromLevels()"><i class="fa-solid fa-arrow-left mr-1 text-xs"></i>Khu vực học tập</button>
+                <span class="sep">›</span><span id="lms-crumb-subject">Học phần</span>
+            </nav>
+            <div class="flex items-start justify-between gap-3">
+                <h2 id="module-title-display" class="lms-h1">Tên Môn</h2>
+                <button onclick="window.openSubjectForum()" aria-label="Thảo luận học phần"
+                    class="lms-btn shrink-0 inline-flex items-center gap-2"><i class="fa-solid fa-comments text-[#0056d2] dark:text-blue-400"></i><span class="hidden sm:inline">Thảo luận học phần</span></button>
+            </div>
+            <div class="lms-bar" aria-hidden="true"></div>
+            <p class="lms-lead">Luyện thi kết thúc học phần trong môi trường mô phỏng: có đồng hồ, bảng câu hỏi, đặt cờ và xem lại bài sau khi nộp.</p>
+
+            <div class="lms-sec">Thi thử</div>
+            <p class="lms-note"><i class="fa-solid fa-circle-info mr-1"></i>Học phần chưa có đề gốc. Đề thi thử được trộn ngẫu nhiên từ ngân hàng câu hỏi, mỗi lần làm là một đề mới.</p>
+            <div class="lms-row" onclick="window.openFormatSelectionModal()">
+                <i class="lms-ic fa-regular fa-file-lines" aria-hidden="true"></i>
+                <div class="b">
+                    <button type="button" class="lms-link" onclick="event.stopPropagation(); window.openFormatSelectionModal()">Đề thi thử ngẫu nhiên</button>
+                    <div class="lms-meta" id="lms-random-meta">Trộn từ toàn bộ chương · có đồng hồ đếm ngược</div>
                 </div>
-                <button onclick="window.openSubjectForum()"
-                    class="px-4 py-2 border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-[#0056d2] dark:text-blue-400 rounded-lg hover:bg-[#0056d2] hover:text-white transition-all font-semibold text-sm flex items-center shrink-0">
-                    <i class="fa-solid fa-comments mr-0 sm:mr-2"></i> <span class="hidden sm:inline">Thảo luận học phần</span>
-                </button>
+                <div class="lms-acts"><button type="button" class="lms-btn pri ueh-keep-white" onclick="event.stopPropagation(); window.openFormatSelectionModal()"><i class="fa-solid fa-play mr-1.5 text-xs"></i>Bắt đầu</button></div>
             </div>
 
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 mb-8">
-                <div
-                    class="bg-slate-50 dark:bg-slate-900/60 p-6 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-[#005f69] transition-all text-left flex flex-col justify-between">
-                    <div>
-                        <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-teal-50 dark:bg-teal-950/60 text-[#005f69] dark:text-teal-300 text-xs font-bold mb-3 border border-teal-200/60">
-                            <i class="fa-solid fa-stopwatch"></i> Mô phỏng thi kết thúc học phần
-                        </div>
-                        <h3 class="text-xl font-bold text-slate-900 dark:text-white mb-2">Chế độ Thi Thử Chuẩn UEH</h3>
-                        <p class="text-slate-600 dark:text-slate-400 text-sm mb-5 leading-relaxed">Hệ thống trích xuất ngẫu nhiên các câu hỏi từ toàn bộ chương trình học với đồng hồ bấm giờ nghiêm ngặt.</p>
-                    </div>
-                    <button onclick="window.openFormatSelectionModal()"
-                        class="w-full py-3 bg-[#005f69] hover:bg-[#004850] text-white font-semibold rounded-lg text-sm transition-colors ueh-keep-white"><i
-                            class="fa-solid fa-file-signature mr-2"></i> Thiết lập đề & Bắt đầu thi</button>
+            <div class="lms-sec">Ôn tập</div>
+            <div class="lms-row" onclick="window.startMistakesRoom()">
+                <i class="lms-ic fa-solid fa-rotate-left" style="color:#e11d48" aria-hidden="true"></i>
+                <div class="b">
+                    <button type="button" class="lms-link" onclick="event.stopPropagation(); window.startMistakesRoom()">Ôn lại câu hay sai</button>
+                    <div class="lms-meta"><span id="mistake-count">0</span> câu bạn từng làm sai đang chờ ôn lại</div>
                 </div>
-                <div
-                    class="bg-slate-50 dark:bg-slate-900/60 p-6 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-rose-500 transition-all text-left flex flex-col justify-between">
-                    <div>
-                        <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 text-xs font-bold mb-3 border border-rose-200/60">
-                            <i class="fa-solid fa-rotate-left"></i> Khắc phục lỗ hổng kiến thức
-                        </div>
-                        <h3 class="text-xl font-bold text-slate-900 dark:text-white mb-2">Ôn Tập Câu Hay Sai</h3>
-                        <p class="text-slate-600 dark:text-slate-400 text-sm mb-5 leading-relaxed">Tổng hợp các câu hỏi bạn từng trả lời sai trong quá trình luyện tập để ôn luyện lại cho đến khi nắm vững.</p>
-                    </div>
-                    <button onclick="window.startMistakesRoom()"
-                        class="w-full py-3 bg-rose-600 hover:bg-rose-700 text-white font-semibold rounded-lg text-sm transition-colors ueh-keep-white"><i
-                            class="fa-solid fa-clipboard-check mr-2"></i> Ôn lại câu sai (<span
-                            id="mistake-count">0</span>)</button>
-                </div>
+                <div class="lms-acts"><button type="button" class="lms-btn" onclick="event.stopPropagation(); window.startMistakesRoom()">Ôn lại</button></div>
             </div>
 
-            <div class="flex items-center justify-between text-left mb-4 border-b border-slate-200 dark:border-slate-700 pb-2.5">
-                <h3 class="font-bold text-slate-800 dark:text-slate-200 text-base flex items-center gap-2">
-                    <i class="fa-solid fa-layer-group text-[#005f69] dark:text-teal-400"></i> Nội dung chi tiết theo Chương / Chuyên đề
-                </h3>
-                <span class="text-xs text-slate-500">Chọn học phần để luyện tập</span>
-            </div>
-            <div id="chapters-container" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-left"></div>
+            <div class="lms-sec">Luyện tập theo chương <small>Có giải thích sau mỗi câu, không tính giờ</small></div>
+            <div id="chapters-container"></div>
         </div>
     </div>
 
@@ -2376,6 +2465,7 @@
                     <div id="progress-bar" class="bg-[#005f69] dark:bg-teal-400 h-1.5 w-0 transition-all duration-300"></div>
                 </div>
                 <div class="mb-6">
+                    <div id="lms-qinfo" class="lms-qinfo hidden" aria-live="polite"></div>
                     <h3 id="question-text" class="text-lg sm:text-xl font-semibold text-slate-900 dark:text-white leading-relaxed text-left">Đang tải
                         câu hỏi...</h3>
                 </div>
@@ -2412,14 +2502,15 @@
             <div
                 class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl p-5 flex-1 flex flex-col shadow-sm">
                 <h4 class="text-slate-800 dark:text-slate-200 font-bold text-sm mb-3 text-left border-b border-slate-200 dark:border-slate-700 pb-2.5 flex items-center justify-between">
-                    <span><i class="fa-solid fa-table-cells mr-1.5 text-[#005f69] dark:text-teal-400"></i> Danh sách câu hỏi</span>
+                    <span><i class="fa-solid fa-table-cells mr-1.5 text-[#005f69] dark:text-teal-400"></i> Bảng câu hỏi</span>
                 </h4>
                 <div id="exam-palette-grid"
                     class="max-h-[340px] overflow-y-auto custom-scrollbar pr-1 mb-4 flex flex-col gap-1"></div>
+                <div class="lms-legend -mt-2 mb-3"><span><i></i>Chưa làm</span><span><i class="ans"></i>Đã trả lời</span><span><i class="fl"></i>Đặt cờ</span></div>
                 <div class="mt-auto pt-3 border-t border-slate-200 dark:border-slate-700">
                     <button onclick="window.openSubmitModal()"
                         class="w-full py-3 bg-[#005f69] hover:bg-[#004850] text-white font-semibold rounded-lg text-sm transition-colors ueh-keep-white"><i
-                            class="fa-solid fa-paper-plane mr-2"></i> Nộp bài thi</button>
+                            class="fa-solid fa-paper-plane mr-2"></i> Kết thúc bài làm…</button>
                 </div>
             </div>
         </div>
@@ -2432,6 +2523,7 @@
             <span class="inline-block px-3 py-1 rounded-full bg-teal-50 dark:bg-teal-950/60 text-[#005f69] dark:text-teal-300 text-xs font-bold uppercase tracking-wider mb-2 border border-teal-200/60">Báo cáo Kết quả Đánh giá</span>
             <h2 class="text-2xl md:text-3xl font-extrabold text-slate-900 dark:text-white mb-1.5 tracking-tight">Tổng Kết Bài Làm</h2>
             <p class="text-slate-500 dark:text-slate-400 text-sm mb-8" id="result-subtitle">Hệ thống đã ghi nhận và lưu trữ kết quả học tập của bạn.</p>
+            <table id="lms-result-table" class="lms-res hidden"><tbody></tbody></table>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
                 <div
                     class="bg-slate-50 dark:bg-slate-900/60 rounded-xl p-6 border border-slate-200 dark:border-slate-700 flex flex-col items-center justify-center">
@@ -2478,6 +2570,7 @@
                     class="px-6 py-3 bg-[#005f69] hover:bg-[#004850] text-white font-semibold rounded-lg text-sm transition-colors ueh-keep-white"><i
                         class="fa-solid fa-rotate-right mr-2"></i> Làm lại bài này</button>
             </div>
+            <details id="lms-review" class="lms-review hidden"></details>
         </div>
     </div>
 
@@ -3454,26 +3547,28 @@
             document.getElementById('module-title-display').innerText = subjectName;
             const container = document.getElementById('chapters-container'); container.innerHTML = '';
 
-            moduleData.chapters.forEach((chapter, index) => {
-                const btn = document.createElement('div');
-                btn.className = "p-5 bg-slate-50 dark:bg-slate-900/60 hover:bg-white dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-[#005f69] dark:hover:border-teal-500 rounded-xl transition-all duration-200 flex flex-col justify-between group relative overflow-hidden text-left cursor-pointer shadow-sm hover:shadow";
-                const cloudScore = userScoresDB[`${subjectName}_${index}`];
-                let scoreBadge = cloudScore ? `<div class="mt-4 text-xs font-semibold px-2.5 py-1 rounded-md inline-flex items-center border w-fit ${cloudScore.score === cloudScore.total ? "text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-900/30 border-emerald-200 dark:border-emerald-500/40" : "text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-900/30 border-amber-200 dark:border-amber-500/40"}"><i class="fa-solid fa-check-double mr-1.5"></i> Điểm cao nhất: ${cloudScore.score}/${cloudScore.total}</div>` : '';
-                const safeChapName = kdEscapeHTML(JSON.stringify(chapter.name));
-                let deleteChapterHTML = ['admin', 'main_admin'].includes(userRole) ? `<button onclick="window.openDeleteChapterModal(${index}, ${safeChapName}, event)" class="absolute top-3 right-3 w-7 h-7 rounded-lg bg-rose-50 dark:bg-rose-500/20 text-rose-600 dark:text-rose-400 hover:bg-rose-600 hover:text-white flex items-center justify-center transition-all z-20 opacity-0 group-hover:opacity-100 text-xs"><i class="fa-solid fa-trash-can"></i></button>` : '';
+            const crumbSub = document.getElementById('lms-crumb-subject'); if (crumbSub) crumbSub.innerText = subjectName;
+            const totalQ = moduleData.chapters.reduce((n, c) => n + ((c.questions || []).length), 0);
+            const randMeta = document.getElementById('lms-random-meta');
+            if (randMeta) randMeta.innerText = `Trộn từ ${totalQ} câu của ${moduleData.chapters.length} chương · có đồng hồ đếm ngược · chọn cấu trúc đề khi bắt đầu`;
+            const canDelete = ['admin', 'main_admin'].includes(userRole);
 
-                btn.innerHTML = `
-                    ${deleteChapterHTML}
-                    <div>
-                        <div class="flex items-center justify-between w-full mb-2.5 relative z-10 ${['admin', 'main_admin'].includes(userRole) ? 'pr-7' : ''}">
-                            <span class="text-[#005f69] dark:text-teal-400 font-bold text-xs uppercase tracking-wider bg-teal-50 dark:bg-teal-950/60 px-2.5 py-1 rounded-md border border-teal-200/60 dark:border-teal-800">Học phần ${index + 1}</span>
-                            <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium px-2.5 py-0.5 rounded-md text-slate-600 dark:text-slate-300 font-mono">${chapter.questions.length} câu</div>
-                        </div>
-                        <span class="text-slate-900 dark:text-white font-bold text-sm leading-snug block group-hover:text-[#005f69] dark:group-hover:text-teal-400 transition-colors">${kdEscapeHTML(chapter.name)}</span>
+            moduleData.chapters.forEach((chapter, index) => {
+                const row = document.createElement('div');
+                row.className = "lms-row";
+                const cloudScore = userScoresDB[`${subjectName}_${index}`];
+                const scoreText = cloudScore ? `<span class="${cloudScore.score === cloudScore.total ? 'ok' : ''}">Điểm cao nhất ${cloudScore.score}/${cloudScore.total}</span>` : 'Chưa làm';
+                const safeChapName = kdEscapeHTML(JSON.stringify(chapter.name));
+                const deleteChapterHTML = canDelete ? `<button type="button" onclick="window.openDeleteChapterModal(${index}, ${safeChapName}, event)" class="lms-btn del" aria-label="Xoá chương"><i class="fa-solid fa-trash-can"></i></button>` : '';
+                row.innerHTML = `
+                    <i class="lms-ic fa-regular fa-file-lines" aria-hidden="true"></i>
+                    <div class="b">
+                        <button type="button" class="lms-link">${kdEscapeHTML(chapter.name)}</button>
+                        <div class="lms-meta">${(chapter.questions || []).length} câu · có giải thích · ${scoreText}</div>
                     </div>
-                    ${scoreBadge}
+                    <div class="lms-acts">${deleteChapterHTML}<button type="button" class="lms-btn">Luyện tập</button></div>
                 `;
-                btn.onclick = () => window.startQuiz(index); container.appendChild(btn);
+                row.onclick = () => window.startQuiz(index); container.appendChild(row);
             });
             fetchUserMistakes();
         }
@@ -3489,7 +3584,7 @@
             for (let i = allQ.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1));[allQ[i], allQ[j]] = [allQ[j], allQ[i]]; }
 
             currentQuestions = allQ.slice(0, Math.min(limit, allQ.length));
-            window.currentChapterIndex = "random"; currentQuestionIndex = 0; score = 0; window.quizMode = 'exam'; window.isMistakeRoom = false;
+            window.currentChapterIndex = "random"; currentQuestionIndex = 0; score = 0; window.examStartedAt = Date.now(); window.quizMode = 'exam'; window.isMistakeRoom = false;
             window.userAnswers = new Array(currentQuestions.length).fill(null); window.flaggedQuestions = new Array(currentQuestions.length).fill(false); window.currentSessionMistakes = [];
 
             document.getElementById('quiz-section').classList.replace('max-w-4xl', 'max-w-6xl'); document.getElementById('exam-sidebar').classList.remove('hidden'); document.getElementById('exam-sidebar').classList.add('flex'); document.getElementById('progress-container').classList.add('hidden');
@@ -3509,7 +3604,7 @@
             let tuLuanPool = [...subjectData.chapters[1].questions];
             currentQuestions = selectedTN.concat(tuLuanPool);
 
-            window.currentChapterIndex = "random"; currentQuestionIndex = 0; score = 0; window.quizMode = 'exam'; window.isMistakeRoom = false;
+            window.currentChapterIndex = "random"; currentQuestionIndex = 0; score = 0; window.examStartedAt = Date.now(); window.quizMode = 'exam'; window.isMistakeRoom = false;
             window.userAnswers = new Array(currentQuestions.length).fill(null); window.flaggedQuestions = new Array(currentQuestions.length).fill(false); window.currentSessionMistakes = [];
 
             document.getElementById('quiz-section').classList.replace('max-w-4xl', 'max-w-6xl'); document.getElementById('exam-sidebar').classList.remove('hidden'); document.getElementById('exam-sidebar').classList.add('flex'); document.getElementById('progress-container').classList.add('hidden');
@@ -3523,7 +3618,7 @@
             window.currentChapterIndex = chapterIndex; currentQuestions = questionDatabase[currentSubject].chapters[chapterIndex].questions;
             if (!currentQuestions || currentQuestions.length === 0) return;
 
-            currentQuestionIndex = 0; score = 0; window.quizMode = 'normal'; window.isMistakeRoom = false; window.userAnswers = []; window.currentSessionMistakes = [];
+            currentQuestionIndex = 0; score = 0; window.examStartedAt = Date.now(); window.quizMode = 'normal'; window.isMistakeRoom = false; window.userAnswers = []; window.currentSessionMistakes = [];
 
             document.getElementById('quiz-section').classList.replace('max-w-6xl', 'max-w-4xl'); document.getElementById('exam-sidebar').classList.remove('flex'); document.getElementById('exam-sidebar').classList.add('hidden'); document.getElementById('progress-container').classList.remove('hidden');
             window.toggleVisibility(['level-selection-section', 'result-section'], ['quiz-section']);
@@ -3536,7 +3631,7 @@
             currentQuestions = Object.values(window.userMistakesDB);
             for (let i = currentQuestions.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1));[currentQuestions[i], currentQuestions[j]] = [currentQuestions[j], currentQuestions[i]]; }
 
-            window.currentChapterIndex = "mistakes"; currentQuestionIndex = 0; score = 0; window.quizMode = 'normal'; window.isMistakeRoom = true; window.userAnswers = []; window.currentSessionMistakes = [];
+            window.currentChapterIndex = "mistakes"; currentQuestionIndex = 0; score = 0; window.examStartedAt = Date.now(); window.quizMode = 'normal'; window.isMistakeRoom = true; window.userAnswers = []; window.currentSessionMistakes = [];
 
             document.getElementById('quiz-section').classList.replace('max-w-6xl', 'max-w-4xl'); document.getElementById('exam-sidebar').classList.remove('flex'); document.getElementById('exam-sidebar').classList.add('hidden'); document.getElementById('progress-container').classList.remove('hidden');
             window.toggleVisibility(['level-selection-section', 'result-section'], ['quiz-section']);
@@ -3560,22 +3655,39 @@
 
             for (let i = 0; i < currentQuestions.length; i++) {
                 const q = currentQuestions[i], btn = document.createElement('button');
-                let baseClass = "w-full min-h-[38px] flex items-center justify-center font-bold font-mono rounded-lg transition-all text-xs relative px-1.5 ";
-                if (i === currentQuestionIndex) baseClass += " ring-2 ring-[#0056d2] ring-offset-1 ring-offset-white dark:ring-offset-slate-800 z-10 ";
-                if (window.userAnswers[i] !== null && window.userAnswers[i] !== "") baseClass += "bg-[#005f69] text-white border border-[#005f69] ueh-keep-white"; else baseClass += "bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600 border border-slate-200 dark:border-slate-600";
+                let baseClass = "lms-pal";
+                if (i === currentQuestionIndex) baseClass += " cur";
+                if (window.userAnswers[i] !== null && window.userAnswers[i] !== "") baseClass += " ans";
 
                 let displayNum = '';
                 if (q.type === 'fill-in') { hasTL = true; tlCount++; displayNum = q.examDisplayLabel || String(tlCount); }
                 else { hasTN = true; tnCount++; displayNum = String(tnCount); }
 
-                if (window.flaggedQuestions[i]) { baseClass += " border-amber-500 overflow-hidden"; btn.innerHTML = `${displayNum} <div class="absolute top-0 right-0 w-0 h-0 border-t-[11px] border-r-[11px] border-t-amber-500 border-r-transparent"></div>`; }
-                else { btn.innerText = displayNum; }
+                if (window.flaggedQuestions[i]) baseClass += " fl";
+                btn.innerText = displayNum; btn.type = 'button';
+                btn.setAttribute('aria-label', `Câu ${displayNum}${window.userAnswers[i] !== null && window.userAnswers[i] !== "" ? ', đã trả lời' : ', chưa trả lời'}${window.flaggedQuestions[i] ? ', đã đặt cờ' : ''}`);
+                if (i === currentQuestionIndex) btn.setAttribute('aria-current', 'true');
 
                 btn.className = baseClass; btn.onclick = () => { window.saveHighlights(); currentQuestionIndex = i; loadQuestion(); };
                 if (q.type === 'fill-in') tlGrid.appendChild(btn); else tnGrid.appendChild(btn);
             }
             if (hasTN) { container.appendChild(makeSectionTitle('fa-solid fa-list-check', 'Trắc nghiệm', 'text-[#005f69] dark:text-teal-400')); container.appendChild(tnGrid); }
             if (hasTL) { container.appendChild(makeSectionTitle('fa-solid fa-pen-nib', 'Tự luận / Điền khuyết', 'text-[#0056d2] dark:text-blue-400')); container.appendChild(tlGrid); }
+            renderLmsQuestionInfo();
+        }
+
+        function renderLmsQuestionInfo() {
+            const box = document.getElementById('lms-qinfo'); if (!box) return;
+            const q = currentQuestions && currentQuestions[currentQuestionIndex];
+            if (window.quizMode !== 'exam' || !q) { box.classList.add('hidden'); box.innerHTML = ''; return; }
+            const a = window.userAnswers ? window.userAnswers[currentQuestionIndex] : null;
+            const answered = a !== null && a !== undefined && a !== '';
+            const flagged = !!(window.flaggedQuestions && window.flaggedQuestions[currentQuestionIndex]);
+            box.innerHTML = `<b>Câu hỏi ${kdEscapeHTML(String(getExamDisplayLabel(q, currentQuestionIndex)))}</b>`
+                + `<span>${answered ? '<span class="st-ok">Đã trả lời</span>' : 'Chưa trả lời'}</span>`
+                + `<span>Đạt điểm 1,00</span>`
+                + `<button type="button" class="lms-qflag${flagged ? ' on' : ''}" onclick="window.toggleFlag()" aria-pressed="${flagged}"><i class="fa-${flagged ? 'solid' : 'regular'} fa-flag"></i>${flagged ? 'Bỏ cờ' : 'Đặt cờ'}</button>`;
+            box.classList.remove('hidden');
         }
 
         window.toggleFlag = function () {
@@ -3615,6 +3727,8 @@
         function getExamDisplayLabel(q, index) { if (q && q.type === 'fill-in' && q.examDisplayLabel) return q.examDisplayLabel; return index + 1; }
 
         function loadQuestion() {
+            document.getElementById('quiz-section').classList.toggle('lms-exam', window.quizMode === 'exam');
+            if (window.quizMode !== 'exam') renderLmsQuestionInfo();
             if (window.quizMode === 'normal') { hasAnsweredCurrent = false; window.toggleVisibility(['next-btn', 'finish-btn', 'prev-btn', 'flag-btn'], []); }
             else {
                 renderQuestionPalette(); document.getElementById('flag-btn').classList.remove('hidden');
@@ -3828,8 +3942,73 @@
             window.showResults();
         }
 
+        function lmsFormatTime(ms) {
+            try { return new Date(ms).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' }); } catch (e) { return ''; }
+        }
+        function lmsReviewItems() {
+            if (window.quizMode !== 'exam' || !Array.isArray(window.userAnswers)) return [];
+            const L = ['A', 'B', 'C', 'D'];
+            return currentQuestions.map((q, idx) => {
+                const ans = window.userAnswers[idx], empty = ans === null || ans === undefined || ans === '';
+                let ok = false, userText = '', rightText = '', exp = '';
+                if (q.type === 'fill-in') {
+                    const exact = String(q.exactAnswer ?? '');
+                    if (!empty) {
+                        const u = String(ans).trim();
+                        if (u.toLowerCase() === exact.toLowerCase()) ok = true;
+                        else { const nu = parseFloat(u.replace(',', '.')), ne = parseFloat(exact.replace(',', '.')); if (!isNaN(nu) && !isNaN(ne) && nu === ne) ok = true; }
+                    }
+                    userText = empty ? '' : kdEscapeHTML(String(ans)); rightText = kdEscapeHTML(exact);
+                    exp = window.kdSanitizeHTML(String(q.rationale || '').replace(/\n/g, '<br/>'));
+                } else if (q.shuffledOptions) {
+                    const ci = q.shuffledOptions.findIndex(o => o.isCorrect);
+                    ok = !empty && !!(q.shuffledOptions[ans] && q.shuffledOptions[ans].isCorrect);
+                    userText = empty ? '' : `${L[ans]}. ${kdEscapeHTML(q.shuffledOptions[ans] ? q.shuffledOptions[ans].text : '')}`;
+                    rightText = ci >= 0 ? `${L[ci]}. ${kdEscapeHTML(q.shuffledOptions[ci].text)}` : '';
+                    exp = ci >= 0 ? window.kdSanitizeHTML(String(q.shuffledOptions[ci].rationale || '').replace(/\n/g, '<br/>')) : '';
+                } else {
+                    const ci = q.correctIndex, opt = (q.options || [])[ci] || '';
+                    rightText = `${L[ci] || ''}. ${kdEscapeHTML(String(opt).replace(/^[A-D]\.\s*/i, ''))}`;
+                    exp = window.kdSanitizeHTML(String((q.rationales || [])[ci] || '').replace(/\n/g, '<br/>'));
+                }
+                return { q, idx, ok, empty, userText, rightText, exp };
+            });
+        }
+        function renderLmsResult() {
+            const table = document.getElementById('lms-result-table'), review = document.getElementById('lms-review');
+            if (!table || !review) return;
+            const total = currentQuestions.length, end = Date.now(), start = window.examStartedAt || end;
+            const secs = Math.max(0, Math.round((end - start) / 1000)), mm = Math.floor(secs / 60), ss = secs % 60;
+            const s10 = total ? (score / total * 10) : 0;
+            const rows = [
+                ['Bắt đầu', lmsFormatTime(start)],
+                ['Trạng thái', 'Đã hoàn thành'],
+                ['Hoàn thành', lmsFormatTime(end)],
+                ['Thời gian làm', (mm ? `${mm} phút ` : '') + `${ss} giây`],
+                ['Điểm', `<b>${score}</b>/${total} câu`],
+                ['Điểm hệ 10', `<span class="big">${s10.toFixed(2).replace('.', ',')}</span> / 10`]
+            ];
+            table.tBodies[0].innerHTML = rows.map(r => `<tr><th scope="row">${r[0]}</th><td>${r[1]}</td></tr>`).join('');
+            table.classList.remove('hidden');
+            const items = lmsReviewItems();
+            if (!items.length) { review.classList.add('hidden'); review.innerHTML = ''; review.open = false; return; }
+            const wrong = items.filter(it => !it.ok).length;
+            review.innerHTML = `<summary class="lms-btn w-full text-center flex items-center justify-center gap-2"><i class="fa-solid fa-list-check"></i> Xem lại bài làm (${items.length} câu, ${wrong} câu sai hoặc bỏ trống) <i class="fa-solid fa-chevron-down text-xs transition-transform"></i></summary>`
+                + items.map(it => {
+                    const label = kdEscapeHTML(String(getExamDisplayLabel(it.q, it.idx)));
+                    const st = it.ok ? '<span class="ok">✔ Đúng</span>' : (it.empty ? '<span class="skip">— Bỏ trống</span>' : '<span class="no">✘ Sai</span>');
+                    const qHtml = window.kdSanitizeHTML(renderRichQuestionHTML(String(it.q.question || '').replace(/^Câu\s+\d+\s*[:.-]\s*/i, '')));
+                    const mine = it.empty ? 'Bạn chưa trả lời' : `Bạn trả lời: <b>${it.userText}</b>`;
+                    const right = it.ok ? '' : ` · Đáp án đúng: <b>${it.rightText}</b>`;
+                    return `<div class="lms-rv"><div class="h"><b>Câu ${label}</b>${st}</div><div class="c">${qHtml}<div class="ans-line">${mine}${right}</div></div>${it.exp ? `<div class="fb"><b>Giải thích:</b> ${it.exp}</div>` : ''}</div>`;
+                }).join('');
+            review.classList.remove('hidden'); review.open = false;
+            if (window.MathJax) { setTimeout(() => { try { MathJax.typesetPromise([review]); } catch (e) { } }, 50); }
+        }
+
         window.showResults = async function () {
             window.toggleVisibility(['quiz-section'], ['result-section']);
+            try { renderLmsResult(); } catch (e) { console.warn('[LMS] kết quả:', e); }
             document.getElementById('score-correct').innerText = score; document.getElementById('score-wrong').innerText = currentQuestions.length - score; document.getElementById('score-total').innerText = currentQuestions.length;
             let rawScore10 = (score / currentQuestions.length) * 10, displayScore10 = rawScore10.toFixed(1); if (displayScore10.endsWith('.0')) displayScore10 = rawScore10.toFixed(0);
 
