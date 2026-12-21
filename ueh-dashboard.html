@@ -1315,6 +1315,94 @@
             .lms-acts { margin-left: 34px; }
             .lms-res th { width: 44%; }
         }
+
+        /* ===== Màn làm bài thi kiểu LMS (toàn trang) ===== */
+        #lmsx { position: fixed; inset: 0; z-index: 200; overflow-y: auto; background: #fff; color: #333; font-family: 'Open Sans', 'Inter', system-ui, sans-serif; font-size: 13px; letter-spacing: 0; text-align: left; }
+        #lmsx.hidden { display: none; }
+        #lmsx *, #lmsx *::before, #lmsx *::after { box-sizing: border-box; }
+        #lmsx .hidden { display: none !important; }
+        body.lmsx-open { overflow: hidden; }
+        #lmsx .x-top { border-top: 3px solid #f26f21; }
+        #lmsx .x-head { max-width: 1140px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+        #lmsx .x-brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+        #lmsx .x-brand img { height: 48px; width: auto; border-radius: 6px; }
+        #lmsx .x-brand .t { border-left: 2px solid #005f69; padding-left: 8px; color: #005f69; font-weight: 700; font-size: 14px; line-height: 1.2; }
+        #lmsx .x-user { display: flex; align-items: center; gap: 10px; color: #f26f21; font-weight: 700; font-size: 14px; min-width: 0; }
+        #lmsx .x-user span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 46vw; }
+        #lmsx .x-ava { width: 46px; height: 46px; flex: none; background: #e5e7eb; color: #9ca3af; display: flex; align-items: flex-end; justify-content: center; overflow: hidden; font-size: 40px; }
+        #lmsx .x-nav { background: #005f69; }
+        #lmsx .x-nav .in { max-width: 1140px; margin: 0 auto; display: flex; align-items: stretch; justify-content: space-between; min-height: 40px; }
+        #lmsx .x-nav .items { display: flex; flex-wrap: wrap; min-width: 0; }
+        #lmsx .x-nav .it { color: #fff; font-size: 12px; font-weight: 600; padding: 12px 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 60vw; }
+        #lmsx .x-nav .it.on { background: #f26f21; }
+        #lmsx .x-nav .quit { background: #f26f21; color: #fff; font-size: 12px; font-weight: 700; padding: 0 16px; border: 0; cursor: pointer; }
+        #lmsx .x-nav .quit:hover { background: #d95f17; }
+        #lmsx .x-wrap { max-width: 1140px; margin: 0 auto; padding: 16px; }
+        #lmsx .x-crumb { font-size: 12px; color: #555; margin-bottom: 18px; display: flex; flex-wrap: wrap; gap: 4px 6px; }
+        #lmsx .x-crumb .sep { color: #999; }
+        #lmsx .x-grid { display: grid; grid-template-columns: minmax(0, 1fr) 225px; gap: 24px; align-items: start; }
+        #lmsx .x-timer-row { display: flex; justify-content: flex-end; position: sticky; top: 0; z-index: 2; padding: 6px 0; pointer-events: none; }
+        #lmsx .x-timer { background: #d9534f; color: #fff; font-weight: 700; font-size: 13px; padding: 6px 10px; border-radius: 2px; pointer-events: auto; font-variant-numeric: tabular-nums; box-shadow: 0 1px 3px rgba(0,0,0,.15); }
+        #lmsx .x-timer.low { background: #b52b27; animation: lmsxBlink 1s steps(2) infinite; }
+        @keyframes lmsxBlink { 50% { opacity: .75; } }
+        #lmsx .x-sec { color: #e53935; font-weight: 700; font-size: 14px; margin: 18px 0 8px; }
+        #lmsx .x-intro { border: 1px solid #ddd; background: #f7f7f7; padding: 10px 12px; margin-top: 8px; display: flex; gap: 14px; align-items: center; font-weight: 700; color: #333; }
+        #lmsx .x-intro + p { padding: 12px 6px 0; color: #444; }
+        #lmsx .x-q { margin: 26px 0 30px; scroll-margin-top: 50px; }
+        #lmsx .x-qh { border: 1px solid #ddd; background: #f7f7f7; padding: 8px 6px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 0; }
+        #lmsx .x-qh .no { font-weight: 700; font-size: 14px; color: #333; min-width: 100px; }
+        #lmsx .x-qh .no b { font-size: 16px; font-weight: 700; }
+        #lmsx .x-qh .st, #lmsx .x-qh .mk { font-size: 11px; color: #666; min-width: 90px; }
+        #lmsx .x-qh .st.ok { color: #2e7d32; }
+        #lmsx .x-qh .fl { font-size: 11px; font-weight: 700; color: #333; background: none; border: 0; padding: 2px 8px; cursor: pointer; display: inline-flex; gap: 5px; align-items: center; margin-left: 30px; }
+        #lmsx .x-qh .fl i { color: #888; }
+        #lmsx .x-qh .fl.on i { color: #d9534f; }
+        #lmsx .x-qt { padding: 14px 6px 10px; color: #333; font-size: 13px; line-height: 1.55; overflow-x: auto; }
+        #lmsx .x-opts { padding: 2px 6px 0 6px; }
+        #lmsx .x-opt { display: flex; align-items: flex-start; gap: 8px; padding: 4px 0; cursor: pointer; color: #555; font-size: 12.5px; line-height: 1.5; }
+        #lmsx .x-opt input { margin-top: 3px; accent-color: #005f69; flex: none; }
+        #lmsx .x-opt .l { flex: none; min-width: 16px; }
+        #lmsx .x-opt:hover { color: #000; }
+        #lmsx .x-clear { font-size: 11.5px; color: #005f69; background: none; border: 0; padding: 4px 0 0 22px; cursor: pointer; }
+        #lmsx .x-clear:hover { text-decoration: underline; }
+        #lmsx .x-ta { width: 100%; min-height: 120px; border: 1px solid #ccc; padding: 8px 10px; font-size: 13px; color: #333; background: #fff; border-radius: 2px; }
+        #lmsx .x-ta:focus { outline: 2px solid #8ec5cc; border-color: #005f69; }
+        #lmsx .x-done-row { border-top: 1px solid #eee; padding-top: 14px; margin-top: 10px; display: flex; justify-content: flex-end; }
+        #lmsx .x-btn { background: #005f69; color: #fff; border: 0; padding: 8px 16px; font-size: 13px; font-weight: 600; border-radius: 3px; cursor: pointer; }
+        #lmsx .x-btn:hover { background: #004850; }
+        #lmsx .x-side { position: sticky; top: 12px; background: #f2f2f2; border: 1px solid #e3e3e3; padding: 10px 12px 14px; }
+        #lmsx .x-side h4 { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: #333; margin: 2px 0 14px; letter-spacing: 0; font-family: inherit; }
+        #lmsx .x-side h4 .ic { width: 22px; height: 22px; background: #f26f21; color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; }
+        #lmsx .x-pg { font-size: 9.5px; font-weight: 700; color: #777; text-transform: uppercase; margin: 10px 0 4px; letter-spacing: .02em; }
+        #lmsx .x-cells { display: flex; flex-wrap: wrap; gap: 4px; }
+        #lmsx .x-cell { width: 19px; height: 25px; border: 1px solid #333; background: #fff; position: relative; font-size: 10px; line-height: 1; color: #333; padding: 2px 0 0; display: flex; justify-content: center; align-items: flex-start; cursor: pointer; overflow: hidden; }
+        #lmsx .x-cell::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 9px; border-top: 1px solid #bbb; background: #fff; }
+        #lmsx .x-cell.ans { border-color: #7cb342; }
+        #lmsx .x-cell.ans::before { background: #9ccc65; border-color: #7cb342; }
+        #lmsx .x-cell.fl::after { content: ""; position: absolute; top: 0; right: 0; border-left: 7px solid transparent; border-top: 7px solid #d9534f; }
+        #lmsx .x-cell:hover, #lmsx .x-cell:focus-visible { outline: 2px solid #f26f21; outline-offset: 1px; }
+        #lmsx .x-cell span { position: relative; z-index: 1; }
+        #lmsx .x-finish { display: inline-block; margin-top: 16px; color: #f26f21; font-size: 12px; background: none; border: 0; padding: 0; cursor: pointer; }
+        #lmsx .x-finish:hover { text-decoration: underline; }
+        #lmsx .x-count { font-size: 11px; color: #666; margin-top: 10px; }
+        html.dark #lmsx { background: #0f172a; color: #e2e8f0; }
+        html.dark #lmsx .x-head .x-brand .t { color: #5eead4; border-color: #5eead4; }
+        html.dark #lmsx .x-crumb, html.dark #lmsx .x-intro + p { color: #94a3b8; }
+        html.dark #lmsx .x-intro, html.dark #lmsx .x-qh, html.dark #lmsx .x-side { background: #1e293b; border-color: #334155; color: #e2e8f0; }
+        html.dark #lmsx .x-qh .no, html.dark #lmsx .x-qh .fl, html.dark #lmsx .x-side h4, html.dark #lmsx .x-qt { color: #e2e8f0; }
+        html.dark #lmsx .x-qh .st, html.dark #lmsx .x-qh .mk, html.dark #lmsx .x-opt, html.dark #lmsx .x-pg, html.dark #lmsx .x-count { color: #94a3b8; }
+        html.dark #lmsx .x-opt:hover { color: #fff; }
+        html.dark #lmsx .x-ta { background: #1e293b; border-color: #475569; color: #e2e8f0; }
+        html.dark #lmsx .x-cell { background: #0f172a; color: #e2e8f0; border-color: #94a3b8; }
+        html.dark #lmsx .x-cell::before { background: #0f172a; }
+        html.dark #lmsx .x-cell.ans::before { background: #558b2f; }
+        @media (max-width: 860px) {
+            #lmsx .x-grid { grid-template-columns: minmax(0, 1fr); }
+            #lmsx .x-side { position: static; order: -1; }
+            #lmsx .x-brand img { height: 38px; }
+            #lmsx .x-brand .t { display: none; }
+            #lmsx .x-qh .fl { margin-left: auto; }
+        }
     </style>
 
 
@@ -2516,6 +2604,41 @@
         </div>
     </div>
 
+    <!-- MÀN LÀM BÀI THI KIỂU LMS (chỉ dùng cho chế độ thi thử) -->
+    <div id="lmsx" class="hidden" role="dialog" aria-modal="true" aria-label="Làm bài thi">
+        <div class="x-top">
+            <div class="x-head">
+                <div class="x-brand">
+                    <img src="https://i.postimg.cc/xCWCkzFB/UEHNEST-logo-3-nen-trang.jpg" alt="UEHNEST">
+                    <div class="t">Hệ thống<br>Học trực tuyến</div>
+                </div>
+                <div class="x-user"><span id="lmsx-user">Học viên</span><div class="x-ava" aria-hidden="true"><i class="fa-solid fa-user"></i></div></div>
+            </div>
+            <div class="x-nav">
+                <div class="in">
+                    <div class="items"><span class="it on">UEHNEST LMS</span><span class="it" id="lmsx-nav-subject">Học phần</span></div>
+                    <button type="button" class="quit" onclick="window.lmsExamQuit()"><i class="fa-solid fa-arrow-right-from-bracket mr-1.5"></i>Thoát bài</button>
+                </div>
+            </div>
+        </div>
+        <div class="x-wrap">
+            <nav class="x-crumb" aria-label="Vị trí" id="lmsx-crumb"></nav>
+            <div class="x-grid">
+                <main id="lmsx-main" class="min-w-0">
+                    <div class="x-timer-row"><div class="x-timer" id="lmsx-timer" role="timer" aria-live="off"><i class="fa-solid fa-clock mr-1"></i>Thời gian còn lại 0:00:00</div></div>
+                    <div id="lmsx-body"></div>
+                    <div class="x-done-row"><button type="button" class="x-btn" onclick="window.openSubmitModal()">Làm xong…</button></div>
+                </main>
+                <aside class="x-side" aria-label="Bảng câu hỏi">
+                    <h4><span class="ic"><i class="fa-solid fa-asterisk"></i></span>Bảng câu hỏi</h4>
+                    <div id="lmsx-nav"></div>
+                    <div class="x-count" id="lmsx-count"></div>
+                    <button type="button" class="x-finish" onclick="window.openSubmitModal()">Làm xong …</button>
+                </aside>
+            </div>
+        </div>
+    </div>
+
     <!-- PHẦN KẾT QUẢ ĐIỂM SỐ -->
     <div id="result-section" class="hidden w-full max-w-4xl px-4 mt-6 text-center pb-12">
         <div
@@ -3592,7 +3715,7 @@
             window.toggleVisibility(['level-selection-section', 'result-section'], ['quiz-section']);
             document.getElementById('quiz-title').innerText = "Đề Thi Thử (" + currentQuestions.length + " Câu)"; document.getElementById('total-q-num').innerText = currentQuestions.length;
 
-            renderQuestionPalette(); startExamClock(timeLimitMins); loadQuestion();
+            renderQuestionPalette(); startExamClock(timeLimitMins); loadQuestion(); window.lmsExamOpen();
         }
 
         window.startThongKeExam = function () {
@@ -3612,7 +3735,7 @@
             window.toggleVisibility(['level-selection-section', 'result-section'], ['quiz-section']);
             document.getElementById('quiz-title').innerText = "Thi Cuối Kỳ TKƯD (" + currentQuestions.length + " ý)"; document.getElementById('total-q-num').innerText = currentQuestions.length;
 
-            renderQuestionPalette(); startExamClock(75); loadQuestion();
+            renderQuestionPalette(); startExamClock(75); loadQuestion(); window.lmsExamOpen();
         }
 
         window.startQuiz = function (chapterIndex) {
@@ -3643,7 +3766,7 @@
         function startExamClock(minutes) {
             if (window.examTimerInterval) clearInterval(window.examTimerInterval);
             let timeLeft = minutes * 60; const display = document.getElementById('exam-timer-display');
-            const updateUI = () => { let m = Math.floor(timeLeft / 60), s = timeLeft % 60; display.innerText = `${m < 10 ? '0' + m : m}:${s < 10 ? '0' + s : s}`; if (timeLeft < 300) display.classList.add('text-red-600', 'bg-red-100'); };
+            const updateUI = () => { let m = Math.floor(timeLeft / 60), s = timeLeft % 60; display.innerText = `${m < 10 ? '0' + m : m}:${s < 10 ? '0' + s : s}`; if (timeLeft < 300) display.classList.add('text-red-600', 'bg-red-100'); if (window.lmsExamTick) window.lmsExamTick(timeLeft); };
             updateUI(); window.examTimerInterval = setInterval(() => { timeLeft--; updateUI(); if (timeLeft <= 0) { clearInterval(window.examTimerInterval); alert("⏳ HẾT GIỜ! Tự động nộp bài."); window.executeSubmitExam(); } }, 1000);
         }
 
@@ -3690,6 +3813,108 @@
                 + `<button type="button" class="lms-qflag${flagged ? ' on' : ''}" onclick="window.toggleFlag()" aria-pressed="${flagged}"><i class="fa-${flagged ? 'solid' : 'regular'} fa-flag"></i>${flagged ? 'Bỏ cờ' : 'Đặt cờ'}</button>`;
             box.classList.remove('hidden');
         }
+
+        // ===== Màn làm bài thi kiểu LMS: mọi câu trên một trang, bảng câu hỏi bên phải =====
+        function lmsxShuffle(q) {
+            if (q.type === 'fill-in' || q.shuffledOptions) return;
+            const objs = (q.options || []).map((opt, i) => ({ originalIndex: i, text: String(opt).replace(/^[A-D]\.\s*/i, ''), isCorrect: i === q.correctIndex, rationale: (q.rationales || [])[i] }));
+            const freeze = objs.some(o => { const t = o.text.toLowerCase(); return t.includes('cả a') || t.includes('cả b') || t.includes('cả c') || t.includes('tất cả') || t.includes('đều đúng') || t.includes('đều sai') || t.includes('đáp án trên'); });
+            if (!freeze) { for (let i = objs.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1));[objs[i], objs[j]] = [objs[j], objs[i]]; } }
+            q.shuffledOptions = objs;
+        }
+        function lmsxAnswered(i) { const a = window.userAnswers ? window.userAnswers[i] : null; return a !== null && a !== undefined && a !== ''; }
+        function lmsxLabels() {
+            let tn = 0, tl = 0;
+            return currentQuestions.map(q => q.type === 'fill-in' ? String(q.examDisplayLabel || ++tl) : String(++tn));
+        }
+        function lmsxRefresh(i) {
+            const card = document.getElementById('lmsx-q' + i); if (!card) return;
+            const ans = lmsxAnswered(i), fl = !!window.flaggedQuestions[i];
+            const st = card.querySelector('.st'); st.textContent = ans ? 'Đã trả lời' : 'Chưa trả lời'; st.classList.toggle('ok', ans);
+            const fb = card.querySelector('.fl'); fb.classList.toggle('on', fl); fb.setAttribute('aria-pressed', String(fl));
+            fb.querySelector('span').textContent = fl ? 'Bỏ cờ' : 'Đặt cờ';
+            const clr = card.querySelector('.x-clear'); if (clr) clr.classList.toggle('hidden', !ans);
+            const cell = document.getElementById('lmsx-c' + i);
+            if (cell) { cell.classList.toggle('ans', ans); cell.classList.toggle('fl', fl); cell.setAttribute('aria-label', `Câu ${cell.textContent}${ans ? ', đã trả lời' : ', chưa trả lời'}${fl ? ', đã đặt cờ' : ''}`); }
+            const done = currentQuestions.filter((_, k) => lmsxAnswered(k)).length;
+            const cnt = document.getElementById('lmsx-count'); if (cnt) cnt.textContent = `Đã trả lời ${done}/${currentQuestions.length} câu`;
+        }
+        window.lmsExamTick = function (t) {
+            const el = document.getElementById('lmsx-timer'); if (!el) return;
+            t = Math.max(0, t); const h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), s = t % 60;
+            el.innerHTML = `<i class="fa-solid fa-clock mr-1"></i>Thời gian còn lại ${h}:${m < 10 ? '0' + m : m}:${s < 10 ? '0' + s : s}`;
+            el.classList.toggle('low', t < 300);
+        };
+        window.lmsExamOpen = function () {
+            const root = document.getElementById('lmsx'); if (!root || window.quizMode !== 'exam') return;
+            currentQuestions.forEach(lmsxShuffle);
+            const labels = lmsxLabels(), total = currentQuestions.length, L = ['a', 'b', 'c', 'd', 'e', 'f'];
+            const mark = total ? (10 / total).toFixed(2).replace('.', ',') : '0';
+            const title = (document.getElementById('quiz-title') || {}).innerText || 'Đề thi thử';
+            const subj = String(currentSubject || 'Học phần');
+            const nameEl = document.getElementById('display-name');
+            document.getElementById('lmsx-user').textContent = (nameEl && nameEl.innerText.trim()) || (typeof currentUsername !== 'undefined' && currentUsername) || 'Học viên';
+            document.getElementById('lmsx-nav-subject').textContent = subj;
+            document.getElementById('lmsx-crumb').innerHTML = ['Khu vực học tập', subj, 'Thi thử', title].map(kdEscapeHTML).join('<span class="sep">›</span>');
+
+            const tnIdx = [], tlIdx = [];
+            currentQuestions.forEach((q, i) => (q.type === 'fill-in' ? tlIdx : tnIdx).push(i));
+            const groups = [];
+            if (tnIdx.length) groups.push({ name: 'Trắc nghiệm', idx: tnIdx, hint: 'Chọn một đáp án đúng nhất cho mỗi câu.' });
+            if (tlIdx.length) groups.push({ name: 'Tự luận / Điền khuyết', idx: tlIdx, hint: 'Nhập câu trả lời vào ô bên dưới mỗi câu.' });
+
+            const qHtml = (i) => {
+                const q = currentQuestions[i], text = renderRichQuestionHTML(String(q.question || '').replace(/^Câu\s+\d+\s*[:.-]\s*/i, ''));
+                let body;
+                if (q.type === 'fill-in') {
+                    const prev = lmsxAnswered(i) ? String(window.userAnswers[i]) : '';
+                    body = `<div class="x-opts"><textarea class="x-ta" data-i="${i}" aria-label="Câu trả lời câu ${kdEscapeHTML(labels[i])}" placeholder="Nhập câu trả lời...">${kdEscapeHTML(prev)}</textarea></div>`;
+                } else {
+                    body = `<div class="x-opts" role="radiogroup" aria-label="Đáp án câu ${kdEscapeHTML(labels[i])}">` + q.shuffledOptions.map((o, k) =>
+                        `<label class="x-opt"><input type="radio" name="lmsx-r${i}" value="${k}" data-i="${i}"${window.userAnswers[i] === k ? ' checked' : ''}><span class="l">${L[k] || k + 1}.</span><span>${kdEscapeHTML(o.text)}</span></label>`).join('')
+                        + `<button type="button" class="x-clear hidden" data-clear="${i}">Xoá lựa chọn</button></div>`;
+                }
+                return `<section class="x-q" id="lmsx-q${i}" aria-label="Câu hỏi ${kdEscapeHTML(labels[i])}">
+                    <div class="x-qh"><span class="no">Câu Hỏi <b>${kdEscapeHTML(labels[i])}</b></span><span class="st"></span><span class="mk">Đạt điểm ${mark}</span>
+                    <button type="button" class="fl" data-flag="${i}" aria-pressed="false"><i class="fa-solid fa-flag"></i><span>Đặt cờ</span></button></div>
+                    <div class="x-qt">${text}</div>${body}</section>`;
+            };
+            document.getElementById('lmsx-body').innerHTML =
+                `<div class="x-intro"><span>Thông Tin</span></div><p>${kdEscapeHTML(title)} · ${total} câu · mỗi câu ${mark} điểm (thang 10). Bài làm được lưu khi bạn chọn đáp án; bấm <b>Làm xong…</b> để nộp.</p>`
+                + groups.map((g, gi) => `<div class="x-sec">Phần ${gi + 1}: ${g.name} (${g.idx.length} câu)</div><p class="text-[12.5px] font-semibold">${g.hint}</p>` + g.idx.map(qHtml).join('')).join('');
+            document.getElementById('lmsx-nav').innerHTML = groups.map(g => `<div class="x-pg">${g.name}</div><div class="x-cells">`
+                + g.idx.map(i => `<button type="button" class="x-cell" id="lmsx-c${i}" data-go="${i}"><span>${kdEscapeHTML(labels[i])}</span></button>`).join('') + '</div>').join('');
+
+            if (!root.dataset.bound) {
+                root.dataset.bound = '1';
+                root.addEventListener('change', e => {
+                    const t = e.target; if (!t.matches('input[type=radio][data-i]')) return;
+                    const i = +t.dataset.i; window.userAnswers[i] = +t.value; lmsxRefresh(i);
+                });
+                root.addEventListener('input', e => {
+                    const t = e.target; if (!t.matches('textarea[data-i]')) return;
+                    const i = +t.dataset.i; window.userAnswers[i] = t.value.trim(); lmsxRefresh(i);
+                });
+                root.addEventListener('click', e => {
+                    const b = e.target.closest('[data-flag],[data-clear],[data-go]'); if (!b) return;
+                    if (b.dataset.flag !== undefined) { const i = +b.dataset.flag; window.flaggedQuestions[i] = !window.flaggedQuestions[i]; lmsxRefresh(i); }
+                    else if (b.dataset.clear !== undefined) { const i = +b.dataset.clear; window.userAnswers[i] = null; root.querySelectorAll(`input[name="lmsx-r${i}"]`).forEach(r => { r.checked = false; }); lmsxRefresh(i); }
+                    else { const card = document.getElementById('lmsx-q' + b.dataset.go); if (card) { card.scrollIntoView({ behavior: 'smooth', block: 'start' }); const f = card.querySelector('input,textarea'); if (f) setTimeout(() => f.focus({ preventScroll: true }), 350); } }
+                });
+            }
+            currentQuestions.forEach((_, i) => lmsxRefresh(i));
+            root.classList.remove('hidden'); root.scrollTop = 0; document.body.classList.add('lmsx-open');
+            if (window.MathJax) { setTimeout(() => { try { MathJax.typesetPromise([root]); } catch (e) { } }, 50); }
+        };
+        window.lmsExamClose = function () {
+            const root = document.getElementById('lmsx'); if (!root) return;
+            root.classList.add('hidden'); document.body.classList.remove('lmsx-open');
+            document.getElementById('lmsx-body').innerHTML = ''; document.getElementById('lmsx-nav').innerHTML = '';
+        };
+        window.lmsExamQuit = function () {
+            if (!confirm('Thoát bài thi? Bài làm sẽ không được nộp và không được chấm điểm.')) return;
+            window.lmsExamClose(); window.backToDashboard();
+        };
 
         window.toggleFlag = function () {
             window.flaggedQuestions[currentQuestionIndex] = !window.flaggedQuestions[currentQuestionIndex]; renderQuestionPalette();
@@ -3914,6 +4139,7 @@
 
         window.executeSubmitExam = function () {
             window.closeSubmitModal(); if (window.examTimerInterval) clearInterval(window.examTimerInterval);
+            if (window.lmsExamClose) window.lmsExamClose();
             score = 0;
             currentQuestions.forEach((q, idx) => {
                 const ans = window.userAnswers[idx]; let isCorrect = false;
@@ -4065,7 +4291,7 @@
         }
 
         window.closeReviewModal = function () { document.getElementById('review-mistakes-modal').classList.add('hidden'); }
-        window.backToDashboard = function () { if (window.examTimerInterval) clearInterval(window.examTimerInterval); window.toggleVisibility(['quiz-section', 'result-section'], ['level-selection-section']); }
+        window.backToDashboard = function () { if (window.examTimerInterval) clearInterval(window.examTimerInterval); if (window.lmsExamClose) window.lmsExamClose(); window.toggleVisibility(['quiz-section', 'result-section'], ['level-selection-section']); }
 
         // QUẢN LÝ CÂU HỎI
         let editingData = { subject: null, chapterIdx: null, qIdx: null, type: null };
