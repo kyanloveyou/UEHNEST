@@ -11,31 +11,42 @@ import { expertPrompt, FINAL_LINE, TRANSCRIBE_PROMPT } from './prompts.js';
 
 export class AiError extends Error { constructor(msg, status) { super(msg); this.status = status; } }
 
-export function makeGeminiGen({ getKey, model = 'gemini-3.5-flash-lite', fetchImpl = (...a) => fetch(...a), baseUrl = 'https://generativelanguage.googleapis.com' }) {
+// Model dự phòng khi model đang chọn quá tải (503) hoặc hết lượt (429): lần lượt thử, model nào trả lời trước thì dùng.
+export const FALLBACK_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.6-flash', 'gemini-3.8-flash'];
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+export function makeGeminiGen({ getKey, model = 'gemini-3.5-flash-lite', fallbacks = FALLBACK_MODELS, fetchImpl = (...a) => fetch(...a), baseUrl = 'https://generativelanguage.googleapis.com', wait = sleep, onModel }) {
     return async function gen(body, { timeoutMs = 120000 } = {}) {
         const key = String(getKey() || '').trim().replace(/[^\w.-]/g, ''); // giữ dấu chấm của key dạng AQ.…
         if (!key) throw new AiError('Chưa nhập Gemini API key (mục “Cài đặt AI” ở đầu trang).', 401);
-        const url = `${baseUrl}/v1beta/models/${encodeURIComponent(model)}:generateContent`;
-        let last;
-        for (let attempt = 0; attempt < 3; attempt++) {
-            const ctrl = new AbortController();
-            const timer = setTimeout(() => ctrl.abort(), timeoutMs);
-            try {
-                const res = await fetchImpl(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify(body), signal: ctrl.signal });
-                const text = await res.text();
-                let json = null;
-                try { json = JSON.parse(text); } catch { /* giữ nguyên */ }
-                if (res.ok && json) return json;
-                const msg = json?.error?.message || `HTTP ${res.status}`;
-                if (res.status === 400 && /API key/i.test(msg) || res.status === 403) throw new AiError('Gemini API key không hợp lệ hoặc đã bị khoá.', res.status);
-                last = new AiError(res.status === 429 ? 'Google báo vượt giới hạn gọi (429). Đợi khoảng 1 phút rồi thử lại.' : `Gemini lỗi: ${msg}`, res.status);
-                if (res.status !== 429 && res.status < 500) break;
-            } catch (e) {
-                if (e instanceof AiError && (e.status === 403 || e.status === 400)) throw e;
-                last = e.name === 'AbortError' ? new AiError('Gemini phản hồi quá lâu.', 504) : e instanceof AiError ? e : new AiError('Không kết nối được Gemini: ' + (e.message || 'lỗi mạng'), 502);
-            } finally { clearTimeout(timer); }
-            await new Promise(r => setTimeout(r, 900 * (attempt + 1) ** 2));
+        const models = [model, ...fallbacks.filter(m => m !== model)];
+        let last = null, busy = 0;
+        for (const m of models) {
+            const url = `${baseUrl}/v1beta/models/${encodeURIComponent(m)}:generateContent`;
+            for (let attempt = 0; attempt < 2; attempt++) {
+                const ctrl = new AbortController();
+                const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+                let retry = false;
+                try {
+                    const res = await fetchImpl(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify(body), signal: ctrl.signal });
+                    const text = await res.text();
+                    let json = null;
+                    try { json = JSON.parse(text); } catch { /* giữ nguyên */ }
+                    if (res.ok && json) { onModel?.(m); return json; }
+                    const msg = json?.error?.message || `HTTP ${res.status}`;
+                    if (res.status === 400 && /API key/i.test(msg) || res.status === 401 || res.status === 403 && /API key|permission denied.*key|leaked/i.test(msg)) throw new AiError('Gemini API key không hợp lệ hoặc đã bị khoá.', res.status);
+                    if (res.status === 429 || res.status >= 500) { busy++; retry = true; last = new AiError(`Gemini lỗi (${m}): ${msg}`, res.status); }
+                    else { last = new AiError(`Gemini lỗi (${m}): ${msg}`, res.status); break; } // model không dùng được với key này → thử model khác
+                } catch (e) {
+                    if (e instanceof AiError) throw e;
+                    last = e.name === 'AbortError' ? new AiError('Gemini phản hồi quá lâu.', 504) : new AiError('Không kết nối được Gemini: ' + (e.message || 'lỗi mạng'), 502);
+                    retry = e.name !== 'AbortError';
+                } finally { clearTimeout(timer); }
+                if (!retry) break;
+                if (attempt === 0) await wait(1500);
+            }
         }
+        if (busy) throw new AiError('Gemini đang quá tải hoặc hết lượt miễn phí ở tất cả model dự phòng. Đợi 1–2 phút rồi bấm lại.', 503);
         throw last;
     };
 }
