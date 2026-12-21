@@ -4621,26 +4621,41 @@
         };
 
         // Gọi Gemini an toàn: Truyền key qua Header x-goog-api-key (tuyệt đối không nối ?key= vào URL) hoặc qua Proxy H1
-        window.callGeminiGenerate = async function (promptText, modelName = 'gemini-2.5-flash') {
+        window.callGeminiGenerate = async function (promptText, modelName = 'gemini-3.5-flash-lite') {
             const activeKey = await window.ensureUserApiKey();
             if (activeKey) {
                 const cleanApiKey = activeKey.replace(/[^a-zA-Z0-9_.-]/g, '');
-                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent`;
-                const response = await fetch(apiUrl, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'x-goog-api-key': cleanApiKey
-                    },
-                    body: JSON.stringify({ contents: [{ parts: [{ text: promptText }] }] })
-                });
-                if (!response.ok) {
-                    if (response.status === 429) throw new Error("Google báo quá tải do bạn gọi liên tục. Hãy đợi 1 phút rồi bấm lại nhé!");
-                    if (response.status === 400 || response.status === 403) throw new Error("API Key của bạn không hợp lệ, hết hạn hoặc đã bị khóa.");
-                    throw new Error("Lỗi kết nối máy chủ Gemini (Mã lỗi: " + response.status + ").");
+                // Model đang chọn quá tải (503) hoặc hết lượt (429) thì thử lại một lần, rồi chuyển sang model dự phòng.
+                const models = [modelName, ...['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.6-flash', 'gemini-3.8-flash'].filter(m => m !== modelName)];
+                let busy = false, lastErr = null;
+                for (const m of models) {
+                    const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent`;
+                    for (let attempt = 0; attempt < 2; attempt++) {
+                        let response;
+                        try {
+                            response = await fetch(apiUrl, {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json', 'x-goog-api-key': cleanApiKey },
+                                body: JSON.stringify({ contents: [{ parts: [{ text: promptText }] }] })
+                            });
+                        } catch (e) { lastErr = new Error("Không kết nối được Gemini, kiểm tra mạng rồi thử lại."); if (attempt === 0) { await new Promise(r => setTimeout(r, 1500)); continue; } break; }
+                        if (response.ok) {
+                            const data = await response.json();
+                            return data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+                        }
+                        const errText = await response.text().catch(() => '');
+                        if (response.status === 401 || (response.status === 400 && /API key/i.test(errText))) throw new Error("API Key của bạn không hợp lệ, hết hạn hoặc đã bị khóa.");
+                        if (response.status === 429 || response.status >= 500) {
+                            busy = true;
+                            if (attempt === 0) { await new Promise(r => setTimeout(r, 1500)); continue; }
+                            break;
+                        }
+                        lastErr = new Error("Lỗi máy chủ Gemini (Mã lỗi: " + response.status + ").");
+                        break; // model này không dùng được với key → thử model khác
+                    }
                 }
-                const data = await response.json();
-                return data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+                if (busy) throw new Error("Gemini đang quá tải hoặc hết lượt miễn phí ở mọi model. Đợi 1–2 phút rồi bấm lại nhé!");
+                throw lastErr || new Error("Lỗi kết nối máy chủ Gemini.");
             }
             if (window.UEHNEST_AI_PROXY_URL && currentUser) {
                 const idToken = await currentUser.getIdToken();
@@ -4703,7 +4718,7 @@
             const systemPrompt = `Bạn là một giáo sư xuất sắc, chuyên kèm sinh viên học môn ${currentSubject} (theo chuẩn Đại học UEH). Dưới đây là các câu hỏi mà sinh viên này làm SAI.\nHãy làm 3 việc:\n1. Đánh giá sinh viên này đang hổng kiến thức ở phần nào, chương nào.\n2. Đưa ra lộ trình và lời khuyên ôn tập ngắn gọn, dễ hiểu.\n3. Chỉ ra 2 mẹo ghi nhớ (tips/tricks) cho phần kiến thức hay sai đó.\nTrả về định dạng HTML cơ bản (chỉ dùng <b>, <ul>, <li>, <h3>, <br>) để web hiển thị đẹp mắt. Xưng hô thân thiện: "Gia sư AI" và "bạn".\n\n[DANH SÁCH CÂU SAI]:\n${promptData}`;
 
             try {
-                const aiText = await window.callGeminiGenerate(systemPrompt, 'gemini-2.5-flash');
+                const aiText = await window.callGeminiGenerate(systemPrompt, 'gemini-3.5-flash-lite');
                 const cleanAIHTML = window.kdSanitizeHTML(aiText.replace(/```html|```/g, ''));
                 const finalHTML = `<div class="bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 p-6 rounded-xl text-slate-800 dark:text-slate-200 text-sm leading-relaxed space-y-2">${cleanAIHTML}</div>`;
 
@@ -5182,7 +5197,7 @@
             Yêu cầu của người dùng: "${promptText}"`;
 
             try {
-                let aiText = await window.callGeminiGenerate(systemPrompt, 'gemini-2.5-flash');
+                let aiText = await window.callGeminiGenerate(systemPrompt, 'gemini-3.5-flash-lite');
 
                 // Dọn dẹp markdown rác nếu AI lỡ xuất ra
                 aiText = aiText.replace(/```json/gi, '').replace(/```/gi, '').trim();
@@ -5423,7 +5438,7 @@
             const finalPrompt = `${systemPersona}\n\n[TÀI LIỆU TỪ SINH VIÊN]:\n${contextText}\n\n[YÊU CẦU THÊM CỦA SINH VIÊN]:\n${userPrompt || 'Không có yêu cầu thêm, hãy làm theo nhiệm vụ mặc định.'}`;
 
             try {
-                const aiText = await window.callGeminiGenerate(finalPrompt, 'gemini-2.5-flash');
+                const aiText = await window.callGeminiGenerate(finalPrompt, 'gemini-3.5-flash-lite');
                 let safeText = kdEscapeHTML(aiText)
                     .replace(/\*\*(.*?)\*\*/g, '<b class="text-[#005f69] dark:text-teal-300 font-bold">$1</b>')
                     .replace(/\*(.*?)\*/g, '<i class="text-[#0056d2] dark:text-blue-300">$1</i>')

@@ -149,8 +149,11 @@ if (TABS.includes(ss.get('mentor_tab'))) showTab(ss.get('mentor_tab'));
 const K_KEY = 'mentor_gemini_key', K_MODEL = 'mentor_gemini_model';
 const dashboardKey = () => USER ? ss.get(`uehnest_gemini_key_${FIREBASE.appId}_${USER.uid}`) : null;
 const getKey = () => ss.get(K_KEY) || ls.get(K_KEY) || dashboardKey() || '';
-const getModel = () => ls.get(K_MODEL) || 'gemini-2.5-flash';
-const gen = (body, opt) => makeGeminiGen({ getKey, model: getModel() })(body, opt);
+// Chỉ dùng model còn mở cho người dùng mới. Model cũ đã lưu (vd gemini-2.5-flash, Google đã ngừng) tự chuyển sang mặc định.
+const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
+const MODELS = [DEFAULT_MODEL];
+const getModel = () => { const m = ls.get(K_MODEL); if (m && !MODELS.includes(m)) ls.set(K_MODEL, null); return MODELS.includes(m) ? m : DEFAULT_MODEL; };
+const gen = (body, opt) => makeGeminiGen({ getKey, model: getModel(), onModel: m => { $('ai-state').textContent = '· ' + (getKey() ? 'đã có key' : '') + ' · ' + (m === getModel() ? m : `${m} (dự phòng, ${getModel()} đang quá tải)`); } })(body, opt);
 function refreshAiState() {
     const own = ss.get(K_KEY) || ls.get(K_KEY);
     const st = own ? `đã có key${ls.get(K_KEY) ? ' (ghi nhớ trên máy này)' : ' (đến khi đóng tab)'}` : dashboardKey() ? 'dùng key đã nhập ở trang chính' : 'chưa có key';
@@ -162,7 +165,7 @@ function refreshAiState() {
 $('pill-ai').addEventListener('click', () => { $('ai-card').open = true; $('ai-card').scrollIntoView({ behavior: 'smooth' }); $('ai-key').focus(); });
 $('ai-save').addEventListener('click', () => {
     const k = $('ai-key').value.trim();
-    ls.set(K_MODEL, $('ai-model').value);
+    ls.set(K_MODEL, MODELS.includes($('ai-model').value) ? $('ai-model').value : null);
     if (k) {
         if (!/^[A-Za-z0-9][\w.-]{19,199}$/.test(k)) { $('ai-status').textContent = 'Key không đúng định dạng (key Gemini thường bắt đầu bằng AQ. hoặc AIza).'; $('ai-status').classList.add('err'); return; }
         ss.set(K_KEY, k);
@@ -228,6 +231,7 @@ async function handleFile(file) {
     }
     showFile();
     fileStatus(`Xong: ${file.name}`);
+    if (CUR.stats?.brokenMath) fileStatus(`Xong: ${file.name}. Có ${CUR.stats.brokenMath} công thức nhiều tầng bị tách dòng — bấm “Nhờ AI đọc lại” để dựng lại.`);
     if (CUR.scanned && getKey()) fileStatus(`Xong: ${file.name}. File không có chữ — bấm “Nhờ AI đọc lại”.`);
 }
 
@@ -267,7 +271,7 @@ function renderFix(md) {
     $('md-view').innerHTML = r.html;
     $('md-src').innerHTML = esc(md).split('\n').map((l, i) => `<div class="ln" data-n="${i + 1}">${l || ' '}</div>`).join('');
     $('plain-src').textContent = latexToPlain(md);
-    const { flags, sym } = analyze(CUR.raw, md, r, {});
+    const { flags, sym } = analyze(CUR.raw, md, r, { brokenMath: CUR.version === 'code' ? CUR.stats?.brokenMathAt : null });
     const flagLines = {};
     flags.filter(f => f.where === 'raw').forEach(f => { if (!flagLines[f.line] || f.sev === 'error') flagLines[f.line] = f.sev; });
     $('raw-view').querySelectorAll('.ln').forEach(el => { el.className = 'ln' + (flagLines[el.dataset.n] ? ' flag-' + flagLines[el.dataset.n] : ''); });
@@ -792,6 +796,32 @@ async function svgToImages(root) {
     }).filter(Boolean);
     await Promise.all(jobs);
 }
+// Chia bản in thành các đoạn cao tối đa PDF_PART_PX (khoảng 5 trang A4): ảnh mỗi đoạn ở tỉ lệ 2 dưới 16 triệu điểm ảnh,
+// vừa giới hạn canvas của Safari/iPhone và không chạm giới hạn chiều cao của Chrome.
+const PDF_PART_PX = 5000;
+function splitSheet(sheet, host) {
+    const md = sheet.querySelector('.md');
+    const blocks = md ? [...md.children] : [];
+    const head = [...sheet.children].filter(el => el !== md);
+    const headH = head.reduce((h, el) => h + el.offsetHeight, 0);
+    if (!md || sheet.offsetHeight <= PDF_PART_PX) return [sheet];
+    const parts = [];
+    let cur = null, used = 0;
+    const open = () => {
+        const p = document.createElement('div'); p.className = 'pdf-sheet';
+        const m = document.createElement('div'); m.className = 'md'; p.appendChild(m);
+        host.appendChild(p); parts.push(p); cur = m; used = 0;
+    };
+    open(); head.forEach(el => cur.parentNode.insertBefore(el, cur)); used = headH;
+    for (const el of blocks) {
+        const st = getComputedStyle(el);
+        const h = el.offsetHeight + (parseFloat(st.marginTop) || 0) + (parseFloat(st.marginBottom) || 0);
+        if (used > 0 && used + h > PDF_PART_PX && cur.children.length) open();
+        cur.appendChild(el); used += h;
+    }
+    sheet.remove();
+    return parts;
+}
 // Tải bản UEHNEST đã sửa thành PDF: công thức KaTeX được vẽ sẵn, nền trắng dù trang đang ở chế độ tối.
 async function downloadPdf(btn) {
     if (!CUR || btn.disabled) return;
@@ -811,14 +841,22 @@ async function downloadPdf(btn) {
         sheet.innerHTML = `<h1 class="pdf-title">${esc(baseName())}</h1><p class="pdf-meta">Bản đã sửa bởi UEHNEST${CUR.version === 'ai' ? ' (AI đọc lại)' : ''} · ${esc(when)}</p><div class="md">${body}</div>`;
         try { await document.fonts.ready; } catch { }
         await svgToImages(sheet);
-        await h2p().set({
+        // Chụp cả bản một lần thì tấm ảnh quá cao: trình duyệt trả ảnh trắng (bản dài) hoặc lỗi (điện thoại).
+        // Nên chụp từng đoạn khoảng 5 trang rồi ghép vào cùng một PDF.
+        const parts = splitSheet(sheet, host);
+        let job = h2p().set({
             margin: [12, 12, 14, 12],
             filename: `${baseName()}_UEHNEST.pdf`,
-            image: { type: 'jpeg', quality: 0.95 },
+            image: { type: 'jpeg', quality: 0.92 },
             html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff', logging: false, scrollX: 0, scrollY: 0 },
             jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
             pagebreak: { mode: ['css', 'legacy'], avoid: ['tr', 'p', 'li', 'h1', 'h2', 'h3', 'h4', 'pre', 'img', 'table', '.katex-display', 'mjx-container'] }
-        }).from(sheet).save();
+        }).from(parts[0]).toPdf();
+        for (let i = 1; i < parts.length; i++) {
+            const part = parts[i];
+            job = job.get('pdf').then(pdf => { pdf.addPage(); }).from(part).toContainer().toCanvas().toPdf();
+        }
+        await job.save();
         if (status) status.textContent = `Đã tạo ${baseName()}_UEHNEST.pdf.`;
     } catch (err) {
         if (status) status.textContent = 'Không tạo được PDF: ' + (err && err.message ? err.message : err);

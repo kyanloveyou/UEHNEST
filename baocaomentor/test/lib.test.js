@@ -174,3 +174,67 @@ test('thư viện nguồn lấy từ ngân hàng đề và kho tài liệu có s
     assert.equal(kho[1].url, '');
     assert.equal(defaultSubject(['Kinh tế vi mô', 'Tài chính doanh nghiệp']), 'Tài chính doanh nghiệp');
 });
+
+test('PDF: công thức nhiều tầng bị tách dòng thì báo, không biến thành bảng giả', () => {
+    const it = (x, y, text, size = 10) => ({ x, y, w: text.length * size * 0.5, size, text });
+    // F15: DOL = %ΔEBIT / %ΔQ ,   DFL = EBIT / (EBIT − I) — tử và mẫu cách dòng chính chưa tới 1 cỡ chữ
+    const items = [
+        it(30, 500, 'F15 – Đòn bẩy hoạt động và đòn bẩy tài chính.'),
+        it(70, 476, '%ΔEBIT'), it(200, 476, 'EBIT'),
+        it(30, 469, 'DOL ='), it(110, 469, ','), it(150, 469, 'DFL ='),
+        it(74, 462, '%ΔQ'), it(196, 462, 'EBIT − I'),
+        it(30, 430, 'Lãi suất 10%/năm, thuế suất 20%.'),
+    ];
+    const stats = { scripts: 0, tables: 0 };
+    const md = layoutPage(items, stats);
+    assert.doesNotMatch(md, /\|/);
+    assert.equal(stats.tables, 0);
+    assert.equal(stats.brokenMath, 1);
+    assert.match(stats.brokenMathAt[0], /DOL =/);
+});
+
+test('PDF: bảng số liệu sát cột, ô chữ xuống dòng và số âm vẫn thành bảng đúng', () => {
+    const it = (x, y, text, size = 10) => ({ x, y, w: text.length * size * 0.5, size, text });
+    const items = [
+        it(30, 600, 'Năm'), it(120, 600, '0'), it(170, 600, '1'), it(220, 600, '2'),
+        it(30, 585, 'Dòng tiền'), it(105, 578, '(1.000)'), it(160, 578, '250'), it(210, 578, '300'),
+        it(30, 571, '(CF)'),
+        it(30, 556, 'Chênh lệch'), it(105, 556, '−0,20'), it(160, 556, '1,29'), it(210, 556, '−1,5'),
+        it(30, 520, 'Đoạn văn thường sau bảng.'),
+    ];
+    const stats = { scripts: 0, tables: 0 };
+    const md = layoutPage(items, stats);
+    assert.equal(stats.tables, 1);
+    assert.match(md, /\| Dòng tiền \(CF\) \| \(1\.000\) \| 250 \| 300 \|/);
+    assert.match(md, /\| Chênh lệch \| −0,20 \| 1,29 \| −1,5 \|/);
+    assert.ok(!stats.brokenMath);
+});
+
+test('Dò lỗi: chỉ vào dòng công thức bị tách', () => {
+    const md = 'Đề bài\nn CF\nNPV = ∑ − C0\nt=1 (1+r)';
+    const { flags } = analyze('', md, renderMarkdown(md), { brokenMath: ['NPV = ∑ − C0'] });
+    const f = flags.find(f => /tách dòng/.test(f.msg));
+    assert.equal(f.line, 3);
+});
+
+test('Gemini: model quá tải thì thử lại rồi chuyển sang model dự phòng', async () => {
+    const { makeGeminiGen } = await import('../lib/ai.js');
+    const calls = [];
+    const fetchImpl = async url => {
+        const m = /models\/([^:]+):/.exec(url)[1];
+        calls.push(m);
+        if (m === 'gemini-3.5-flash-lite') return { ok: false, status: 503, text: async () => JSON.stringify({ error: { message: 'high demand' } }) };
+        if (m === 'gemini-3.1-flash-lite') return { ok: false, status: 404, text: async () => JSON.stringify({ error: { message: 'not found' } }) };
+        return { ok: true, status: 200, text: async () => JSON.stringify({ candidates: [{ content: { parts: [{ text: 'ok' }] } }] }) };
+    };
+    let used = null;
+    const gen = makeGeminiGen({ getKey: () => 'AQ.12345678901234567890', fetchImpl, wait: async () => {}, onModel: m => { used = m; } });
+    const r = await gen({ contents: [] });
+    assert.equal(r.candidates[0].content.parts[0].text, 'ok');
+    assert.deepEqual(calls, ['gemini-3.5-flash-lite', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.6-flash']);
+    assert.equal(used, 'gemini-3.6-flash');
+    const busy = makeGeminiGen({ getKey: () => 'AQ.12345678901234567890', fetchImpl: async () => ({ ok: false, status: 503, text: async () => '{}' }), wait: async () => {} });
+    await assert.rejects(busy({ contents: [] }), /quá tải/);
+    const bad = makeGeminiGen({ getKey: () => 'AQ.12345678901234567890', fetchImpl: async () => ({ ok: false, status: 400, text: async () => JSON.stringify({ error: { message: 'API key not valid' } }) }), wait: async () => {} });
+    await assert.rejects(bad({ contents: [] }), /key không hợp lệ/);
+});
