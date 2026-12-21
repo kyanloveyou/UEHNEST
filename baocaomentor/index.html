@@ -172,6 +172,28 @@
         .typing i:nth-child(2) { animation-delay: .2s; } .typing i:nth-child(3) { animation-delay: .4s; }
         @keyframes blink { 50% { opacity: .2; } }
         @media (prefers-reduced-motion: reduce) { .typing i { animation: none; } }
+        /* Điện thoại: chữ và nút lớn hơn, các phần xếp dọc, bớt lề */
+        @media (max-width: 640px) {
+            :root:not(.dark) { --ink-3: #6B655F; }
+            body { font-size: 16px; }
+            .wrap { padding: 12px 12px 48px; }
+            .card { padding: 16px 14px; border-radius: 18px; }
+            .brand { flex-basis: 100%; }
+            .brand small, .muted, .status, label.f, .chip, .fixes .chip, .checks label, .pg, .src, .flags .where, .srclist .s, .bubble-q small { font-size: 14px !important; }
+            .btn, .btn.sm { min-height: 44px; font-size: 15px; }
+            .views button { min-height: 40px; font-size: 14px; }
+            .logo { flex: none; }
+            input[type=file] { max-width: 100%; }
+            .tab { flex: 1 1 100%; font-size: 15.5px; text-align: left; }
+            input[type=text], input[type=password], input[type=number], select, textarea, textarea.code { font-size: 16px; }
+            .colhead { flex-wrap: wrap; }
+            .md, .flags li, table.list, .md table { font-size: 15.5px; }
+            .md table { display: block; overflow-x: auto; }
+            .raw { font-size: 14px; }
+            .raw .ln { grid-template-columns: 30px 1fr; }
+            .bubble-q { max-width: 94%; }
+            .composer { position: static; }
+        }
         .md h3, .md h4, .md h5 { font-size: 15.5px; margin: 14px 0 4px; }
         .md ul, .md ol { margin: 6px 0; padding-left: 22px; }
         textarea.code { font: 13px/1.55 'JetBrains Mono', ui-monospace, monospace; min-height: 50vh; }

@@ -1168,6 +1168,12 @@
             box-shadow: 0 0 0 4px var(--ux-accent-soft) !important;
         }
 
+        /* Thẻ "Chế độ nước rút", nút "Nghe giải thích": chữ sáng của nền tối bị chìm trên nền sáng */
+        html:not(.dark) .from-red-900\/60 { background: #fff1f2 !important; }
+        html:not(.dark) .text-red-100\/80 { color: #7f1d1d !important; }
+        html:not(.dark) .text-amber-100\/80 { color: #78350f !important; }
+        html:not(.dark) .text-indigo-100:not(:hover) { color: #3730a3 !important; }
+
         /* Đang khôi phục phiên đăng nhập */
         html.auth-pending #intro-section,
         html.auth-pending #auth-section { display: none !important; }
@@ -1182,7 +1188,7 @@
         /* ô chọn trong hàng flex không được ép trang rộng hơn màn hình */
         .flex > select.flex-1, .flex > input.flex-1 { min-width: 0; }
         @media (max-width: 640px) {
-            body { padding-bottom: 84px; }
+            body { padding-bottom: 84px !important; }
             /* hộp đóng góp: không chiếm giữa màn hình, gọn ở góc trái dưới */
             #support-widget.morph-center, #support-widget.morph-corner {
                 left: 12px; bottom: 12px; transform: none; z-index: 90;
@@ -1204,8 +1210,68 @@
             #level-selection-section > div { padding: 18px 14px; }
             /* cửa sổ nổi: luôn vừa màn hình, cuộn được bên trong */
             .fixed.inset-0 > div:not(.absolute) { max-height: calc(100dvh - 24px); overflow-y: auto; }
-            /* chữ quá nhỏ */
-            .text-\[10px\] { font-size: 11px !important; }
+            /* chữ: nâng các cỡ nhỏ và làm đậm màu chữ phụ để đọc được trên điện thoại */
+            html:not(.dark) { --ux-ink-2: #403D47 !important; --ux-ink-3: #5F5B68 !important; }
+            html.dark { --ux-ink-2: rgba(244, 240, 232, 0.84) !important; --ux-ink-3: rgba(244, 240, 232, 0.68) !important; }
+            .text-\[9px\], .text-\[10px\], .text-\[10\.5px\] { font-size: 12.5px !important; }
+            .text-\[11px\] { font-size: 13px !important; }
+            .text-xs { font-size: 14px !important; line-height: 1.45 !important; }
+            .text-sm { font-size: 15.5px !important; line-height: 1.5 !important; }
+            /* lề: bỏ lề lồng nhau để nội dung dùng hết bề ngang */
+            body { padding-left: 12px !important; padding-right: 12px !important; }
+            #main-hub-section, #document-section, #schedule-section, #dashboard-section, #admin-tool-section,
+            #level-selection-section, #quiz-section, #result-section { padding-left: 0; padding-right: 0; margin-top: 8px; }
+            #result-section > div { padding: 22px 14px; }
+            /* nút đóng cửa sổ: đủ lớn và không đè lên tiêu đề */
+            .fixed.inset-0 .justify-between { gap: 12px; }
+            .fixed.inset-0 button:has(> .fa-xmark) { min-width: 44px; min-height: 44px; flex-shrink: 0; }
+            #quest-center-modal > div > div:first-of-type { padding-right: 68px; }
+            /* Trang chủ: phần tuỳ chỉnh giao diện thu gọn, ba phân hệ chính gọn lại */
+            #main-hub-section > .ueh-surface { padding: 18px 16px; margin-bottom: 16px; }
+            #main-hub-section .hub-kicker { display: none; }
+            .hub-prefs:not(.is-open) { display: none !important; }
+            #main-hub-section .hub-card { display: grid; grid-template-columns: 48px minmax(0, 1fr); column-gap: 14px; padding: 16px; }
+            #main-hub-section .hub-card > div { grid-row: 1 / span 3; margin: 0; }
+            #main-hub-section .hub-card > div > span { display: none; }
+            #main-hub-section .hub-card h3 { margin-bottom: 2px; }
+            #main-hub-section .hub-card p { margin-bottom: 8px; }
+            /* Học phần */
+            #dashboard-grid { gap: 16px; }
+            #dashboard-grid .h-36 { height: 104px; }
+            #dashboard-grid > div > div:last-child { padding: 14px 16px 16px; }
+            #dashboard-grid p { margin-bottom: 12px; }
+            #dashboard-grid > div > div:last-child > button { min-height: 46px; }
+            .lms-crumb { font-size: 15px; }
+            .lms-crumb button { min-height: 36px; }
+            .lms-lead, .lms-note, .lms-meta, .lms-sec small { font-size: 15px; }
+            .lms-sec { font-size: 17.5px; }
+            .lms-link { font-size: 17px; }
+            .lms-row { padding: 16px 2px; }
+            .lms-btn { min-height: 44px; font-size: 15.5px; padding: 8px 16px; }
+            .lms-res th, .lms-res td { padding: 10px; }
+            .lms-review > summary { white-space: normal; height: auto; }
+            /* Luyện tập theo chương */
+            #quiz-section > div > div { padding-left: 14px; padding-right: 14px; }
+            #question-text { font-size: 19px; line-height: 1.55; }
+            #options-container .option-btn { font-size: 17px; padding: 14px; }
+            /* Lịch trình, Thư viện: tiêu đề lên trên, nút có chữ */
+            #schedule-section > div:first-child, #document-section > div:first-child { flex-wrap: wrap; gap: 12px; margin-bottom: 14px; padding: 14px; }
+            #schedule-section > div:first-child > h2, #document-section > div:first-child > h2 { display: flex; flex: 1 1 0; font-size: 18px; text-align: left; }
+            #schedule-section > div:first-child > div, #document-section > div:first-child > h2 + button { flex: 1 0 100%; justify-content: center; }
+            #schedule-section > div:first-child > div button { flex: 1 1 0; justify-content: center; }
+            #document-section > div:first-child > button { min-height: 44px; }
+            #schedule-section > div:first-child > div span { display: inline; }
+            #schedule-section > div:first-child button { font-size: 14.5px; padding: 8px 12px; min-height: 44px; min-width: 44px; }
+            #schedule-section > div:first-child > div button i { margin-right: 6px; }
+            #schedule-section > div:last-child { padding: 12px; }
+            #schedule-list > .flex { flex-direction: row; align-items: center; padding: 14px 60px 14px 14px; }
+            #schedule-list h4 { font-size: 16.5px; line-height: 1.35; }
+            #schedule-list [data-sch-action="toggle"] { width: 30px; height: 30px; }
+            #schedule-list [data-sch-action="delete"] { width: 42px; height: 42px; top: 50%; transform: translateY(-50%); right: 10px; }
+            #kdx-docs-root > div:first-child { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 12px; }
+            #kdx-docs-root > div:first-child > div { grid-column: 1 / -1; }
+            #kdx-docs-root [data-kdx-act="share"] { width: 100%; min-height: 46px; }
+            #kdx-docs-list button, #kdx-docs-list a { min-height: 44px; }
             input, select, textarea { font-size: 16px !important; } /* tránh iPhone tự phóng to khi bấm vào ô */
         }
 
@@ -1281,7 +1347,7 @@
         html.dark .lms-legend i { background: #1e293b; border-color: #475569; }
         html.dark .lms-legend i.ans { background: linear-gradient(#1e293b 0 50%, #0f766e 50%); }
         /* kết quả */
-        .lms-res { width: 100%; border-collapse: collapse; margin: 0 0 22px; text-align: left; font-size: 14px; }
+        .lms-res { width: 100%; border-collapse: collapse; margin: 0 0 22px; text-align: left; font-size: 16px; }
         .lms-res th, .lms-res td { border: 1px solid #dee2e6; padding: 9px 12px; vertical-align: middle; }
         .lms-res th { background: #f6f6f6; width: 38%; font-weight: 600; color: #334155; }
         .lms-res td { color: #1f2937; }
@@ -1295,10 +1361,10 @@
         .lms-review > summary::-webkit-details-marker { display: none; }
         .lms-review[open] > summary .fa-chevron-down { transform: rotate(180deg); }
         .lms-rv { border: 1px solid #dee2e6; border-radius: 8px; margin-top: 10px; overflow: hidden; }
-        .lms-rv .h { background: #f6f6f6; padding: 7px 12px; font-size: 13px; display: flex; justify-content: space-between; gap: 8px; color: #334155; }
-        .lms-rv .c { padding: 12px; font-size: 14px; color: #1f2937; }
-        .lms-rv .ans-line { margin-top: 8px; font-size: 13.5px; }
-        .lms-rv .fb { background: #fcf8e3; border-top: 1px solid #f0e0a8; padding: 9px 12px; font-size: 13px; color: #5c4a12; }
+        .lms-rv .h { background: #f6f6f6; padding: 10px 14px; font-size: 15px; display: flex; justify-content: space-between; gap: 8px; color: #334155; }
+        .lms-rv .c { padding: 14px; font-size: 16.5px; line-height: 1.6; color: #1f2937; }
+        .lms-rv .ans-line { margin-top: 8px; font-size: 16px; }
+        .lms-rv .fb { background: #fcf8e3; border-top: 1px solid #f0e0a8; padding: 12px 14px; font-size: 15.5px; color: #5c4a12; }
         .lms-rv .ok { color: #047857; font-weight: 700; }
         .lms-rv .no { color: #be123c; font-weight: 700; }
         .lms-rv .skip { color: #b45309; font-weight: 700; }
@@ -1317,91 +1383,126 @@
         }
 
         /* ===== Màn làm bài thi kiểu LMS (toàn trang) ===== */
-        #lmsx { position: fixed; inset: 0; z-index: 200; overflow-y: auto; background: #fff; color: #333; font-family: 'Open Sans', 'Inter', system-ui, sans-serif; font-size: 13px; letter-spacing: 0; text-align: left; }
+        #lmsx { position: fixed; inset: 0; z-index: 200; overflow-y: auto; background: #fff; color: #333; font-family: 'Open Sans', 'Inter', system-ui, sans-serif; font-size: 16px; letter-spacing: 0; text-align: left; }
         #lmsx.hidden { display: none; }
         #lmsx *, #lmsx *::before, #lmsx *::after { box-sizing: border-box; }
         #lmsx .hidden { display: none !important; }
         body.lmsx-open { overflow: hidden; }
         #lmsx .x-top { border-top: 3px solid #f26f21; }
-        #lmsx .x-head { max-width: 1140px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+        #lmsx .x-head { max-width: 1440px; margin: 0 auto; padding: 12px 24px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
         #lmsx .x-brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
-        #lmsx .x-brand img { height: 48px; width: auto; border-radius: 6px; }
-        #lmsx .x-brand .t { border-left: 2px solid #005f69; padding-left: 8px; color: #005f69; font-weight: 700; font-size: 14px; line-height: 1.2; }
-        #lmsx .x-user { display: flex; align-items: center; gap: 10px; color: #f26f21; font-weight: 700; font-size: 14px; min-width: 0; }
+        #lmsx .x-brand img { height: 56px; width: auto; border-radius: 6px; }
+        #lmsx .x-brand .t { border-left: 2px solid #005f69; padding-left: 8px; color: #005f69; font-weight: 700; font-size: 17px; line-height: 1.2; }
+        #lmsx .x-user { display: flex; align-items: center; gap: 10px; color: #f26f21; font-weight: 700; font-size: 17px; min-width: 0; }
         #lmsx .x-user span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 46vw; }
         #lmsx .x-ava { width: 46px; height: 46px; flex: none; background: #e5e7eb; color: #9ca3af; display: flex; align-items: flex-end; justify-content: center; overflow: hidden; font-size: 40px; }
         #lmsx .x-nav { background: #005f69; }
-        #lmsx .x-nav .in { max-width: 1140px; margin: 0 auto; display: flex; align-items: stretch; justify-content: space-between; min-height: 40px; }
+        #lmsx .x-nav .in { max-width: 1450px; margin: 0 auto; display: flex; align-items: stretch; justify-content: space-between; min-height: 40px; }
         #lmsx .x-nav .items { display: flex; flex-wrap: wrap; min-width: 0; }
-        #lmsx .x-nav .it { color: #fff; font-size: 12px; font-weight: 600; padding: 12px 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 60vw; }
+        #lmsx .x-nav .it { color: #fff; font-size: 15px; font-weight: 600; padding: 14px 24px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 60vw; }
         #lmsx .x-nav .it.on { background: #f26f21; }
-        #lmsx .x-nav .quit { background: #f26f21; color: #fff; font-size: 12px; font-weight: 700; padding: 0 16px; border: 0; cursor: pointer; }
+        #lmsx .x-nav .quit { background: #f26f21; color: #fff; font-size: 15px; font-weight: 700; padding: 0 24px; border: 0; cursor: pointer; }
         #lmsx .x-nav .quit:hover { background: #d95f17; }
-        #lmsx .x-wrap { max-width: 1140px; margin: 0 auto; padding: 16px; }
-        #lmsx .x-crumb { font-size: 12px; color: #555; margin-bottom: 18px; display: flex; flex-wrap: wrap; gap: 4px 6px; }
+        #lmsx .x-wrap { max-width: 1440px; margin: 0 auto; padding: 20px 24px 48px; }
+        #lmsx .x-crumb { font-size: 14.5px; color: #555; margin-bottom: 18px; display: flex; flex-wrap: wrap; gap: 4px 6px; }
         #lmsx .x-crumb .sep { color: #999; }
-        #lmsx .x-grid { display: grid; grid-template-columns: minmax(0, 1fr) 225px; gap: 24px; align-items: start; }
+        #lmsx .x-grid { display: grid; grid-template-columns: minmax(0, 1fr) 368px; gap: 32px; align-items: start; }
         #lmsx .x-timer-row { display: flex; justify-content: flex-end; position: sticky; top: 0; z-index: 2; padding: 6px 0; pointer-events: none; }
-        #lmsx .x-timer { background: #d9534f; color: #fff; font-weight: 700; font-size: 13px; padding: 6px 10px; border-radius: 2px; pointer-events: auto; font-variant-numeric: tabular-nums; box-shadow: 0 1px 3px rgba(0,0,0,.15); }
+        #lmsx .x-timer { background: #d9534f; color: #fff; font-weight: 700; font-size: 18px; padding: 10px 16px; border-radius: 6px; pointer-events: auto; font-variant-numeric: tabular-nums; box-shadow: 0 1px 3px rgba(0,0,0,.15); }
         #lmsx .x-timer.low { background: #b52b27; animation: lmsxBlink 1s steps(2) infinite; }
         @keyframes lmsxBlink { 50% { opacity: .75; } }
-        #lmsx .x-sec { color: #e53935; font-weight: 700; font-size: 14px; margin: 18px 0 8px; }
-        #lmsx .x-intro { border: 1px solid #ddd; background: #f7f7f7; padding: 10px 12px; margin-top: 8px; display: flex; gap: 14px; align-items: center; font-weight: 700; color: #333; }
-        #lmsx .x-intro + p { padding: 12px 6px 0; color: #444; }
-        #lmsx .x-q { margin: 26px 0 30px; scroll-margin-top: 50px; }
-        #lmsx .x-qh { border: 1px solid #ddd; background: #f7f7f7; padding: 8px 6px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 0; }
-        #lmsx .x-qh .no { font-weight: 700; font-size: 14px; color: #333; min-width: 100px; }
-        #lmsx .x-qh .no b { font-size: 16px; font-weight: 700; }
-        #lmsx .x-qh .st, #lmsx .x-qh .mk { font-size: 11px; color: #666; min-width: 90px; }
+        #lmsx .x-sec { color: #e53935; font-weight: 700; font-size: 20px; margin: 24px 0 8px; }
+        #lmsx .x-intro { border: 1px solid #ddd; background: #f7f7f7; padding: 14px 16px; margin-top: 8px; display: flex; gap: 14px; align-items: center; font-weight: 700; color: #333; }
+        #lmsx .x-intro + p { padding: 14px 6px 0; color: #444; line-height: 1.6; }
+        #lmsx .x-q { margin: 28px 0 36px; scroll-margin-top: 64px; }
+        #lmsx .x-qh { border: 1px solid #ddd; background: #f7f7f7; padding: 12px 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 24px; }
+        #lmsx .x-qh .no { font-weight: 700; font-size: 18px; color: #333; }
+        #lmsx .x-qh .no b { font-size: 21px; font-weight: 700; }
+        #lmsx .x-qh .st, #lmsx .x-qh .mk { font-size: 15px; color: #555; }
         #lmsx .x-qh .st.ok { color: #2e7d32; }
-        #lmsx .x-qh .fl { font-size: 11px; font-weight: 700; color: #333; background: none; border: 0; padding: 2px 8px; cursor: pointer; display: inline-flex; gap: 5px; align-items: center; margin-left: 30px; }
-        #lmsx .x-qh .fl i { color: #888; }
+        #lmsx .x-qh .fl { font-size: 15px; font-weight: 700; color: #333; background: none; border: 0; padding: 8px 12px; cursor: pointer; display: inline-flex; gap: 8px; align-items: center; margin-left: auto; min-height: 40px; border-radius: 6px; }
+        #lmsx .x-qh .fl i { color: #777; }
         #lmsx .x-qh .fl.on i { color: #d9534f; }
-        #lmsx .x-qt { padding: 14px 6px 10px; color: #333; font-size: 13px; line-height: 1.55; overflow-x: auto; }
-        #lmsx .x-opts { padding: 2px 6px 0 6px; }
-        #lmsx .x-opt { display: flex; align-items: flex-start; gap: 8px; padding: 4px 0; cursor: pointer; color: #555; font-size: 12.5px; line-height: 1.5; }
-        #lmsx .x-opt input { margin-top: 3px; accent-color: #005f69; flex: none; }
-        #lmsx .x-opt .l { flex: none; min-width: 16px; }
-        #lmsx .x-opt:hover { color: #000; }
-        #lmsx .x-clear { font-size: 11.5px; color: #005f69; background: none; border: 0; padding: 4px 0 0 22px; cursor: pointer; }
+        #lmsx .x-qt { padding: 18px 6px 14px; color: #222; font-size: 18px; line-height: 1.65; overflow-x: auto; }
+        #lmsx .x-opts { padding: 0; }
+        #lmsx .x-opt { display: flex; align-items: flex-start; gap: 12px; padding: 11px 14px; margin-bottom: 6px; border: 1px solid transparent; border-radius: 8px; cursor: pointer; color: #333; font-size: 17px; line-height: 1.55; }
+        #lmsx .x-opt input { width: 20px; height: 20px; margin: 3px 0 0; accent-color: #005f69; flex: none; }
+        #lmsx .x-opt .l { flex: none; min-width: 20px; font-weight: 600; }
+        #lmsx .x-opt:hover { color: #000; background: #f2f7f8; }
+        #lmsx .x-opt:has(input:checked) { background: #e7f3f5; border-color: #8ec5cc; color: #00343a; }
+        #lmsx .x-clear { font-size: 15px; color: #005f69; background: none; border: 0; padding: 8px 14px; min-height: 40px; cursor: pointer; }
         #lmsx .x-clear:hover { text-decoration: underline; }
-        #lmsx .x-ta { width: 100%; min-height: 120px; border: 1px solid #ccc; padding: 8px 10px; font-size: 13px; color: #333; background: #fff; border-radius: 2px; }
+        #lmsx .x-ta { width: 100%; min-height: 150px; border: 1px solid #ccc; padding: 12px 14px; font-size: 17px; color: #333; background: #fff; border-radius: 6px; }
         #lmsx .x-ta:focus { outline: 2px solid #8ec5cc; border-color: #005f69; }
         #lmsx .x-done-row { border-top: 1px solid #eee; padding-top: 14px; margin-top: 10px; display: flex; justify-content: flex-end; }
-        #lmsx .x-btn { background: #005f69; color: #fff; border: 0; padding: 8px 16px; font-size: 13px; font-weight: 600; border-radius: 3px; cursor: pointer; }
+        #lmsx .x-btn { background: #005f69; color: #fff; border: 0; padding: 17px 28px; font-size: 16px; font-weight: 600; border-radius: 3px; cursor: pointer; }
         #lmsx .x-btn:hover { background: #004850; }
-        #lmsx .x-side { position: sticky; top: 12px; background: #f2f2f2; border: 1px solid #e3e3e3; padding: 10px 12px 14px; }
-        #lmsx .x-side h4 { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: #333; margin: 2px 0 14px; letter-spacing: 0; font-family: inherit; }
-        #lmsx .x-side h4 .ic { width: 22px; height: 22px; background: #f26f21; color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; }
-        #lmsx .x-pg { font-size: 9.5px; font-weight: 700; color: #777; text-transform: uppercase; margin: 10px 0 4px; letter-spacing: .02em; }
-        #lmsx .x-cells { display: flex; flex-wrap: wrap; gap: 4px; }
-        #lmsx .x-cell { width: 19px; height: 25px; border: 1px solid #333; background: #fff; position: relative; font-size: 10px; line-height: 1; color: #333; padding: 2px 0 0; display: flex; justify-content: center; align-items: flex-start; cursor: pointer; overflow: hidden; }
-        #lmsx .x-cell::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 9px; border-top: 1px solid #bbb; background: #fff; }
+        #lmsx .x-side { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; background: #f2f2f2; border: 1px solid #e3e3e3; border-radius: 6px; padding: 16px 18px 20px; }
+        #lmsx .x-side h4 { display: flex; align-items: center; gap: 8px; font-size: 18px; font-weight: 700; color: #333; margin: 0 0 14px; letter-spacing: 0; font-family: inherit; }
+        #lmsx .x-side h4 .ic { width: 28px; height: 28px; background: #f26f21; color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 15px; }
+        #lmsx .x-pg { font-size: 13px; font-weight: 700; color: #555; text-transform: uppercase; margin: 14px 0 8px; letter-spacing: .02em; }
+        #lmsx .x-cells { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+        #lmsx .x-cell { width: 100%; height: 46px; border: 1px solid #777; border-radius: 4px; overflow: hidden; background: #fff; position: relative; font-size: 17px; font-weight: 600; line-height: 1; color: #333; padding: 7px 0 0; display: flex; justify-content: center; align-items: flex-start; cursor: pointer; overflow: hidden; }
+        #lmsx .x-cell::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 14px; border-top: 1px solid #bbb; background: #fff; }
         #lmsx .x-cell.ans { border-color: #7cb342; }
         #lmsx .x-cell.ans::before { background: #9ccc65; border-color: #7cb342; }
-        #lmsx .x-cell.fl::after { content: ""; position: absolute; top: 0; right: 0; border-left: 7px solid transparent; border-top: 7px solid #d9534f; }
+        #lmsx .x-cell.fl::after { content: ""; position: absolute; top: 0; right: 0; border-left: 13px solid transparent; border-top: 13px solid #d9534f; z-index: 1; }
         #lmsx .x-cell:hover, #lmsx .x-cell:focus-visible { outline: 2px solid #f26f21; outline-offset: 1px; }
         #lmsx .x-cell span { position: relative; z-index: 1; }
-        #lmsx .x-finish { display: inline-block; margin-top: 16px; color: #f26f21; font-size: 12px; background: none; border: 0; padding: 0; cursor: pointer; }
-        #lmsx .x-finish:hover { text-decoration: underline; }
-        #lmsx .x-count { font-size: 11px; color: #666; margin-top: 10px; }
-        html.dark #lmsx { background: #0f172a; color: #e2e8f0; }
+        #lmsx .x-finish { display: block; width: 100%; margin-top: 16px; padding: 13px 16px; border: 0; border-radius: 6px; background: #f26f21; color: #fff; font-size: 17px; font-weight: 700; cursor: pointer; }
+        #lmsx .x-finish:hover { background: #d95f17; }
+        #lmsx .x-count { font-size: 15px; color: #444; margin-top: 14px; }
+        html.dark #lmsx { color-scheme: dark; background: #0f172a; color: #e2e8f0; }
         html.dark #lmsx .x-head .x-brand .t { color: #5eead4; border-color: #5eead4; }
         html.dark #lmsx .x-crumb, html.dark #lmsx .x-intro + p { color: #94a3b8; }
         html.dark #lmsx .x-intro, html.dark #lmsx .x-qh, html.dark #lmsx .x-side { background: #1e293b; border-color: #334155; color: #e2e8f0; }
         html.dark #lmsx .x-qh .no, html.dark #lmsx .x-qh .fl, html.dark #lmsx .x-side h4, html.dark #lmsx .x-qt { color: #e2e8f0; }
         html.dark #lmsx .x-qh .st, html.dark #lmsx .x-qh .mk, html.dark #lmsx .x-opt, html.dark #lmsx .x-pg, html.dark #lmsx .x-count { color: #94a3b8; }
-        html.dark #lmsx .x-opt:hover { color: #fff; }
+        html.dark #lmsx .x-opt { color: #cbd5e1; }
+        html.dark #lmsx .x-opt:hover { color: #fff; background: #1e293b; }
+        html.dark #lmsx .x-opt:has(input:checked) { background: #0b3a40; border-color: #0f766e; color: #fff; }
+        html.dark #lmsx .x-clear { color: #5eead4; }
         html.dark #lmsx .x-ta { background: #1e293b; border-color: #475569; color: #e2e8f0; }
         html.dark #lmsx .x-cell { background: #0f172a; color: #e2e8f0; border-color: #94a3b8; }
         html.dark #lmsx .x-cell::before { background: #0f172a; }
         html.dark #lmsx .x-cell.ans::before { background: #558b2f; }
+        #lmsx .x-hint { font-size: 16px; font-weight: 600; }
+        #lmsx .x-mbar, #lmsx .x-shade, #lmsx .x-close { display: none; }
+        /* Điện thoại / máy tính bảng dọc: đồng hồ dính trên cùng, bảng câu hỏi mở từ thanh dưới đáy */
         @media (max-width: 860px) {
-            #lmsx .x-grid { grid-template-columns: minmax(0, 1fr); }
-            #lmsx .x-side { position: static; order: -1; }
-            #lmsx .x-brand img { height: 38px; }
-            #lmsx .x-brand .t { display: none; }
-            #lmsx .x-qh .fl { margin-left: auto; }
+            #lmsx .x-head, #lmsx .x-crumb, #lmsx .x-nav .it.on, #lmsx .x-done-row { display: none; }
+            #lmsx .x-nav .in { min-height: 48px; }
+            #lmsx .x-nav .items { flex-wrap: nowrap; align-items: center; flex: 1; }
+            #lmsx .x-nav .it { font-size: 16px; padding: 10px 14px; max-width: 100%; }
+            #lmsx .x-nav .quit { flex: none; padding: 0 16px; }
+            #lmsx .x-wrap { padding: 0 14px 104px; }
+            #lmsx .x-grid { display: block; }
+            #lmsx .x-timer-row { margin: 0 -14px 14px; padding: 0; z-index: 3; }
+            #lmsx .x-timer { width: 100%; border-radius: 0; text-align: center; padding: 9px 14px; font-size: 17px; }
+            #lmsx .x-sec { font-size: 19px; }
+            #lmsx .x-q { margin: 22px 0 32px; scroll-margin-top: 54px; }
+            #lmsx .x-qh { padding: 8px 12px; gap: 2px 14px; }
+            #lmsx .x-qh .no { flex: 1 1 auto; }
+            #lmsx .x-qh .fl { min-height: 44px; margin: 0 -8px 0 0; }
+            #lmsx .x-qh .st { order: 1; }
+            #lmsx .x-qh .mk { order: 2; }
+            #lmsx .x-qh::after { content: ""; order: 0; flex-basis: 100%; }
+            #lmsx .x-qt { padding: 14px 2px 12px; }
+            #lmsx .x-opt { min-height: 50px; padding: 12px; margin-bottom: 8px; border-color: #d5dadd; }
+            #lmsx .x-opt input { width: 22px; height: 22px; margin-top: 2px; }
+            #lmsx .x-clear { min-height: 44px; }
+            #lmsx .x-mbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 4; display: flex; gap: 10px; padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid #d5dadd; box-shadow: 0 -4px 14px rgba(0,0,0,.08); }
+            #lmsx .x-mbar button { flex: 1 1 0; min-height: 50px; border-radius: 8px; border: 1px solid #005f69; background: #fff; color: #005f69; font-size: 16px; font-weight: 700; cursor: pointer; }
+            #lmsx .x-mbar button.go { flex: 0 0 38%; background: #f26f21; border-color: #f26f21; color: #fff; }
+            #lmsx .x-side { display: none; position: fixed; left: 0; right: 0; top: auto; bottom: 0; z-index: 6; max-height: 78vh; border-radius: 16px 16px 0 0; padding: 14px 16px calc(18px + env(safe-area-inset-bottom)); }
+            #lmsx.nav-open .x-side { display: block; }
+            #lmsx.nav-open .x-shade { display: block; position: fixed; inset: 0; z-index: 5; background: rgba(0,0,0,.5); }
+            #lmsx .x-close { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin: -6px -8px -6px auto; background: none; border: 0; color: inherit; font-size: 20px; cursor: pointer; }
+            #lmsx .x-cells { grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 8px; }
+            #lmsx .x-cell { height: 48px; font-size: 16px; }
+            html.dark #lmsx .x-opt { border-color: #334155; }
+            html.dark #lmsx .x-mbar { background: #0f172a; border-color: #334155; }
+            html.dark #lmsx .x-mbar button:not(.go) { background: #1e293b; border-color: #5eead4; color: #5eead4; }
         }
     </style>
 
@@ -1437,9 +1538,10 @@
             </div>
 
             <button type="button" onclick="window.openGlobalSearch()" title="Tra cứu câu hỏi & học liệu"
-                class="hidden sm:inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-medium bg-slate-100/90 hover:bg-slate-200/90 text-slate-700 dark:bg-slate-800/90 dark:hover:bg-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700 transition-all">
+                aria-label="Tra cứu nhanh"
+                class="inline-flex items-center justify-center gap-2 min-w-[44px] min-h-[40px] sm:min-w-0 sm:min-h-0 px-3.5 py-1.5 rounded-full text-xs font-medium bg-slate-100/90 hover:bg-slate-200/90 text-slate-700 dark:bg-slate-800/90 dark:hover:bg-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700 transition-all">
                 <i class="fa-solid fa-magnifying-glass text-[#005f69] dark:text-teal-400"></i>
-                <span>Tra cứu nhanh</span>
+                <span class="hidden sm:inline">Tra cứu nhanh</span>
             </button>
 
             <!-- iPhone iOS Liquid Glass Dark/Light Mode Switch -->
@@ -2061,7 +2163,7 @@
         <div class="w-full flex flex-col mb-6 gap-4 ueh-surface lucian-ambient-banner p-6 sm:p-7 rounded-2xl border-l-4 border-l-[#005f69]">
             <div class="w-full flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                 <div class="text-left">
-                    <div class="inline-flex items-center gap-2 text-[11px] font-mono font-semibold text-[#005f69] dark:text-teal-400 uppercase tracking-widest mb-1.5">
+                    <div class="hub-kicker inline-flex items-center gap-2 text-[11px] font-mono font-semibold text-[#005f69] dark:text-teal-400 uppercase tracking-widest mb-1.5">
                         <span class="lucian-kicker-dot"></span>
                         <span>001 // PERSONAL ACADEMIC WORKBENCH</span>
                     </div>
@@ -2083,7 +2185,9 @@
             </div>
 
             <!-- Thanh Tùy Chỉnh Trải Nghiệm Lucian Labs & Công Tắc iOS Liquid Glass -->
-            <div class="w-full pt-3.5 border-t border-slate-200/70 dark:border-slate-700/70 flex flex-wrap items-center justify-between gap-3 text-xs">
+            <button type="button" class="sm:hidden self-start min-h-[44px] text-sm font-semibold text-[#005f69] dark:text-teal-400" aria-expanded="false" aria-controls="hub-prefs"
+                onclick="this.setAttribute('aria-expanded', String(document.getElementById('hub-prefs').classList.toggle('is-open')))"><i class="fa-solid fa-sliders mr-2"></i>Tuỳ chỉnh giao diện</button>
+            <div id="hub-prefs" class="hub-prefs w-full pt-3.5 border-t border-slate-200/70 dark:border-slate-700/70 flex flex-wrap items-center justify-between gap-3 text-xs">
                 <div class="flex flex-wrap items-center gap-4 sm:gap-6">
                     <div class="inline-flex items-center gap-2.5">
                         <button id="switch-ambient-glow" type="button" role="switch" aria-checked="true" aria-label="Bật hoặc tắt hiệu ứng ánh sáng nền Oklab"
@@ -2118,7 +2222,7 @@
         <!-- Lưới 3 phân hệ chính chuẩn LMS Bento (24px radius, 1px hairline, spring physics) -->
         <div class="grid grid-cols-1 md:grid-cols-3 gap-5 w-full">
             <button onclick="window.openQuizDashboard()"
-                class="ueh-card-interactive p-6 rounded-2xl flex flex-col items-start text-left group relative overflow-hidden">
+                class="hub-card ueh-card-interactive p-6 rounded-2xl flex flex-col items-start text-left group relative overflow-hidden">
                 <div class="w-full flex items-center justify-between mb-4">
                     <div class="w-12 h-12 bg-[#e6f4f5] dark:bg-teal-950/80 rounded-xl flex items-center justify-center text-[#005f69] dark:text-teal-400 border border-[#005f69]/15">
                         <i class="fa-solid fa-book-open-reader text-xl"></i>
@@ -2133,7 +2237,7 @@
             </button>
 
             <button onclick="window.openDocumentArchive()"
-                class="ueh-card-interactive p-6 rounded-2xl flex flex-col items-start text-left group relative overflow-hidden">
+                class="hub-card ueh-card-interactive p-6 rounded-2xl flex flex-col items-start text-left group relative overflow-hidden">
                 <div class="w-full flex items-center justify-between mb-4">
                     <div class="w-12 h-12 bg-blue-50 dark:bg-blue-950/80 rounded-xl flex items-center justify-center text-[#0056d2] dark:text-blue-400 border border-blue-500/15">
                         <i class="fa-solid fa-folder-open text-xl"></i>
@@ -2148,7 +2252,7 @@
             </button>
 
             <button onclick="window.openScheduleDashboard()"
-                class="ueh-card-interactive p-6 rounded-2xl flex flex-col items-start text-left group relative overflow-hidden">
+                class="hub-card ueh-card-interactive p-6 rounded-2xl flex flex-col items-start text-left group relative overflow-hidden">
                 <div class="w-full flex items-center justify-between mb-4">
                     <div class="w-12 h-12 bg-orange-50 dark:bg-orange-950/80 rounded-xl flex items-center justify-center text-[#f26f21] dark:text-orange-400 border border-orange-500/15">
                         <i class="fa-solid fa-calendar-days text-xl"></i>
@@ -2345,8 +2449,8 @@
                 <div>
                     <div class="flex items-center gap-2 mb-0.5">
                         <span class="text-[11px] font-bold uppercase tracking-wider text-[#005f69] dark:text-teal-400">Danh mục Học phần</span>
-                        <span class="text-slate-300 dark:text-slate-600">•</span>
-                        <span class="text-xs text-slate-500 dark:text-slate-400">Cloud Sync Active</span>
+                        <span class="hidden sm:inline text-slate-300 dark:text-slate-600">•</span>
+                        <span class="hidden sm:inline text-xs text-slate-500 dark:text-slate-400">Cloud Sync Active</span>
                     </div>
                     <h2 class="text-xl md:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">Khu vực học tập của <span id="display-name"
                             class="text-[#005f69] dark:text-teal-400 transition-all duration-300 inline-block"></span></h2>
@@ -2629,13 +2733,18 @@
                     <div id="lmsx-body"></div>
                     <div class="x-done-row"><button type="button" class="x-btn" onclick="window.openSubmitModal()">Làm xong…</button></div>
                 </main>
-                <aside class="x-side" aria-label="Bảng câu hỏi">
-                    <h4><span class="ic"><i class="fa-solid fa-asterisk"></i></span>Bảng câu hỏi</h4>
+                <aside class="x-side" id="lmsx-side" aria-label="Bảng câu hỏi">
+                    <h4><span class="ic"><i class="fa-solid fa-asterisk"></i></span>Bảng câu hỏi<button type="button" class="x-close" data-navtoggle aria-label="Đóng bảng câu hỏi"><i class="fa-solid fa-xmark"></i></button></h4>
                     <div id="lmsx-nav"></div>
                     <div class="x-count" id="lmsx-count"></div>
-                    <button type="button" class="x-finish" onclick="window.openSubmitModal()">Làm xong …</button>
+                    <button type="button" class="x-finish" onclick="window.openSubmitModal()">Làm xong…</button>
                 </aside>
             </div>
+        </div>
+        <div class="x-shade" data-navtoggle></div>
+        <div class="x-mbar">
+            <button type="button" data-navtoggle aria-expanded="false" aria-controls="lmsx-side"><i class="fa-solid fa-table-cells mr-2"></i>Câu hỏi <span id="lmsx-mcount"></span></button>
+            <button type="button" class="go" onclick="window.openSubmitModal()">Làm xong…</button>
         </div>
     </div>
 
@@ -3838,6 +3947,13 @@
             if (cell) { cell.classList.toggle('ans', ans); cell.classList.toggle('fl', fl); cell.setAttribute('aria-label', `Câu ${cell.textContent}${ans ? ', đã trả lời' : ', chưa trả lời'}${fl ? ', đã đặt cờ' : ''}`); }
             const done = currentQuestions.filter((_, k) => lmsxAnswered(k)).length;
             const cnt = document.getElementById('lmsx-count'); if (cnt) cnt.textContent = `Đã trả lời ${done}/${currentQuestions.length} câu`;
+            const mc = document.getElementById('lmsx-mcount'); if (mc) mc.textContent = `${done}/${currentQuestions.length}`;
+        }
+        // Điện thoại: mở / đóng bảng câu hỏi dạng tấm trượt từ đáy màn hình
+        function lmsxNav(open) {
+            const root = document.getElementById('lmsx'); if (!root) return;
+            root.classList.toggle('nav-open', open);
+            const b = root.querySelector('.x-mbar [data-navtoggle]'); if (b) b.setAttribute('aria-expanded', String(open));
         }
         window.lmsExamTick = function (t) {
             const el = document.getElementById('lmsx-timer'); if (!el) return;
@@ -3881,7 +3997,7 @@
             };
             document.getElementById('lmsx-body').innerHTML =
                 `<div class="x-intro"><span>Thông Tin</span></div><p>${kdEscapeHTML(title)} · ${total} câu · mỗi câu ${mark} điểm (thang 10). Bài làm được lưu khi bạn chọn đáp án; bấm <b>Làm xong…</b> để nộp.</p>`
-                + groups.map((g, gi) => `<div class="x-sec">Phần ${gi + 1}: ${g.name} (${g.idx.length} câu)</div><p class="text-[12.5px] font-semibold">${g.hint}</p>` + g.idx.map(qHtml).join('')).join('');
+                + groups.map((g, gi) => `<div class="x-sec">Phần ${gi + 1}: ${g.name} (${g.idx.length} câu)</div><p class="x-hint">${g.hint}</p>` + g.idx.map(qHtml).join('')).join('');
             document.getElementById('lmsx-nav').innerHTML = groups.map(g => `<div class="x-pg">${g.name}</div><div class="x-cells">`
                 + g.idx.map(i => `<button type="button" class="x-cell" id="lmsx-c${i}" data-go="${i}"><span>${kdEscapeHTML(labels[i])}</span></button>`).join('') + '</div>').join('');
 
@@ -3895,15 +4011,17 @@
                     const t = e.target; if (!t.matches('textarea[data-i]')) return;
                     const i = +t.dataset.i; window.userAnswers[i] = t.value.trim(); lmsxRefresh(i);
                 });
+                root.addEventListener('keydown', e => { if (e.key === 'Escape') lmsxNav(false); });
                 root.addEventListener('click', e => {
-                    const b = e.target.closest('[data-flag],[data-clear],[data-go]'); if (!b) return;
+                    const b = e.target.closest('[data-flag],[data-clear],[data-go],[data-navtoggle]'); if (!b) return;
+                    if (b.dataset.navtoggle !== undefined) { lmsxNav(!root.classList.contains('nav-open')); return; }
                     if (b.dataset.flag !== undefined) { const i = +b.dataset.flag; window.flaggedQuestions[i] = !window.flaggedQuestions[i]; lmsxRefresh(i); }
                     else if (b.dataset.clear !== undefined) { const i = +b.dataset.clear; window.userAnswers[i] = null; root.querySelectorAll(`input[name="lmsx-r${i}"]`).forEach(r => { r.checked = false; }); lmsxRefresh(i); }
-                    else { const card = document.getElementById('lmsx-q' + b.dataset.go); if (card) { card.scrollIntoView({ behavior: 'smooth', block: 'start' }); const f = card.querySelector('input,textarea'); if (f) setTimeout(() => f.focus({ preventScroll: true }), 350); } }
+                    else { lmsxNav(false); const card = document.getElementById('lmsx-q' + b.dataset.go); if (card) { card.scrollIntoView({ behavior: 'smooth', block: 'start' }); const f = card.querySelector('input,textarea'); if (f && !window.matchMedia('(max-width: 860px)').matches) setTimeout(() => f.focus({ preventScroll: true }), 350); } }
                 });
             }
             currentQuestions.forEach((_, i) => lmsxRefresh(i));
-            root.classList.remove('hidden'); root.scrollTop = 0; document.body.classList.add('lmsx-open');
+            lmsxNav(false); root.classList.remove('hidden'); root.scrollTop = 0; document.body.classList.add('lmsx-open');
             if (window.MathJax) { setTimeout(() => { try { MathJax.typesetPromise([root]); } catch (e) { } }, 50); }
         };
         window.lmsExamClose = function () {
