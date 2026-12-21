@@ -176,6 +176,12 @@ export function analyze(raw, md, render, meta) {
             const plain = l.replace(MATH_RE, ' ');
             if (/[µ¸¹»¼½¾ÆÇÈÉÊËÌÎÏÐÑÒÓÔÕÖ×ØÜÝÞß]/.test(plain) && vnScore(plain).good < vnScore(plain).words * 0.6) add('warn', 'ai', n, 'Có thể còn chữ phông cũ chưa giải mã');
         });
+        // Công thức nhiều tầng bị tách dòng (code đọc PDF báo về): chỉ vào đúng dòng trong bản đã sửa
+        const mdLines = md.split('\n');
+        for (const t of meta?.brokenMath || []) {
+            const n = mdLines.findIndex(l => l.trim() === String(t).trim());
+            add('error', 'ai', n >= 0 ? n + 1 : 1, `Công thức nhiều tầng bị tách dòng: “${String(t).replace(/\$/g, '').slice(0, 50)}”. Bấm “Nhờ AI đọc lại” để dựng lại`);
+        }
         if (meta?.truncated) add('warn', 'ai', md.split('\n').length, 'Bản đã sửa bị cắt do quá dài (thiếu phần cuối file)');
     }
 

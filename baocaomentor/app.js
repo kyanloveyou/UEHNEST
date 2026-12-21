@@ -228,6 +228,7 @@ async function handleFile(file) {
     }
     showFile();
     fileStatus(`Xong: ${file.name}`);
+    if (CUR.stats?.brokenMath) fileStatus(`Xong: ${file.name}. Có ${CUR.stats.brokenMath} công thức nhiều tầng bị tách dòng — bấm “Nhờ AI đọc lại” để dựng lại.`);
     if (CUR.scanned && getKey()) fileStatus(`Xong: ${file.name}. File không có chữ — bấm “Nhờ AI đọc lại”.`);
 }
 
@@ -267,7 +268,7 @@ function renderFix(md) {
     $('md-view').innerHTML = r.html;
     $('md-src').innerHTML = esc(md).split('\n').map((l, i) => `<div class="ln" data-n="${i + 1}">${l || ' '}</div>`).join('');
     $('plain-src').textContent = latexToPlain(md);
-    const { flags, sym } = analyze(CUR.raw, md, r, {});
+    const { flags, sym } = analyze(CUR.raw, md, r, { brokenMath: CUR.version === 'code' ? CUR.stats?.brokenMathAt : null });
     const flagLines = {};
     flags.filter(f => f.where === 'raw').forEach(f => { if (!flagLines[f.line] || f.sev === 'error') flagLines[f.line] = f.sev; });
     $('raw-view').querySelectorAll('.ln').forEach(el => { el.className = 'ln' + (flagLines[el.dataset.n] ? ' flag-' + flagLines[el.dataset.n] : ''); });
