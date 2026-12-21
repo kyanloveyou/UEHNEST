@@ -34,7 +34,7 @@
     <link rel="icon" type="image/png"
         href="https://i.postimg.cc/9fgDpdF5/1776075834980-2202291857259398329-8487023581297031406-02250df9bc64ad0e40f1a5e07ce16c19.jpg">
 
-    <noscript><meta http-equiv="refresh" content="0; url=ueh-dashboard.html"></noscript>
+    <noscript><meta http-equiv="refresh" content="0; url=/dp2c64b1t9oetqwe"></noscript>
 
     <script>
         // Zero-flash theme initialization (matches ueh-dashboard.html)
@@ -54,7 +54,7 @@
 
         // Extensible multi-school routing configuration
         window.UEHNEST_SCHOOLS = {
-            ueh: { id: 'ueh', name: 'Đại học Kinh tế TP.HCM (UEH)', url: 'ueh-dashboard.html', active: true }
+            ueh: { id: 'ueh', name: 'Đại học Kinh tế TP.HCM (UEH)', url: '/dp2c64b1t9oetqwe', active: true }
         };
         window.UEHNEST_DEFAULT_SCHOOL = 'ueh';
 
@@ -69,7 +69,7 @@
                     ? schools[schoolParam]
                     : schools[defaultKey];
 
-                var targetUrl = (selected && selected.url) ? selected.url : 'ueh-dashboard.html';
+                var targetUrl = (selected && selected.url) ? selected.url : '/dp2c64b1t9oetqwe';
                 window.UEHNEST_PORTAL_MODE = portalMode === 'select' ? 'select' : 'redirect';
                 window.UEHNEST_TARGET_URL = targetUrl + (window.location.search || '') + (window.location.hash || '');
 
@@ -78,8 +78,8 @@
                 }
             } catch (e) {
                 window.UEHNEST_PORTAL_MODE = 'redirect';
-                window.UEHNEST_TARGET_URL = 'ueh-dashboard.html';
-                window.location.replace('ueh-dashboard.html');
+                window.UEHNEST_TARGET_URL = '/dp2c64b1t9oetqwe';
+                window.location.replace('/dp2c64b1t9oetqwe');
             }
         })();
     </script>
@@ -346,7 +346,7 @@
                 Hệ thống đang đưa bạn vào không gian học tập UEHNEST cho Đại học Kinh tế TP.HCM (UEH).
             </p>
             <div class="portal-actions">
-                <a id="fallback-redirect-link" class="portal-btn" href="ueh-dashboard.html">
+                <a id="fallback-redirect-link" class="portal-btn" href="/dp2c64b1t9oetqwe">
                     Mở UEH Dashboard ngay
                 </a>
                 <a class="portal-btn-ghost" href="?portal=select">Chọn trường</a>

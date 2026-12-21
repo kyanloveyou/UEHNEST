@@ -2075,8 +2075,8 @@
             </button>
         </div>
 
-        <!-- Nút sang trang nội bộ /baocaomentor: chỉ hiện với tài khoản admin (server vẫn kiểm quyền lại) -->
-        <a id="btn-baocaomentor" href="/baocaomentor/"
+        <!-- Nút sang trang nội bộ cho mentor: chỉ hiện và chỉ gắn đường dẫn với tài khoản admin (server vẫn kiểm quyền lại) -->
+        <a id="btn-baocaomentor"
             class="hidden mt-8 px-5 py-2.5 items-center gap-2 rounded-xl text-sm font-semibold bg-[#005f69] text-white ueh-keep-white hover:bg-[#004850] transition-colors">
             <i class="fa-solid fa-clipboard-check"></i> Báo cáo mentor (nội bộ)
         </a>
@@ -3142,6 +3142,7 @@
             const mentorBtn = document.getElementById('btn-baocaomentor');
             if (mentorBtn) {
                 const showMentor = isMainAdmin || ['mod', 'admin', 'main_admin'].includes(userRole);
+                if (showMentor) mentorBtn.href = '/' + ['ef22f1y6', '2zcs777r'].join('') + '/'; else mentorBtn.removeAttribute('href');
                 mentorBtn.classList.toggle('hidden', !showMentor);
                 mentorBtn.classList.toggle('inline-flex', showMentor);
             }

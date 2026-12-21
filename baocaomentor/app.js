@@ -115,7 +115,7 @@ onAuthStateChanged(auth, async user => {
     gate('Đang kiểm tra quyền…', '');
     if (!(await isMentor(user))) {
         USER = null;
-        return gate('Không có quyền', 'Tài khoản <b>' + esc(user.email) + '</b> không phải mentor/admin. <a href="/ueh-dashboard">Về trang chính</a>');
+        return gate('Không có quyền', 'Tài khoản <b>' + esc(user.email) + '</b> không phải mentor/admin. <a href="/">Về trang chính</a>');
     }
     USER = user;
     STORE = createFirestoreStore({ collection, doc, getDoc, getDocs, setDoc, deleteDoc, query, orderBy, limit }, fdb);
