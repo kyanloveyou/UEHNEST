@@ -231,7 +231,7 @@ export async function pdfToMarkdown(pdfjsLib, data, { maxPages = 30, onProgress 
     }
     const warns = [];
     if (textChars < 40 * pages) warns.push('PDF gần như không có lớp chữ (bản scan/ảnh chụp). Code không đọc được, hãy bật “Nhờ AI đọc lại” để AI chép từ ảnh.');
-    if (stats.brokenMath) warns.push(`Có ${stats.brokenMath} công thức nhiều tầng (phân số, Σ có cận trên/dưới, căn) bị tách thành nhiều dòng, vd “${String(stats.brokenMathAt[0]).replace(/\$/g, '').slice(0, 50)}”. Code chưa dựng lại được loại này: bấm “Nhờ AI đọc lại” để có công thức đúng.`);
+    if (stats.brokenMath) warns.push(`Có ${stats.brokenMath} công thức nhiều tầng (phân số, Σ có cận trên/dưới, căn) bị tách thành nhiều dòng, vd “${String(stats.brokenMathAt[0]).replace(/[$_{}^]|\text/g, '').replace(/\s+/g, ' ').slice(0, 50)}”. Code chưa dựng lại được loại này: bấm “Nhờ AI đọc lại” để có công thức đúng.`);
     if (pdf.numPages > maxPages) warns.push(`Chỉ đọc ${maxPages}/${pdf.numPages} trang đầu.`);
     return { markdown: mdPages.join('\n\n'), raw: rawPages.join('\n'), stats: { ...stats, fonts: [...stats.fonts] }, warns, scanned: textChars < 40 * pages };
 }
