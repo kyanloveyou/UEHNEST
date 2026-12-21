@@ -4399,22 +4399,37 @@
             const activeKey = await window.ensureUserApiKey();
             if (activeKey) {
                 const cleanApiKey = activeKey.replace(/[^a-zA-Z0-9_.-]/g, '');
-                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent`;
-                const response = await fetch(apiUrl, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'x-goog-api-key': cleanApiKey
-                    },
-                    body: JSON.stringify({ contents: [{ parts: [{ text: promptText }] }] })
-                });
-                if (!response.ok) {
-                    if (response.status === 429) throw new Error("Google báo quá tải do bạn gọi liên tục. Hãy đợi 1 phút rồi bấm lại nhé!");
-                    if (response.status === 400 || response.status === 403) throw new Error("API Key của bạn không hợp lệ, hết hạn hoặc đã bị khóa.");
-                    throw new Error("Lỗi kết nối máy chủ Gemini (Mã lỗi: " + response.status + ").");
+                // Model đang chọn quá tải (503) hoặc hết lượt (429) thì thử lại một lần, rồi chuyển sang model dự phòng.
+                const models = [modelName, ...['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.6-flash', 'gemini-3.8-flash'].filter(m => m !== modelName)];
+                let busy = false, lastErr = null;
+                for (const m of models) {
+                    const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent`;
+                    for (let attempt = 0; attempt < 2; attempt++) {
+                        let response;
+                        try {
+                            response = await fetch(apiUrl, {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json', 'x-goog-api-key': cleanApiKey },
+                                body: JSON.stringify({ contents: [{ parts: [{ text: promptText }] }] })
+                            });
+                        } catch (e) { lastErr = new Error("Không kết nối được Gemini, kiểm tra mạng rồi thử lại."); if (attempt === 0) { await new Promise(r => setTimeout(r, 1500)); continue; } break; }
+                        if (response.ok) {
+                            const data = await response.json();
+                            return data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+                        }
+                        const errText = await response.text().catch(() => '');
+                        if (response.status === 401 || (response.status === 400 && /API key/i.test(errText))) throw new Error("API Key của bạn không hợp lệ, hết hạn hoặc đã bị khóa.");
+                        if (response.status === 429 || response.status >= 500) {
+                            busy = true;
+                            if (attempt === 0) { await new Promise(r => setTimeout(r, 1500)); continue; }
+                            break;
+                        }
+                        lastErr = new Error("Lỗi máy chủ Gemini (Mã lỗi: " + response.status + ").");
+                        break; // model này không dùng được với key → thử model khác
+                    }
                 }
-                const data = await response.json();
-                return data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+                if (busy) throw new Error("Gemini đang quá tải hoặc hết lượt miễn phí ở mọi model. Đợi 1–2 phút rồi bấm lại nhé!");
+                throw lastErr || new Error("Lỗi kết nối máy chủ Gemini.");
             }
             if (window.UEHNEST_AI_PROXY_URL && currentUser) {
                 const idToken = await currentUser.getIdToken();

@@ -216,3 +216,25 @@ test('Dò lỗi: chỉ vào dòng công thức bị tách', () => {
     const f = flags.find(f => /tách dòng/.test(f.msg));
     assert.equal(f.line, 3);
 });
+
+test('Gemini: model quá tải thì thử lại rồi chuyển sang model dự phòng', async () => {
+    const { makeGeminiGen } = await import('../lib/ai.js');
+    const calls = [];
+    const fetchImpl = async url => {
+        const m = /models\/([^:]+):/.exec(url)[1];
+        calls.push(m);
+        if (m === 'gemini-3.5-flash-lite') return { ok: false, status: 503, text: async () => JSON.stringify({ error: { message: 'high demand' } }) };
+        if (m === 'gemini-3.1-flash-lite') return { ok: false, status: 404, text: async () => JSON.stringify({ error: { message: 'not found' } }) };
+        return { ok: true, status: 200, text: async () => JSON.stringify({ candidates: [{ content: { parts: [{ text: 'ok' }] } }] }) };
+    };
+    let used = null;
+    const gen = makeGeminiGen({ getKey: () => 'AQ.12345678901234567890', fetchImpl, wait: async () => {}, onModel: m => { used = m; } });
+    const r = await gen({ contents: [] });
+    assert.equal(r.candidates[0].content.parts[0].text, 'ok');
+    assert.deepEqual(calls, ['gemini-3.5-flash-lite', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.6-flash']);
+    assert.equal(used, 'gemini-3.6-flash');
+    const busy = makeGeminiGen({ getKey: () => 'AQ.12345678901234567890', fetchImpl: async () => ({ ok: false, status: 503, text: async () => '{}' }), wait: async () => {} });
+    await assert.rejects(busy({ contents: [] }), /quá tải/);
+    const bad = makeGeminiGen({ getKey: () => 'AQ.12345678901234567890', fetchImpl: async () => ({ ok: false, status: 400, text: async () => JSON.stringify({ error: { message: 'API key not valid' } }) }), wait: async () => {} });
+    await assert.rejects(bad({ contents: [] }), /key không hợp lệ/);
+});

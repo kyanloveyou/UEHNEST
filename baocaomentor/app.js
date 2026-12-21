@@ -153,7 +153,7 @@ const getKey = () => ss.get(K_KEY) || ls.get(K_KEY) || dashboardKey() || '';
 const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
 const MODELS = [DEFAULT_MODEL];
 const getModel = () => { const m = ls.get(K_MODEL); if (m && !MODELS.includes(m)) ls.set(K_MODEL, null); return MODELS.includes(m) ? m : DEFAULT_MODEL; };
-const gen = (body, opt) => makeGeminiGen({ getKey, model: getModel() })(body, opt);
+const gen = (body, opt) => makeGeminiGen({ getKey, model: getModel(), onModel: m => { $('ai-state').textContent = '· ' + (getKey() ? 'đã có key' : '') + ' · ' + (m === getModel() ? m : `${m} (dự phòng, ${getModel()} đang quá tải)`); } })(body, opt);
 function refreshAiState() {
     const own = ss.get(K_KEY) || ls.get(K_KEY);
     const st = own ? `đã có key${ls.get(K_KEY) ? ' (ghi nhớ trên máy này)' : ' (đến khi đóng tab)'}` : dashboardKey() ? 'dùng key đã nhập ở trang chính' : 'chưa có key';
