@@ -9,7 +9,7 @@ import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebas
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, connectAuthEmulator } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
 import { getFirestore, connectFirestoreEmulator, collection, doc, getDoc, getDocs, setDoc, deleteDoc, query, orderBy, limit } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
 
-import { renderMarkdown, analyze, esc, setKatex } from './lib/markdown.js';
+import { renderMarkdown, analyze, esc, setKatex, linkCites } from './lib/markdown.js';
 import { docxToMarkdown } from './lib/docx.js';
 import { pdfToMarkdown } from './lib/pdf.js';
 import { autoDecode, fixPrivateUse, normalizeText } from './lib/vnfont.js';
@@ -18,7 +18,7 @@ import { buildIndex } from './lib/retrieval.js';
 import { gradeAnswer, finalAnswer } from './lib/grade.js';
 import { makeGeminiGen, runDeep, runGeneral, runTranscribe } from './lib/ai.js';
 import { NEEDS } from './lib/prompts.js';
-import { createFirestoreStore, createLocalStore, RULES_SNIPPET } from './lib/store.js';
+import { createFirestoreStore, createLocalStore, RULES_SNIPPET, sourceTooLong } from './lib/store.js';
 import { subjectToSources, documentsToSources, defaultSubject } from './lib/library.js';
 
 /* Cấu hình web công khai của Firebase (giống trang chính) — không phải bí mật. */
@@ -115,6 +115,7 @@ function resetSession() {
     SESSION++;
     if (USER) ss.set(K_KEY, null); // key "đến khi đóng tab" là của người vừa thoát; tải lại trang thì vẫn giữ
     USER = null; STORE = null;
+    aiAbort.abort(); aiAbort = new AbortController();
     CUR = null; clearTimeout(editTimer); setView('render');
     SUBJ = ''; SUBJECT_DATA = new Map(); KHO_DOCS = []; MINE = []; SOURCES = [];
     HISTORY = []; CHATS = []; LOGS = []; shots = []; CITES.clear();
@@ -180,7 +181,8 @@ const getKey = () => ss.get(K_KEY) || ls.get(K_KEY) || dashboardKey() || '';
 const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
 const MODELS = [DEFAULT_MODEL];
 const getModel = () => { const m = ls.get(K_MODEL); if (m && !MODELS.includes(m)) ls.set(K_MODEL, null); return MODELS.includes(m) ? m : DEFAULT_MODEL; };
-const gen = (body, opt) => makeGeminiGen({ getKey, model: getModel(), onModel: m => { $('ai-state').textContent = '· ' + (getKey() ? 'đã có key' : '') + ' · ' + (m === getModel() ? m : `${m} (dự phòng, ${getModel()} đang quá tải)`); } })(body, opt);
+let aiAbort = new AbortController(); // đăng xuất thì huỷ các lần gọi AI đang chờ
+const gen = (body, opt) => makeGeminiGen({ getKey, model: getModel(), onModel: m => { $('ai-state').textContent = '· ' + (getKey() ? 'đã có key' : '') + ' · ' + (m === getModel() ? m : `${m} (dự phòng, ${getModel()} đang quá tải)`); } })(body, { ...opt, signal: aiAbort.signal });
 function refreshAiState() {
     const own = ss.get(K_KEY) || ls.get(K_KEY);
     const st = own ? `đã có key${ls.get(K_KEY) ? ' (ghi nhớ trên máy này)' : ' (đến khi đóng tab)'}` : dashboardKey() ? 'dùng key đã nhập ở trang chính' : 'chưa có key';
@@ -378,7 +380,7 @@ $('btn-ai-read').addEventListener('click', async () => {
         const r = await runTranscribe({ gen, mimeType: cur.mime || 'application/pdf', dataBase64: await toBase64(cur.buf), draft: cur.codeMd });
         if (CUR !== cur) return; // đã nạp file khác hoặc đăng xuất trong lúc chờ
         CUR.aiMd = r.markdown; CUR.version = 'ai';
-        if (r.truncated) CUR.warns = [...(CUR.warns || []), 'Bản AI bị cắt do file dài: phần cuối có thể thiếu.'];
+        if (r.truncated) CUR.warns = [...(CUR.warns || []), `Bản AI bị cắt (${r.stopNote}): phần cuối có thể thiếu.`];
         showFile();
         fileStatus(`AI đọc xong sau ${Math.round(r.ms / 1000)} giây. So sánh với bản code bằng nút “Xem bản code”.`);
     } catch (e) { if (CUR === cur) fileStatus(e.message, true); }
@@ -497,7 +499,8 @@ $('src-add').addEventListener('click', () => openSourceForm());
 $('src-form').addEventListener('submit', async e => {
     e.preventDefault();
     const content = $('src-content').value;
-    if (content.length > 700000) { $('src-status').textContent = 'Nội dung quá dài (tối đa ~700.000 ký tự). Hãy tách theo chương.'; return; }
+    const tooLong = sourceTooLong(content);
+    if (tooLong) { $('src-status').textContent = tooLong; return; }
     if ($('src-save').disabled) return; // đang lưu, bỏ qua lần bấm thứ hai
     $('src-save').disabled = true;
     $('src-status').textContent = 'Đang lưu…';
@@ -542,7 +545,7 @@ const nbStatus = (t, err = false) => { $('nb-status').textContent = t; $('nb-sta
 
 function citeHtml(html, sources, key) {
     const tags = new Set((sources || []).map(s => s.tag));
-    return html.replace(/\[((?:S\d+)(?:\s*[,;]\s*S\d+)*)\]/g, (m, list) => list.split(/\s*[,;]\s*/).map(t => tags.has(t) ? `<button type="button" class="cite" data-cite="${key}:${t}" title="Xem đoạn nguồn ${t}">${t}</button>` : `[${t}]`).join(''));
+    return linkCites(html, t => tags.has(t) ? `<button type="button" class="cite" data-cite="${key}:${t}" title="Xem đoạn nguồn ${t}">${t}</button>` : `[${t}]`);
 }
 const CITES = new Map();
 document.addEventListener('click', e => {
@@ -565,7 +568,7 @@ function answerCard(r, { key, general = false, grade, runId } = {}) {
     CITES.set(key, r.sources || []);
     const warns = [];
     if (r.refused) warns.push('Thư viện nguồn chưa có nội dung khớp: AI không trả lời để tránh bịa.');
-    if (r.truncated) warns.push('Câu trả lời bị cắt do quá dài.');
+    if (r.truncated || r.stopNote) warns.push(`Phần trả lời dưới đây có thể thiếu: ${esc(r.stopNote || 'quá dài')}.`);
     if (r.suspiciousNumbers?.length) warns.push(`Có số không đến từ câu hỏi, nguồn hay công cụ tính (nghi AI tự nhẩm): ${r.suspiciousNumbers.map(esc).join(', ')}`);
     const tools = r.toolCalls?.length ? `<details><summary>Phép tính do code thực hiện (${r.toolCalls.length})</summary><div class="scroll-x"><table class="list tools"><tr><th>Hàm</th><th>Tham số</th><th>Kết quả</th></tr>${r.toolCalls.map(t => `<tr><td>${esc(t.name)}</td><td>${esc(JSON.stringify(t.args))}</td><td>${t.ok ? esc(JSON.stringify(t.result)) : '<span class="status err">' + esc(t.error) + '</span>'}</td></tr>`).join('')}</table></div></details>` : '';
     const srcs = r.sources?.length ? `<details><summary>Nguồn đã dùng (${r.sources.length})</summary><div class="stack" style="gap:6px;margin-top:8px">${r.sources.map(s => `<div class="src"><button type="button" class="cite" data-cite="${key}:${s.tag}">${s.tag}</button> <b>${esc(s.title)}</b> <span class="muted">— ${esc(s.source || 'không ghi nguồn')}</span></div>`).join('')}</div></details>` : '';

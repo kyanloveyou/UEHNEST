@@ -14,6 +14,17 @@ export const RULES_SNIPPET = `    // UEHNEST — trang /baocaomentor (dán vào 
         ];
     }`;
 
+/* Firestore giới hạn 1.048.576 byte mỗi document và tính theo UTF-8: chữ Việt có dấu chiếm 2–3 byte. Chừa chỗ cho tiêu đề, nguồn... */
+export const MAX_SOURCE_BYTES = 900000;
+const utf8Bytes = s => new TextEncoder().encode(String(s ?? '')).length;
+/* Câu báo lỗi nếu nội dung quá dài, null nếu lưu được. */
+export function sourceTooLong(content) {
+    const n = utf8Bytes(content);
+    if (n <= MAX_SOURCE_BYTES) return null;
+    const kb = v => Math.round(v / 1000).toLocaleString('vi-VN');
+    return `Nội dung quá dài: ${kb(n)} KB, mỗi nguồn tối đa ${kb(MAX_SOURCE_BYTES)} KB. Hãy tách thành ít nhất ${Math.ceil(n / MAX_SOURCE_BYTES)} nguồn (vd theo chương).`;
+}
+
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 export function createFirestoreStore(F, db) {

@@ -13,19 +13,32 @@ export class AiError extends Error { constructor(msg, status) { super(msg); this
 
 // Model dự phòng khi model đang chọn quá tải (503) hoặc hết lượt (429): lần lượt thử, model nào trả lời trước thì dùng.
 export const FALLBACK_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.6-flash', 'gemini-3.8-flash'];
+const TOO_SLOW = 'Gemini phản hồi quá lâu. Bấm gửi lại, hoặc hỏi ngắn hơn / chọn ít nguồn hơn.';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 export function makeGeminiGen({ getKey, model = 'gemini-3.5-flash-lite', fallbacks = FALLBACK_MODELS, fetchImpl = (...a) => fetch(...a), baseUrl = 'https://generativelanguage.googleapis.com', wait = sleep, onModel }) {
-    return async function gen(body, { timeoutMs = 120000 } = {}) {
+    /*
+     * timeoutMs: chờ tối đa cho một lần gọi; totalMs: cho cả chuỗi thử lại và đổi model; deadline: mốc chung của nhiều lần gọi (runDeep).
+     * signal: huỷ từ ngoài (vd đăng xuất).
+     */
+    return async function gen(body, { timeoutMs = 90000, totalMs = Math.round(timeoutMs * 1.5), deadline = Infinity, signal } = {}) {
         const key = String(getKey() || '').trim().replace(/[^\w.-]/g, ''); // giữ dấu chấm của key dạng AQ.…
         if (!key) throw new AiError('Chưa nhập Gemini API key (mục “Cài đặt AI” ở đầu trang).', 401);
         const models = [model, ...fallbacks.filter(m => m !== model)];
-        let last = null, busy = 0;
-        for (const m of models) {
+        const end = Math.min(deadline, Date.now() + totalMs);
+        const cancelled = () => new AiError('Đã huỷ yêu cầu.', 499);
+        const errs = []; // mọi lỗi đã gặp, để cuối cùng báo lỗi đáng chú ý nhất chứ không phải lỗi sau cùng
+        let offline = 0;
+        outer: for (const m of models) {
             const url = `${baseUrl}/v1beta/models/${encodeURIComponent(m)}:generateContent`;
             for (let attempt = 0; attempt < 2; attempt++) {
+                if (signal?.aborted) throw cancelled();
+                const left = end - Date.now();
+                if (left <= 0) { if (!errs.length) errs.push(new AiError(TOO_SLOW, 504)); break outer; }
                 const ctrl = new AbortController();
-                const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+                const timer = setTimeout(() => ctrl.abort(), Math.min(timeoutMs, left));
+                const onAbort = () => ctrl.abort();
+                signal?.addEventListener('abort', onAbort);
                 let retry = false;
                 try {
                     const res = await fetchImpl(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify(body), signal: ctrl.signal });
@@ -34,20 +47,36 @@ export function makeGeminiGen({ getKey, model = 'gemini-3.5-flash-lite', fallbac
                     try { json = JSON.parse(text); } catch { /* giữ nguyên */ }
                     if (res.ok && json) { onModel?.(m); return json; }
                     const msg = json?.error?.message || `HTTP ${res.status}`;
-                    if (res.status === 400 && /API key/i.test(msg) || res.status === 401 || res.status === 403 && /API key|permission denied.*key|leaked/i.test(msg)) throw new AiError('Gemini API key không hợp lệ hoặc đã bị khoá.', res.status);
-                    if (res.status === 429 || res.status >= 500) { busy++; retry = true; last = new AiError(`Gemini lỗi (${m}): ${msg}`, res.status); }
-                    else { last = new AiError(`Gemini lỗi (${m}): ${msg}`, res.status); break; } // model không dùng được với key này → thử model khác
+                    const reason = (json?.error?.details || []).map(d => d?.reason).filter(Boolean).join(' ');
+                    // Lỗi của key thì model nào cũng vậy: dừng ngay, không thử tiếp.
+                    if (res.status === 401 || [400, 403].includes(res.status) && /API[_\s]KEY[_\s](INVALID|EXPIRED)|API key (not valid|expired|not found)|permission denied.*key|leaked/i.test(`${reason} ${msg}`)) throw new AiError('Gemini API key không hợp lệ, hết hạn hoặc đã bị khoá. Tạo key mới rồi dán lại ở “Cài đặt AI”.', res.status);
+                    if (res.status === 403 && /API_KEY_|SERVICE_DISABLED|API key/i.test(`${reason} ${msg}`)) throw new AiError('Gemini API key không được phép dùng ở đây (key bị giới hạn hoặc chưa bật Gemini API): ' + msg, 403);
+                    errs.push(new AiError(`Gemini lỗi (${m}): ${msg}`, res.status));
+                    retry = res.status === 429 || res.status >= 500; // còn lại: model không dùng được với key này → thử model khác
                 } catch (e) {
                     if (e instanceof AiError) throw e;
-                    last = e.name === 'AbortError' ? new AiError('Gemini phản hồi quá lâu.', 504) : new AiError('Không kết nối được Gemini: ' + (e.message || 'lỗi mạng'), 502);
-                    retry = e.name !== 'AbortError';
-                } finally { clearTimeout(timer); }
+                    if (signal?.aborted) throw cancelled();
+                    if (e.name === 'AbortError') errs.push(new AiError(TOO_SLOW, 504));
+                    else {
+                        errs.push(new AiError('Không kết nối được Gemini: ' + (e.message || 'lỗi mạng'), 502));
+                        if (++offline >= 2) break outer; // mất mạng thì đổi model cũng vô ích
+                        retry = true;
+                    }
+                } finally { clearTimeout(timer); signal?.removeEventListener('abort', onAbort); }
                 if (!retry) break;
                 if (attempt === 0) await wait(1500);
             }
         }
-        if (busy) throw new AiError('Gemini đang quá tải hoặc hết lượt miễn phí ở tất cả model dự phòng. Đợi 1–2 phút rồi bấm lại.', 503);
-        throw last;
+        // Yêu cầu bị từ chối (400, 413...) phải được báo ra, đừng để lỗi quá tải của model khác che mất. 404 chỉ là model không có.
+        const refused = errs.find(e => e.status >= 400 && e.status < 500 && e.status !== 404 && e.status !== 429);
+        if (refused) throw refused;
+        const tried = errs.filter(e => e.status !== 404);
+        if (tried.some(e => e.status === 429) && tried.every(e => e.status === 429)) throw new AiError('Đã hết lượt Gemini miễn phí ở tất cả model dự phòng. Đợi 1–2 phút rồi bấm lại; nếu vẫn báo lỗi thì đã hết lượt trong ngày.', 429);
+        if (offline >= 2) throw errs[errs.length - 1];
+        const slow = tried.find(e => e.status === 504 && e.message === TOO_SLOW);
+        if (slow) throw slow;
+        if (tried.some(e => e.status === 429 || e.status >= 500 && e.status !== 502)) throw new AiError('Gemini đang quá tải hoặc hết lượt miễn phí ở tất cả model dự phòng. Đợi 1–2 phút rồi bấm lại.', 503);
+        throw errs[errs.length - 1];
     };
 }
 
@@ -59,6 +88,24 @@ export function candidateContent(resp) {
     }
     return { content: c.content || { role: 'model', parts: [] }, finishReason: c.finishReason };
 }
+/* Vì sao Gemini dừng, nếu không phải dừng bình thường (STOP). null = bình thường. */
+export function stopNote(finishReason) {
+    switch (finishReason) {
+        case undefined: case null: case '': case 'STOP': case 'FINISH_REASON_UNSPECIFIED': return null;
+        case 'MAX_TOKENS': return 'câu trả lời vượt giới hạn độ dài';
+        case 'SAFETY': case 'PROHIBITED_CONTENT': case 'BLOCKLIST': return 'bộ lọc an toàn của Gemini chặn nội dung này';
+        case 'RECITATION': return 'Gemini dừng vì nội dung quá giống tài liệu có bản quyền';
+        case 'SPII': return 'Gemini dừng vì nội dung có thông tin cá nhân nhạy cảm';
+        case 'LANGUAGE': return 'Gemini không hỗ trợ ngôn ngữ này';
+        case 'MALFORMED_FUNCTION_CALL': case 'UNEXPECTED_TOOL_CALL': case 'TOO_MANY_TOOL_CALLS': return 'AI gọi công cụ tính sai cách';
+        default: return `Gemini dừng giữa chừng (${finishReason})`;
+    }
+}
+/* Không bao giờ trả câu trả lời trống mà không báo lý do. */
+function requireText(text, finishReason) {
+    if (!text.trim()) throw new AiError(`AI không đưa ra câu trả lời: ${stopNote(finishReason) || 'Gemini trả về nội dung trống'}. Thử hỏi lại hoặc diễn đạt khác.`, 502);
+    return text;
+}
 export const textOf = content => (content.parts || []).filter(p => typeof p.text === 'string' && !p.thought).map(p => p.text).join('');
 export function usageOf(resp) {
     const u = resp?.usageMetadata || {};
@@ -69,7 +116,8 @@ export function usageOf(resp) {
 export async function runGeneral({ gen, question }) {
     const t0 = Date.now();
     const resp = await gen({ contents: [{ role: 'user', parts: [{ text: `${question}\n\n${FINAL_LINE}` }] }], generationConfig: { temperature: 0.2 } });
-    return { answer: textOf(candidateContent(resp).content), usage: usageOf(resp), ms: Date.now() - t0 };
+    const { content, finishReason } = candidateContent(resp);
+    return { answer: requireText(textOf(content), finishReason), truncated: finishReason === 'MAX_TOKENS', stopNote: stopNote(finishReason), usage: usageOf(resp), ms: Date.now() - t0 };
 }
 
 /*
@@ -77,8 +125,8 @@ export async function runGeneral({ gen, question }) {
  * gửi kèm prompt chuyên gia (ẩn), cho AI gọi công cụ tính, giữ ngữ cảnh hội thoại.
  * history: [{ q, a }] các lượt trước (chỉ gửi chữ, không gửi lại tài liệu để tiết kiệm token).
  */
-export async function runDeep({ gen, question, history = [], index, subjectName, need, maxToolRounds = 8 }) {
-    const t0 = Date.now();
+export async function runDeep({ gen, question, history = [], index, subjectName, need, maxToolRounds = 8, maxMs = 240000 }) {
+    const t0 = Date.now(), deadline = t0 + maxMs; // mốc chung cho mọi vòng gọi công cụ
     const lastQ = history.length ? history[history.length - 1].q : '';
     let hits = search(index, question, { k: 6 });
     if (!hits.length && lastQ) hits = search(index, `${lastQ}\n${question}`, { k: 6 });
@@ -97,7 +145,7 @@ export async function runDeep({ gen, question, history = [], index, subjectName,
     }
     contents.push({ role: 'user', parts: [{ text: `TÀI LIỆU:\n\n${docBlock}\n\n=====\nCÂU HỎI: ${question}` }] });
     const toolCalls = [], usage = { input: 0, output: 0 };
-    let answer = '', truncated = false;
+    let answer = '', finish, retried = false;
     for (let round = 0; round <= maxToolRounds; round++) {
         const resp = await gen({
             systemInstruction: { parts: [{ text: expertPrompt(subjectName, need) }] },
@@ -105,11 +153,17 @@ export async function runDeep({ gen, question, history = [], index, subjectName,
             tools: [{ functionDeclarations: TOOL_DECLARATIONS }],
             toolConfig: { functionCallingConfig: { mode: round === maxToolRounds ? 'NONE' : 'AUTO' } },
             generationConfig: { temperature: 0.2 },
-        });
+        }, { deadline });
         const u = usageOf(resp); usage.input += u.input; usage.output += u.output;
         const { content, finishReason } = candidateContent(resp);
         const calls = (content.parts || []).filter(p => p.functionCall);
-        if (!calls.length) { answer = textOf(content); truncated = finishReason === 'MAX_TOKENS'; break; }
+        if (!calls.length || round === maxToolRounds) {
+            answer = textOf(content); finish = finishReason;
+            // Gọi công cụ hỏng cú pháp là lỗi ngẫu nhiên của model: hỏi lại một lần.
+            if (!answer.trim() && !retried && round < maxToolRounds && /^(MALFORMED_FUNCTION_CALL|UNEXPECTED_TOOL_CALL)$/.test(finishReason)) { retried = true; continue; }
+            if (!answer.trim() && calls.length) throw new AiError(`AI đã gọi công cụ tính ${toolCalls.length} lần mà chưa ra câu trả lời. Hãy chia câu hỏi thành từng phần nhỏ hơn.`, 502);
+            break;
+        }
         contents.push({ role: 'model', parts: content.parts }); // giữ nguyên thoughtSignature theo yêu cầu của Gemini
         contents.push({
             role: 'user', parts: calls.map(p => {
@@ -120,6 +174,7 @@ export async function runDeep({ gen, question, history = [], index, subjectName,
             }),
         });
     }
+    requireText(answer, finish);
     const toolValues = [];
     toolCalls.filter(t => t.ok).forEach(t => {
         const r = t.result || {};
@@ -130,7 +185,7 @@ export async function runDeep({ gen, question, history = [], index, subjectName,
     const historyText = history.map(h => `${h.q}\n${h.a}`).join('\n');
     const suspiciousNumbers = auditNumbers(answer, { allowedText: `${question}\n${docBlock}\n${historyText}`, toolValues });
     return {
-        answer, truncated, toolCalls, suspiciousNumbers, usage, ms: Date.now() - t0, refused: false,
+        answer, truncated: finish === 'MAX_TOKENS', stopNote: stopNote(finish), toolCalls, suspiciousNumbers, usage, ms: Date.now() - t0, refused: false,
         sources: sources.map(({ tag, docId, title, source, idx, text, score }) => ({ tag, docId, title, source, idx, score, excerpt: text.slice(0, 900) })),
     };
 }
@@ -139,10 +194,10 @@ export async function runDeep({ gen, question, history = [], index, subjectName,
 export async function runTranscribe({ gen, mimeType, dataBase64, draft = '' }) {
     const t0 = Date.now();
     const parts = [{ text: TRANSCRIBE_PROMPT + (draft ? '\n\nBản trích bằng code (có thể sai công thức, chỉ để tham khảo chính tả tiếng Việt):\n\n' + draft.slice(0, 30000) : '') }, { inlineData: { mimeType, data: dataBase64 } }];
-    const resp = await gen({ contents: [{ role: 'user', parts }], generationConfig: { temperature: 0 } }, { timeoutMs: 180000 });
+    const resp = await gen({ contents: [{ role: 'user', parts }], generationConfig: { temperature: 0 } }, { timeoutMs: 180000, totalMs: 240000 });
     const { content, finishReason } = candidateContent(resp);
-    let text = textOf(content).trim();
+    let text = requireText(textOf(content), finishReason).trim();
     const fence = /^```(?:markdown|md)?\s*\n([\s\S]*?)\n```$/i.exec(text);
     if (fence) text = fence[1];
-    return { markdown: text, truncated: finishReason === 'MAX_TOKENS', usage: usageOf(resp), ms: Date.now() - t0 };
+    return { markdown: text, truncated: !!stopNote(finishReason), stopNote: stopNote(finishReason), usage: usageOf(resp), ms: Date.now() - t0 };
 }

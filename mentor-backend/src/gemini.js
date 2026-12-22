@@ -48,6 +48,12 @@ function candidateContent(resp) {
     return { content: c.content || { role: 'model', parts: [] }, finishReason: c.finishReason };
 }
 
+/* Không bao giờ trả câu trả lời trống mà không báo lý do (SAFETY, RECITATION, MAX_TOKENS...). */
+function requireText(text, finishReason) {
+    if (!text.trim()) throw new LlmError(`AI không đưa ra câu trả lời (${finishReason && finishReason !== 'STOP' ? finishReason : 'nội dung trống'})`, 502);
+    return text;
+}
+
 function textOf(content) {
     return (content.parts || []).filter(p => typeof p.text === 'string' && !p.thought).map(p => p.text).join('');
 }
@@ -57,4 +63,4 @@ function usageOf(resp) {
     return { input: u.promptTokenCount || 0, output: (u.candidatesTokenCount || 0) + (u.thoughtsTokenCount || 0) };
 }
 
-module.exports = { generate, candidateContent, textOf, usageOf, LlmError };
+module.exports = { generate, candidateContent, textOf, requireText, usageOf, LlmError };

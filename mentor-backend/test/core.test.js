@@ -165,3 +165,13 @@ test('Hoàn vốn: sai số dấu phẩy động và dòng tiền đặc biệt'
     near(F.payback([0, -100, 50, 50]).years, 3, 1e-12);
     assert.match(F.payback([-100, 150, -100]).note, /lại âm/);
 });
+
+test('AI bị chặn hoặc cạn vòng gọi công cụ thì báo lỗi, không trả câu trống', async () => {
+    const idx = R.buildIndex([{ id: 'd', title: 'NPV', content: 'NPV là hiện giá thuần.' }]);
+    const blocked = async () => ({ candidates: [{ finishReason: 'SAFETY' }] });
+    await assert.rejects(P.runGeneral({ gen: blocked, question: 'x' }), /SAFETY/);
+    await assert.rejects(P.runGrounded({ gen: blocked, question: 'NPV', index: idx, subjectName: 'TCDN' }), /SAFETY/);
+    await assert.rejects(P.runTranscribe({ gen: blocked, mimeType: 'image/png', dataBase64: 'AAAA' }), /SAFETY/);
+    const loop = async () => ({ candidates: [{ content: { role: 'model', parts: [{ functionCall: { name: 'calc', args: { expression: '1+1' } } }] } }] });
+    await assert.rejects(P.runGrounded({ gen: loop, question: 'NPV', index: idx, subjectName: 'TCDN', maxToolRounds: 2 }), /2 lần/);
+});

@@ -192,10 +192,12 @@ const actions = {
     },
 
     async 'kb.save'({ user, data }) {
+        // Firestore tính theo byte UTF-8 (tối đa 1.048.576 mỗi document), chữ Việt có dấu chiếm 2–3 byte.
+        if (Buffer.byteLength(String(data.content ?? ''), 'utf8') > 900000) throw new HttpsError('invalid-argument', 'Nội dung quá dài (tối đa 900 KB). Hãy tách theo chương.');
         const doc = {
             title: str(data.title, 'Tiêu đề', 200, { required: true }),
             source: str(data.source, 'Nguồn', 300, { required: true }),
-            content: str(data.content, 'Nội dung', 800000, { required: true }),
+            content: str(data.content, 'Nội dung', 900000, { required: true }),
             verified: data.verified === true,
             subject: SUBJECT.id,
             updatedBy: user.email,

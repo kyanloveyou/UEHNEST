@@ -1,7 +1,7 @@
 'use strict';
 const { TOOL_DECLARATIONS, safeRunTool } = require('./finance');
 const { search } = require('./retrieval');
-const { candidateContent, textOf, usageOf } = require('./gemini');
+const { candidateContent, textOf, usageOf, requireText, LlmError } = require('./gemini');
 const { auditNumbers } = require('./grade');
 
 const FINAL_LINE = 'Kết thúc câu trả lời bằng đúng một dòng: "ĐÁP ÁN CUỐI: <đáp án ngắn gọn>".';
@@ -13,8 +13,8 @@ async function runGeneral({ gen, question }) {
         contents: [{ role: 'user', parts: [{ text: `${question}\n\n${FINAL_LINE}` }] }],
         generationConfig: { temperature: 0.2 },
     });
-    const { content } = candidateContent(resp);
-    return { answer: textOf(content), usage: usageOf(resp), ms: Date.now() - t0 };
+    const { content, finishReason } = candidateContent(resp);
+    return { answer: requireText(textOf(content), finishReason), usage: usageOf(resp), ms: Date.now() - t0 };
 }
 
 function systemPromptB(subjectName) {
@@ -46,7 +46,7 @@ async function runGrounded({ gen, question, index, subjectName, maxToolRounds = 
     const contents = [{ role: 'user', parts: [{ text: `TÀI LIỆU:\n\n${docBlock}\n\n=====\nCÂU HỎI: ${question}` }] }];
     const toolCalls = [];
     const usage = { input: 0, output: 0 };
-    let answer = '';
+    let answer = '', finish;
     for (let round = 0; round <= maxToolRounds; round++) {
         const resp = await gen({
             systemInstruction: { parts: [{ text: systemPromptB(subjectName) }] },
@@ -56,9 +56,13 @@ async function runGrounded({ gen, question, index, subjectName, maxToolRounds = 
             generationConfig: { temperature: 0.1 },
         });
         const u = usageOf(resp); usage.input += u.input; usage.output += u.output;
-        const { content } = candidateContent(resp);
+        const { content, finishReason } = candidateContent(resp);
         const calls = (content.parts || []).filter(p => p.functionCall);
-        if (!calls.length) { answer = textOf(content); break; }
+        if (!calls.length || round === maxToolRounds) {
+            answer = textOf(content); finish = finishReason;
+            if (!answer.trim() && calls.length) throw new LlmError(`AI đã gọi công cụ tính ${toolCalls.length} lần mà chưa ra câu trả lời`, 502);
+            break;
+        }
         // Trả lại nguyên nội dung model (kể cả thoughtSignature) theo yêu cầu của Gemini.
         contents.push({ role: 'model', parts: content.parts });
         const responses = calls.map(p => {
@@ -69,6 +73,7 @@ async function runGrounded({ gen, question, index, subjectName, maxToolRounds = 
         });
         contents.push({ role: 'user', parts: responses });
     }
+    requireText(answer, finish);
     const toolValues = [];
     toolCalls.filter(t => t.ok).forEach(t => {
         const r = t.result || {};
@@ -101,7 +106,7 @@ async function runTranscribe({ gen, mimeType, dataBase64, docxXml }) {
     else parts.push({ inlineData: { mimeType, data: dataBase64 } });
     const resp = await gen({ contents: [{ role: 'user', parts }], generationConfig: { temperature: 0 } });
     const { content, finishReason } = candidateContent(resp);
-    let text = textOf(content).trim();
+    let text = requireText(textOf(content), finishReason).trim();
     const fence = /^```(?:markdown|md)?\s*\n([\s\S]*?)\n```$/i.exec(text);
     if (fence) text = fence[1];
     return { markdown: text, truncated: finishReason === 'MAX_TOKENS', usage: usageOf(resp), ms: Date.now() - t0 };

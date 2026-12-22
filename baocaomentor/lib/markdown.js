@@ -40,6 +40,23 @@ function inlineText(t) {
         .replace(/\\([$|#*\-])/g, '$1');
 }
 
+/*
+ * Đổi [S1], [S2; S3] trong HTML đã hiển thị thành nút nguồn. Chỉ đụng tới chữ thường: bỏ qua thuộc tính của thẻ,
+ * mã (<code>, <pre>) và công thức (KaTeX), nơi [S1] là nội dung chứ không phải nhãn nguồn.
+ */
+export function linkCites(html, toButton) {
+    let skip = null, depth = 0;
+    return String(html).split(/(<[^>]*>)/).map((tok, i) => {
+        if (i % 2 === 0) return skip ? tok : tok.replace(/\[(S\d+(?:\s*[,;]\s*S\d+)*)\]/g, (_, list) => list.split(/\s*[,;]\s*/).map(toButton).join(''));
+        const m = /^<(\/?)([a-z][\w-]*)/i.exec(tok);
+        if (!m) return tok;
+        const name = m[2].toLowerCase();
+        if (skip) { if (name === skip && !tok.endsWith('/>')) depth += m[1] ? -1 : 1; if (!depth) skip = null; }
+        else if (!m[1] && (/^(code|pre|button)$/.test(name) || /\bclass="[^"]*\b(katex|tex-err)\b/.test(tok))) { skip = name; depth = 1; }
+        return tok;
+    }).join('');
+}
+
 /* Tách ô bảng theo dấu |, bỏ qua | nằm trong công thức $...$ và \| */
 function splitCells(line) {
     let s = line.trim();
