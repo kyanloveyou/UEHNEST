@@ -4,7 +4,7 @@
 
 /* Biểu thức của công cụ calc → LaTeX. Cùng cú pháp với calc() trong finance.js; viết sai cú pháp thì trả null. */
 export function exprToTex(expression) {
-    const src = String(expression ?? '').replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-');
+    const src = String(expression ?? '').replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-').replace(/[\u00a0\u2007\u2009\u202f\r\n]/g, ' ');
     let i = 0;
     // p: độ ưu tiên (1 cộng trừ, 2 nhân, 3 phân số/luỹ thừa, 4 số hoặc hàm)
     const node = (tex, p) => ({ tex, p });

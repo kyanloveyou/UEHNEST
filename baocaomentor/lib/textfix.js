@@ -9,8 +9,9 @@ import { MATH_RE } from './markdown.js';
 /* Tách phần "gốc" ở cuối chuỗi để gắn chỉ số vào. */
 function splitBase(text) {
     // Đã là công thức $...$ ở cuối: gắn thêm vào trong.
-    const mm = /\$([^$\n]+)\$$/.exec(text);
+    const mm = /(?<!\\)\$((?:\\[^\n]|[^$\\\n])+)\$$/.exec(text);
     if (mm) return { before: text.slice(0, mm.index), base: mm[1], isTex: true };
+    if (/https?:\/\/\S*$/.test(text)) return { before: text, base: '', isTex: false }; // số chú thích sau link: không cắt link
     if (text.endsWith(')') || text.endsWith(']')) {
         const open = text.endsWith(')') ? '(' : '[', close = text.slice(-1);
         let depth = 0;
@@ -24,8 +25,9 @@ function splitBase(text) {
     }
     const m = /[\p{L}\d.,]*[\p{L}\d]$/u.exec(text);
     if (m && m[0].length <= 24) {
-        // "Năm2" không phải biến: chỉ lấy phần ASCII sát cuối nếu có chữ tiếng Việt phía trước.
         const tok = m[0];
+        // "Năm" + mũ 2 là số chú thích, không phải biến: không cắt chữ "m" ra khỏi từ tiếng Việt.
+        if (/[^\x00-\x7F]/.test(tok) && /\p{Script=Latin}/u.test(tok.replace(/[\x00-\x7F]/g, ''))) return { before: text, base: '', isTex: false };
         const ascii = /[A-Za-z0-9.,]+$/.exec(tok)?.[0] || tok;
         return { before: text.slice(0, text.length - ascii.length), base: ascii, isTex: false };
     }
@@ -33,13 +35,21 @@ function splitBase(text) {
 }
 
 export function attachScript(text, script, kind) {
-    const s = String(script).trim();
+    const money = x => x.replace(/\\\$/g, '$'); // \$ là cách ghi ký hiệu tiền trong Markdown, mathText tự thêm \ lại
+    const s = money(String(script).trim());
     if (!s) return text;
     const { before, base, isTex } = splitBase(text);
-    const b = isTex ? base : base ? mathText(base) : '{}';
+    let b = isTex ? base : base ? mathText(money(base)) : '{}';
     const op = kind === 'sup' ? '^' : '_';
-    // Dấu đơn vị kiểu ° hay ' không cần ngoặc nhọn.
     const sc = mathText(s);
+    // Gốc đã có sẵn chỉ số cùng loại ("x_{1}" thêm "2"): nối vào chỉ số cũ, vì x_{1}_{2} là công thức lỗi.
+    const G = String.raw`\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\}`;
+    const tail = new RegExp(`(?:[_^]${G})+$`).exec(b)?.[0] || '';
+    const old = new RegExp(`\\${op}${G}`).exec(tail);
+    if (old) {
+        const at = b.length - tail.length + old.index + old[0].length - 1;
+        return `${before}$${b.slice(0, at)}${sc}${b.slice(at)}$`;
+    }
     return `${before}$${b}${op}{${sc}}$`;
 }
 

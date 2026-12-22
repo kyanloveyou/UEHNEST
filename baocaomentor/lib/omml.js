@@ -3,7 +3,7 @@
  * và để NotebookLM/ChatGPT đọc đúng (thay vì mất phân số, số mũ, chỉ số dưới).
  * Tự viết theo đặc tả ECMA-376 Part 1, §22.1 (Office Math).
  */
-import { kids, kid, attr } from './xml.js';
+import { kids, kid, attr, textOf } from './xml.js';
 
 const GREEK = {
     'α': 'alpha', 'β': 'beta', 'γ': 'gamma', 'δ': 'delta', 'ε': 'varepsilon', 'ϵ': 'epsilon', 'ζ': 'zeta', 'η': 'eta', 'θ': 'theta', 'ϑ': 'vartheta',
@@ -32,8 +32,10 @@ export function mathText(s, { plain = false } = {}) {
     const re = /(\p{L}[\p{L}\p{M}]*(?:[ \u00A0]+\p{L}[\p{L}\p{M}]*)*)|(\d+(?:[.,]\d+)*)|(\s+)|([\s\S])/gu;
     for (const m of String(s).normalize('NFC').matchAll(re)) {
         if (m[1]) {
-            const w = m[1];
-            if (FUNCS.has(w)) out += `\\${w} `;
+            const w = m[1], parts = w.split(/[ \u00A0]+/);
+            // "ln x": tên hàm và biến một chữ, không phải một cụm từ.
+            if (parts.length > 1 && !plain && parts.some(x => FUNCS.has(x)) && parts.every(x => FUNCS.has(x) || x.length === 1)) out += parts.map(x => mathText(x)).join(' ');
+            else if (FUNCS.has(w)) out += `\\${w} `;
             else if (w.length === 1 && GREEK[w]) out += `\\${GREEK[w]} `;
             else if (!plain && w.length === 1 && /[A-Za-z]/.test(w)) out += w;
             else if ([...w].every(c => GREEK[c])) out += [...w].map(c => `\\${GREEK[c]} `).join('');
@@ -57,13 +59,16 @@ export function ommlToLatex(node, ctx = {}) {
     };
     const wrap = s => (s.length === 1 || /^\\[a-zA-Z]+ ?$/.test(s) ? s : `{${s}}`);
     switch (node.name) {
-        case 'm:oMathPara': return kids(node, 'm:oMath').map(o => ommlToLatex(o, ctx)).join(' \\\\ ');
+        case 'm:oMathPara': {
+            const rows = kids(node, 'm:oMath').map(o => ommlToLatex(o, ctx));
+            return rows.length > 1 ? `\\begin{gathered}${rows.join(' \\\\ ')}\\end{gathered}` : rows.join('');
+        }
         case 'm:oMath': case 'm:e': case 'm:num': case 'm:den': case 'm:sub': case 'm:sup': case 'm:deg': case 'm:lim': case 'm:fName':
         case 'm:box': case 'm:phant': case 'w:ins': case 'w:smartTag':
             return seq(node);
         case 'm:borderBox': return `\\boxed{${grp(kid(node, 'm:e'))}}`;
         case 'm:r': case 'w:r': {
-            const t = kids(node).filter(c => c.name === 'm:t' || c.name === 'w:t').map(c => c.children.join('')).join('');
+            const t = kids(node).filter(c => c.name === 'm:t' || c.name === 'w:t').map(textOf).join('');
             const font = attr(kid(kid(node, 'w:rPr'), 'w:rFonts'), 'w:ascii') || attr(kid(kid(node, 'w:rPr'), 'w:rFonts'), 'w:hAnsi');
             let text = t;
             if (font && SYMBOL_FONT.test(font) && ctx.decodeSymbol) text = ctx.decodeSymbol(t);
@@ -74,7 +79,9 @@ export function ommlToLatex(node, ctx = {}) {
         case 'm:f': {
             const type = val(node, 'm:fPr', 'm:type');
             const num = grp(kid(node, 'm:num')), den = grp(kid(node, 'm:den'));
-            if (type === 'lin') return `${wrap(num)}/${wrap(den)}`;
+            // Phân số viết ngang: tử/mẫu là biểu thức thì phải có ngoặc, (a+b)/c khác a+b/c.
+            const paren = s => /[+\-=/*]|\\(times|cdot|div|pm|mp|[dt]?frac)(?![a-zA-Z])/.test(s) && !/^\([^()]*\)$/.test(s) ? `\\left(${s}\\right)` : wrap(s);
+            if (type === 'lin') return `${paren(num)}/${paren(den)}`;
             if (type === 'noBar') return `\\genfrac{}{}{0pt}{}{${num}}{${den}}`;
             if (type === 'skw') return `{}^{${num}}\\!/\\!{}_{${den}}`;
             return `\\frac{${num}}{${den}}`;
@@ -102,11 +109,11 @@ export function ommlToLatex(node, ctx = {}) {
             const beg = get('m:begChr', '('), end = get('m:endChr', ')'), sep = get('m:sepChr', '|');
             const L = DELIM[beg] ?? mathText(beg), R = DELIM[end] ?? mathText(end);
             const parts = kids(node, 'm:e').map(grp);
-            const mid = sep === '|' ? ' \\mid ' : ` ${DELIM[sep] ?? mathText(sep)} `;
+            const mid = sep === '|' ? ' \\mid ' : !sep ? ' ' : ` ${DELIM[sep] ?? mathText(sep)} `;
             const inner = parts.join(mid);
             // Ngoặc tròn/vuông đơn giản viết thường cho gọn; ngoặc nhọn, trị tuyệt đối dùng \left \right.
             if ((L === '(' && R === ')') || (L === '[' && R === ']')) {
-                return /\\frac|\\sum|\\prod|\\int/.test(inner) ? `\\left${L}${inner}\\right${R}` : `${L}${inner}${R}`;
+                return /\\(?:[dt]?frac|genfrac|sum|prod|int|sqrt|begin|underset|overset)(?![a-zA-Z])/.test(inner) ? `\\left${L}${inner}\\right${R}` : `${L}${inner}${R}`;
             }
             return `\\left${L === '.' ? '.' : L.startsWith('\\') ? L + ' ' : L}${inner}\\right${R === '.' ? '.' : R.startsWith('\\') ? R + ' ' : R}`;
         }

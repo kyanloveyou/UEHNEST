@@ -215,8 +215,12 @@ export async function pdfToMarkdown(pdfjsLib, data, { maxPages = 30, onProgress 
         read.push({ p, names, texts });
     }
     // Đọc hết các trang rồi mới giải mã, để biết mỗi phông trong file là mã cũ hay Unicode.
+    let slanted = 0;
     for (const { p, names, texts } of read) {
-        const items = texts.map(it => {
+        // Chữ nằm xiên (không ngang, không dọc) là hình mờ đóng dấu: bỏ, để không chen vào giữa câu.
+        const flat = texts.filter(it => { const deg = Math.abs(Math.atan2(it.transform[1], it.transform[0]) * 180 / Math.PI) % 90; return Math.min(deg, 90 - deg) < 8; });
+        slanted += texts.filter(it => it.str.trim()).length - flat.filter(it => it.str.trim()).length;
+        const items = flat.map(it => {
             const [a, b, c, d, e, f] = it.transform;
             const size = Math.hypot(c, d) || Math.hypot(a, b) || it.height || 10;
             const fname = names[it.fontName] || '';
@@ -237,6 +241,7 @@ export async function pdfToMarkdown(pdfjsLib, data, { maxPages = 30, onProgress 
     const warns = [];
     if (textChars < 40 * pages) warns.push('PDF gần như không có lớp chữ (bản scan/ảnh chụp). Code không đọc được, hãy bật “Nhờ AI đọc lại” để AI chép từ ảnh.');
     if (stats.brokenMath) warns.push(`Có ${stats.brokenMath} công thức nhiều tầng (phân số, Σ có cận trên/dưới, căn) bị tách thành nhiều dòng, vd “${String(stats.brokenMathAt[0]).replace(/[$_{}^]|\\text/g, '').replace(/\s+/g, ' ').slice(0, 50)}”. Code chưa dựng lại được loại này: bấm “Nhờ AI đọc lại” để có công thức đúng.`);
+    if (slanted) warns.push(`Đã bỏ ${slanted} mẩu chữ nằm xiên (thường là hình mờ đóng dấu trên trang).`);
     if (pdf.numPages > maxPages) warns.push(`Chỉ đọc ${maxPages}/${pdf.numPages} trang đầu.`);
     return { markdown: mdPages.join('\n\n'), raw: rawPages.join('\n'), stats: { ...stats, fonts: [...stats.fonts] }, warns, scanned: textChars < 40 * pages };
 }

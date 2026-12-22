@@ -31,6 +31,22 @@ function tokenize(text) {
     return out;
 }
 
+/* Đoạn văn quá dài: cắt ở cuối dòng, cuối câu hoặc khoảng trắng (không cắt giữa từ); đoạn sau lặp lại một ít chữ cuối đoạn trước. */
+function splitLong(p, maxChars) {
+    const out = [], overlap = Math.min(100, Math.floor(maxChars * 0.15));
+    for (let i = 0; ;) {
+        if (p.length - i <= maxChars) { out.push(p.slice(i).trim()); break; }
+        const win = p.slice(i, i + maxChars), half = maxChars / 2;
+        const line = win.lastIndexOf('\n'), sentence = Math.max(...['. ', '; ', '? ', '! '].map(s => win.lastIndexOf(s))) + 1, space = win.lastIndexOf(' ');
+        const cut = line > half ? line : sentence > half ? sentence : space > half ? space : maxChars;
+        const end = i + cut;
+        out.push(p.slice(i, end).trim());
+        const sp = p.slice(end - overlap, end).search(/\s/);
+        i = cut === line || sp < 0 ? end : end - overlap + sp + 1; // cắt ở cuối dòng (hàng bảng) thì không cần lặp
+    }
+    return out.filter(Boolean);
+}
+
 /* Chia tài liệu thành đoạn khoảng maxChars ký tự, cắt theo đoạn văn để giữ ngữ cảnh. */
 function chunkText(text, maxChars = 900) {
     const paras = String(text || '').replace(/\r/g, '').split(/\n\s*\n/).map(p => p.trim()).filter(Boolean);
@@ -39,7 +55,7 @@ function chunkText(text, maxChars = 900) {
     for (const p of paras) {
         if (p.length > maxChars) {
             if (cur) { chunks.push(cur); cur = ''; }
-            for (let i = 0; i < p.length; i += maxChars) chunks.push(p.slice(i, i + maxChars));
+            chunks.push(...splitLong(p, maxChars));
             continue;
         }
         if (cur && cur.length + p.length + 2 > maxChars) { chunks.push(cur); cur = p; }
@@ -50,11 +66,15 @@ function chunkText(text, maxChars = 900) {
 }
 
 function buildIndex(docs) {
-    const chunks = [];
+    const chunks = [], seen = new Set();
     for (const d of docs) {
         chunkText(d.content).forEach((text, idx) => {
+            // Cùng một đoạn có ở nhiều nguồn: chỉ lấy lần đầu, để dành chỗ cho đoạn khác.
+            const same = text.replace(/\s+/g, ' ');
+            if (seen.has(same)) return;
+            seen.add(same);
             // Ghép tiêu đề vào khi chấm điểm để câu hỏi nhắc tên chương vẫn khớp.
-            const toks = tokenize(d.title + '\n' + text);
+            const toks = tokenize((d.title || '') + '\n' + text);
             const tf = new Map();
             toks.forEach(t => tf.set(t, (tf.get(t) || 0) + 1));
             chunks.push({ docId: d.id, title: d.title, source: d.source, idx, text, tf, len: toks.length });

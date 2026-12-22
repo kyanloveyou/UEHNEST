@@ -42,6 +42,11 @@ const LIB = {
     pdfWorker: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js',
     jszip: 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js',
 };
+/* Mã kiểm tra của từng thư viện: file trên CDN bị sửa thì trình duyệt từ chối chạy. Đổi phiên bản thì phải đổi mã. */
+const SRI = {
+    [LIB.pdf]: 'sha384-/1qUCSGwTur9vjf/z9lmu/eCUYbpOTgSjmpbMQZ1/CtX2v/WcAIKqRv+U1DUCG6e',
+    [LIB.jszip]: 'sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG',
+};
 
 const app = initializeApp(FIREBASE);
 const auth = getAuth(app);
@@ -60,17 +65,23 @@ const ls = { get: k => { try { return localStorage.getItem(k); } catch { return 
 let USER = null, STORE = null;
 let SESSION = 0; // tăng mỗi lần đổi tài khoản/đăng xuất: việc đang chạy dở của phiên cũ thấy số khác thì tự bỏ
 
+const SCRIPTS = new Map(); // mỗi thư viện chỉ tải một lần dù nhiều nơi cùng gọi; tải lỗi thì lần sau tải lại
 function loadScript(src) {
-    return new Promise((resolve, reject) => {
-        if (document.querySelector(`script[src="${src}"]`)?.dataset.ok) return resolve();
+    if (!SCRIPTS.has(src)) SCRIPTS.set(src, new Promise((resolve, reject) => {
         const s = document.createElement('script');
         s.src = src; s.crossOrigin = 'anonymous'; s.referrerPolicy = 'no-referrer';
-        s.onload = () => { s.dataset.ok = '1'; resolve(); };
-        s.onerror = () => reject(new Error('Không tải được thư viện: ' + src));
+        if (SRI[src]) s.integrity = SRI[src];
+        s.onload = () => resolve();
+        s.onerror = () => { s.remove(); SCRIPTS.delete(src); reject(new Error('Không tải được thư viện, kiểm tra mạng rồi thử lại: ' + src)); };
         document.head.appendChild(s);
-    });
+    }));
+    return SCRIPTS.get(src);
 }
-const katexReady = () => new Promise(r => { const t = () => window.katex ? (setKatex(window.katex), r()) : setTimeout(t, 50); t(); setTimeout(r, 8000); });
+/* Chờ KaTeX tối đa 8 giây; quá giờ thì hiện công thức dạng chữ. */
+const katexReady = async () => {
+    for (const end = Date.now() + 8000; !window.katex && Date.now() < end;) await new Promise(r => setTimeout(r, 50));
+    if (window.katex) setKatex(window.katex);
+};
 
 document.addEventListener('click', e => {
     const c = e.target.closest('[data-close]'); if (c) c.closest('dialog')?.close();
@@ -119,7 +130,7 @@ function resetSession() {
     USER = null; STORE = null;
     aiAbort.abort(); aiAbort = new AbortController();
     CUR = null; clearTimeout(editTimer); setView('render');
-    SUBJ = ''; SUBJECT_DATA = new Map(); KHO_DOCS = []; MINE = []; SOURCES = [];
+    SUBJ = ''; LOAD_ERR = {}; SUBJECT_DATA = new Map(); KHO_DOCS = []; MINE = []; SOURCES = [];
     HISTORY = []; CHATS = []; LOGS = []; shots = []; CITES.clear();
     document.querySelectorAll('dialog[open]').forEach(d => d.close());
     ['login-form', 'nb-form', 'log-form', 'src-form'].forEach(id => $(id).reset());
@@ -385,6 +396,7 @@ $('btn-ai-read').addEventListener('click', async () => {
 });
 
 /* ==================== 2. THƯ VIỆN NGUỒN (lấy từ kho có sẵn của UEHNEST) ==================== */
+let LOAD_ERR = {}; // nhóm nguồn nào tải lỗi: { bank, kho, mine } → câu báo lỗi
 let SUBJ = '', SUBJECT_DATA = new Map(), KHO_DOCS = [], MINE = [], SOURCES = [];
 const OVR_KEY = 'mentor_src_pick';
 let OVR = (() => { try { return JSON.parse(ls.get(OVR_KEY) || '{}') || {}; } catch { return {}; } })();
@@ -394,29 +406,30 @@ const pub = (...p) => collection(fdb, 'artifacts', FIREBASE.appId, 'public', 'da
 
 async function loadSources() {
     const ses = SESSION, store = STORE;
+    const errs = {}, fail = (k, back) => e => { errs[k] = e.message || String(e); return back; };
     $('src-list').innerHTML = '<li><span class="muted">Đang tải kho của UEHNEST…</span></li>';
     try {
         const snap = await getDocs(pub('subjects'));
         if (ses !== SESSION) return;
         SUBJECT_DATA = new Map(snap.docs.map(d => [d.id, d.data()]));
-    } catch (e) { if (ses !== SESSION) return; $('src-list').innerHTML = `<li><span class="status err">Không đọc được ngân hàng đề: ${esc(e.message)}</span></li>`; }
+    } catch (e) { if (ses !== SESSION) return; fail('bank')(e); }
     const [kho, mine] = await Promise.all([
-        getDocs(pub('documents')).then(r => r.docs.map(d => ({ id: d.id, ...d.data() }))).catch(() => []),
-        store.list('sources').catch(() => []),
+        getDocs(pub('documents')).then(r => r.docs.map(d => ({ id: d.id, ...d.data() }))).catch(fail('kho', KHO_DOCS)),
+        store.list('sources').catch(fail('mine', MINE)),
     ]);
     if (ses !== SESSION) return;
-    KHO_DOCS = kho; MINE = mine;
+    KHO_DOCS = kho; MINE = mine; LOAD_ERR = errs;
     const names = [...SUBJECT_DATA.keys()].sort((a, b) => a.localeCompare(b, 'vi'));
     const saved = ls.get('mentor_subject');
     SUBJ = names.includes(saved) ? saved : defaultSubject(names);
-    $('src-subject').innerHTML = names.length ? names.map(n => `<option ${n === SUBJ ? 'selected' : ''}>${esc(n)}</option>`).join('') : '<option value="">(chưa có môn)</option>';
+    $('src-subject').innerHTML = names.length ? names.map(n => `<option ${n === SUBJ ? 'selected' : ''}>${esc(n)}</option>`).join('') : `<option value="">${errs.bank ? '(không tải được môn)' : '(chưa có môn)'}</option>`;
     buildSources();
 }
 function buildSources() {
     $('subject-name').textContent = SUBJ || 'chưa chọn môn';
     const bank = SUBJ ? subjectToSources(SUBJ, SUBJECT_DATA.get(SUBJ)) : [];
     const attached = new Map(MINE.filter(m => String(m.id).startsWith('kho:')).map(m => [m.id, m]));
-    const kho = documentsToSources(KHO_DOCS, SUBJ).map(k => {
+    const kho = documentsToSources(KHO_DOCS, SUBJ, [...SUBJECT_DATA.keys()]).map(k => {
         const a = attached.get(k.id);
         return a?.content ? { ...k, content: a.content, linkOnly: false, verified: !!a.verified, attachedBy: a.updatedBy } : k;
     });
@@ -447,9 +460,11 @@ function renderSources() {
     ];
     const html = groups.map(([o, name, hint]) => {
         const items = SOURCES.filter(s => s.origin === o && (!f || (s.title + ' ' + (s.source || '')).toLowerCase().includes(f)));
-        if (!items.length && o !== 'bank') return '';
+        const err = LOAD_ERR[o];
+        if (!items.length && o !== 'bank' && !err) return '';
         return `<li class="grp"><b>${name}</b> <span class="muted">(${items.length})</span>${hint ? `<div class="muted" style="font-size:12px">${hint}</div>` : ''}</li>` +
-            (items.length ? items.map(srcItem).join('') : `<li><span class="muted">${SUBJ ? 'Môn này chưa có câu hỏi trong ngân hàng đề.' : 'Chưa có môn nào.'}</span></li>`);
+            (err ? `<li><span class="status err">Không tải được: ${esc(err)}</span> <button class="btn sm" type="button" data-src-retry>Thử lại</button></li>` : '') +
+            (items.length ? items.map(srcItem).join('') : err ? '' : `<li><span class="muted">${SUBJ ? 'Môn này chưa có câu hỏi trong ngân hàng đề.' : 'Chưa có môn nào.'}</span></li>`);
     }).join('');
     $('src-list').innerHTML = html;
     const u = usableSources();
@@ -466,6 +481,7 @@ $('src-list').addEventListener('change', e => {
     OVR[`${SUBJ}|${c.dataset.sel}`] = c.checked; ls.set(OVR_KEY, JSON.stringify(OVR)); renderSources();
 });
 $('src-list').addEventListener('click', async e => {
+    if (e.target.closest('[data-src-retry]')) return loadSources();
     const v = e.target.closest('[data-src-view]'), ed = e.target.closest('[data-src-edit]'), del = e.target.closest('[data-src-del]');
     if (v) {
         const s = SOURCES.find(x => x.id === v.dataset.srcView); if (!s) return;
@@ -845,7 +861,7 @@ let H2P = null;
 function loadHtml2Pdf() {
     if (window.html2pdf) return Promise.resolve(window.html2pdf);
     if (!H2P) H2P = new Promise((ok, no) => {
-        const s = Object.assign(document.createElement('script'), { src: 'https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js', crossOrigin: 'anonymous', referrerPolicy: 'no-referrer' });
+        const s = Object.assign(document.createElement('script'), { src: 'https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js', integrity: 'sha384-Yv5O+t3uE3hunW8uyrbpPW3iw6/5/Y7HitWJBLgqfMoA36NogMmy+8wWZMpn3HWc', crossOrigin: 'anonymous', referrerPolicy: 'no-referrer' });
         s.onload = () => window.html2pdf ? ok(window.html2pdf) : no(new Error('thư viện PDF không chạy'));
         s.onerror = () => { H2P = null; no(new Error('không tải được thư viện PDF, kiểm tra mạng rồi thử lại')); };
         document.head.appendChild(s);
@@ -858,7 +874,7 @@ function loadMathJax() {
     if (window.MathJax && window.MathJax.tex2svg) return Promise.resolve(window.MathJax);
     if (!MJ) MJ = new Promise((ok, no) => {
         window.MathJax = { tex: {}, svg: { fontCache: 'local' }, options: { enableAssistiveMml: false, enableMenu: false }, startup: { typeset: false } };
-        const s = Object.assign(document.createElement('script'), { src: 'https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js', crossOrigin: 'anonymous', referrerPolicy: 'no-referrer' });
+        const s = Object.assign(document.createElement('script'), { src: 'https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js', integrity: 'sha384-KKWa9jJ1MZvssLeOoXG6FiOAZfAgmzsIIfw8BXwI9+kYm0lPCbC6yTQPBC00F1/L', crossOrigin: 'anonymous', referrerPolicy: 'no-referrer' });
         s.onload = () => (window.MathJax && window.MathJax.startup && window.MathJax.startup.promise) ? window.MathJax.startup.promise.then(() => ok(window.MathJax), no) : no(new Error('MathJax không chạy'));
         s.onerror = () => { MJ = null; no(new Error('không tải được MathJax')); };
         document.head.appendChild(s);
@@ -868,8 +884,12 @@ function loadMathJax() {
 const mathJaxAsKatex = mj => ({
     renderToString(tex, opt) {
         const display = !!(opt && opt.displayMode);
-        const node = mj.tex2svg(tex, { display });
-        if (node.querySelector('[data-mjx-error]') || !node.querySelector('svg')) return window.katex.renderToString(tex, opt);
+        let node = null;
+        try { node = mj.tex2svg(tex, { display }); } catch { /* MathJax không vẽ được: dùng KaTeX */ }
+        if (!node || node.querySelector('[data-mjx-error]') || !node.querySelector('svg')) {
+            if (!window.katex) throw new Error('không vẽ được công thức'); // renderMarkdown sẽ in mã LaTeX thay thế
+            return window.katex.renderToString(tex, opt);
+        }
         node.querySelectorAll('mjx-assistive-mml').forEach(e => e.remove());
         return node.outerHTML;
     }

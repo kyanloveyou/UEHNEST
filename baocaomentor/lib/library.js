@@ -24,7 +24,8 @@ export function questionToMarkdown(q, n) {
             if (typeof o === 'object' && o?.isCorrect) correct = i;
             if (String(text).trim()) lines.push(`- ${LETTERS[i] || i + 1}. ${clean(String(text).replace(/^[A-F]\.\s*/i, ''))}`);
         });
-        if (correct >= 0) lines.push(`Đáp án đúng: ${LETTERS[correct]}`);
+        if (correct >= opts.length) correct = -1; // dữ liệu hỏng: thà không ghi đáp án còn hơn ghi sai
+        if (correct >= 0) lines.push(`Đáp án đúng: ${LETTERS[correct] || correct + 1}`);
         const rs = Array.isArray(q.rationales) ? q.rationales : opts.map(o => (typeof o === 'object' ? o?.rationale : ''));
         const why = clean(rs[correct] || q.rationale || q.explanation || '');
         if (why && !/^Không có giải thích/i.test(why)) lines.push(`Giải thích: ${why}`);
@@ -41,7 +42,7 @@ export function questionToMarkdown(q, n) {
 export function subjectToSources(subjectName, data) {
     const chapters = Array.isArray(data?.chapters) ? data.chapters : [];
     return chapters.map((ch, i) => {
-        const qs = Array.isArray(ch?.questions) ? ch.questions : [];
+        const qs = (Array.isArray(ch?.questions) ? ch.questions : []).filter(q => q && typeof q === 'object');
         return {
             id: `bank:${i}`,
             origin: 'bank',
@@ -54,19 +55,28 @@ export function subjectToSources(subjectName, data) {
     }).filter(s => s.count);
 }
 
-/* Tài liệu trong kho có thuộc môn đang chọn không (so tên môn bỏ dấu, chấp nhận viết tắt). */
-export function matchesSubject(docSubject, subjectName) {
-    const a = norm(docSubject), b = norm(subjectName);
-    if (!a || !b) return false;
-    if (a === b || a.includes(b) || b.includes(a)) return true;
-    const abbr = b.split(' ').map(w => w[0]).join('');
-    return a.replace(/\s/g, '') === abbr;
+/* Mức khớp tên môn (bỏ dấu): 2 = trùng tên hoặc viết tắt, 1 = tên này nằm trọn trong tên kia (theo từ), 0 = không khớp. */
+function subjectFit(a, b) {
+    if (!a || !b) return 0;
+    if (a === b || a.replace(/\s/g, '') === b.split(' ').map(w => w[0]).join('')) return 2;
+    return ` ${a} `.includes(` ${b} `) || ` ${b} `.includes(` ${a} `) ? 1 : 0;
+}
+/*
+ * Tài liệu trong kho có thuộc môn đang chọn không. allSubjects: mọi môn đang có, để "Kế toán" không bị gộp vào
+ * "Kế toán tài chính" khi cả hai môn cùng tồn tại (trùng tên thắng; khớp một phần thì chọn tên môn dài nhất nằm trong tên tài liệu).
+ */
+export function matchesSubject(docSubject, subjectName, allSubjects = []) {
+    const a = norm(docSubject), b = norm(subjectName), fit = subjectFit(a, b);
+    if (fit !== 1) return fit === 2;
+    const others = allSubjects.map(norm).filter(x => x !== b);
+    if (others.some(x => subjectFit(a, x) === 2)) return false;
+    return !(a.length > b.length && others.some(x => x.length > b.length && a.length > x.length && subjectFit(a, x)));
 }
 
 /* Tài liệu trong kho (đã duyệt) → nguồn dạng liên kết: AI chỉ thấy tên + mô tả, trừ khi mentor gắn nội dung. */
-export function documentsToSources(docs, subjectName) {
+export function documentsToSources(docs, subjectName, allSubjects = []) {
     return (docs || [])
-        .filter(d => d && d.status === 'approved' && matchesSubject(d.subject, subjectName))
+        .filter(d => d && d.status === 'approved' && matchesSubject(d.subject, subjectName, allSubjects))
         .map(d => ({
             id: `kho:${d.id}`,
             origin: 'kho',

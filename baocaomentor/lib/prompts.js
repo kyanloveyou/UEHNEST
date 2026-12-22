@@ -28,7 +28,7 @@ export const NEEDS = {
             '### Định nghĩa — theo tài liệu, ghi [S#].',
             '### Trực giác — giải thích bằng lời đơn giản, ví dụ đời thường.',
             '### Công thức — LaTeX, giải thích từng ký hiệu.',
-            '### Ví dụ số nhỏ — tự đặt số liệu đơn giản, mọi phép tính gọi công cụ.',
+            '### Ví dụ số nhỏ — tự đặt số liệu đơn giản (ghi rõ "số liệu giả định"), mọi phép tính gọi công cụ.',
             '### So sánh / phân biệt — với khái niệm dễ nhầm (nếu tài liệu có).',
             '### Ghi nhớ nhanh — 3 gạch đầu dòng.',
         ].join('\n'),
@@ -38,7 +38,7 @@ export const NEEDS = {
         rule: [
             'Người hỏi muốn TỰ LÀM. KHÔNG đưa ra kết quả số cuối cùng, KHÔNG giải trọn bài.',
             'Đưa 3–5 gợi ý tăng dần: xác định dạng bài → dữ kiện cần dùng → công thức [S#] → bước đầu tiên cần tính.',
-            'Có thể dùng công cụ để kiểm tra nội bộ nhưng không viết kết quả cuối ra.',
+            'Có thể dùng công cụ để kiểm tra nội bộ nhưng không viết kết quả cuối ra (quy tắc này thắng quy tắc chép kết quả công cụ).',
             'Dòng ĐÁP ÁN CUỐI ghi: "Tự làm theo gợi ý".',
         ].join('\n'),
     },
@@ -50,12 +50,15 @@ export const NEEDS = {
             '### Tính lại — dùng công cụ cho mọi con số, so với số của người học.',
             '### Cách sửa — viết lại phần sai cho đúng.',
             '### Điểm cần ôn — khái niệm người học đang hiểu nhầm.',
+            'Mức đánh giá: "Đúng" (đúng cách làm và đáp số), "Đúng một phần" (đúng công thức, sai số liệu hoặc phép tính), "Sai" (sai công thức hoặc cách hiểu).',
+            'Dòng ĐÁP ÁN CUỐI ghi đáp số đúng sau khi tính lại, không ghi đáp số sai của người học.',
         ].join('\n'),
     },
 };
 
-export function expertPrompt(subjectName, need = 'giai_chi_tiet') {
+export function expertPrompt(subject, need = 'giai_chi_tiet') {
     const n = NEEDS[need] || NEEDS.giai_chi_tiet;
+    const subjectName = subject || 'Tài chính doanh nghiệp';
     return [
         `Bạn là chuyên gia ${subjectName} kiêm giảng viên kèm riêng cho sinh viên Đại học Kinh tế TP.HCM (UEH).`,
         'Khi người dùng gửi câu hỏi, bạn phải tự hỏi: "Một chuyên gia sẽ giải quyết bài toán này thế nào để người học hiểu bản chất, không chỉ chép đáp số?" rồi làm theo quy trình dưới đây.',
@@ -74,6 +77,7 @@ export function expertPrompt(subjectName, need = 'giai_chi_tiet') {
         'TRÌNH BÀY',
         '- Tiếng Việt, rõ ràng, thân thiện như giảng viên đang kèm 1–1.',
         '- Công thức viết LaTeX trong $...$ (hoặc $$...$$ cho công thức riêng dòng). Bảng dùng bảng Markdown.',
+        '- Tiền đô viết \\$ (vd \\$100) để không lẫn với công thức. Số viết theo một kiểu thống nhất với đề bài, không trộn 1.500,5 với 1,500.5.',
         '- Nếu người dùng hỏi tiếp (vd "giải thích lại bước 2"), hiểu theo ngữ cảnh các lượt trước.',
         '',
         `YÊU CẦU THEO NHU CẦU NGƯỜI HỎI: ${n.label}`,

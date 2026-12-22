@@ -167,13 +167,20 @@ function payback(cashflows, rate) {
 /* ---- Máy tính biểu thức an toàn (không dùng eval) ---- */
 const FUNCS = {
     sqrt: Math.sqrt, ln: Math.log, log10: Math.log10, exp: Math.exp, abs: Math.abs,
-    min: Math.min, max: Math.max, pow: Math.pow, round: (x, d = 0) => Number(Math.round(Number(x + 'e' + d)) + 'e-' + d),
+    min: Math.min, max: Math.max, pow: Math.pow, round: roundTo,
 };
+/* Làm tròn d chữ số lẻ, nửa thì lên (xa số 0), kể cả số âm và số viết dạng 1e-7. */
+function roundTo(x, d = 0) {
+    if (!Number.isInteger(d) || Math.abs(d) > 15) throw new ToolError('round(x, d): d phải là số nguyên từ -15 đến 15');
+    if (!Number.isFinite(x)) return x;
+    const shift = (v, k) => { const [m, e = '0'] = String(v).split('e'); return Number(m + 'e' + (Number(e) + k)); };
+    return Math.sign(x) * shift(Math.round(shift(Math.abs(x), d)), -d);
+}
 
 function calc(expression) {
     if (typeof expression !== 'string' || !expression.trim()) throw new ToolError('expression trống');
     if (expression.length > 500) throw new ToolError('expression quá dài');
-    const src = expression.replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-');
+    const src = expression.replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-').replace(/[\u00a0\u2007\u2009\u202f\r\n]/g, ' ');
     let i = 0;
     const peek = () => { while (src[i] === ' ' || src[i] === '\t') i++; return src[i]; };
     const fail = msg => { throw new ToolError(`${msg} tại vị trí ${i} trong "${expression}"`); };
@@ -281,7 +288,13 @@ const TOOL_DECLARATIONS = [
     },
 ];
 
+/* Lũy thừa quá lớn cho ra Infinity/NaN: báo lỗi để AI kiểm lại tham số, không đưa vào bài giải. */
 function runTool(name, args = {}) {
+    const r = runToolRaw(name, args || {});
+    if ('value' in r && !Number.isFinite(r.value)) throw new ToolError('Kết quả vượt giới hạn tính toán, hãy kiểm tra lại lãi suất và số kỳ');
+    return r;
+}
+function runToolRaw(name, args) {
     switch (name) {
         case 'npv': return { value: npv(args.rate, args.cashflows) };
         case 'irr': return irr(args.cashflows);

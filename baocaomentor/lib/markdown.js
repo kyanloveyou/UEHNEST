@@ -20,24 +20,41 @@ function renderTex(tex, display, ctx) {
     }
 }
 
+const INLINE_RE = new RegExp('(`[^`\\n]+`)|' + MATH_RE.source, 'g');
+/* Mã và công thức được cất vào chỗ giữ (\u0001n\u0001) trước khi xử lý chữ đậm, nghiêng, link: dấu * hay $ bên trong không bị hiểu nhầm. */
 function inline(text, ctx) {
-    let out = '', last = 0;
-    for (const m of text.matchAll(MATH_RE)) {
-        out += inlineText(text.slice(last, m.index));
-        const display = m[1] !== undefined || m[2] !== undefined;
-        out += renderTex((m[1] ?? m[2] ?? m[3] ?? m[4]).trim(), display, ctx);
-        last = m.index + m[0].length;
-    }
-    return out + inlineText(text.slice(last));
+    const kept = [];
+    const keep = html => '\u0001' + (kept.push(html) - 1) + '\u0001';
+    const t = String(text).replace(/\u0001/g, '').replace(INLINE_RE, (all, code, a, b, c, d) => keep(code
+        ? '<code>' + esc(code.slice(1, -1)) + '</code>'
+        : renderTex((a ?? b ?? c ?? d).trim(), a !== undefined || b !== undefined, ctx)));
+    return inlineText(t).replace(/\u0001(\d+)\u0001/g, (_, k) => kept[k]);
 }
 function inlineText(t) {
-    return esc(t)
+    return esc(t.replace(/^\\(?=\d+[.)]\s)/, ''))
         .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
-        .replace(/(^|[^*\w])\*(?!\s)(.+?)(?<!\s)\*(?!\w)/g, '$1<em>$2</em>')
-        .replace(/`([^`]+)`/g, '<code>$1</code>')
+        .replace(/(^|[^*\w\\])\*(?!\s)(.+?)(?<![\s\\])\*(?!\w)/g, '$1<em>$2</em>')
         .replace(/\[\?\]/g, '<span class="unk" title="Không đọc được">[?]</span>')
         .replace(/\[⚠ ([^\]]+)\]/g, '<span class="unk">⚠ $1</span>')
-        .replace(/\\([$|#*\-])/g, '$1');
+        .replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s()<>]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
+        .replace(/\\(&gt;|[$|#*\-+_])/g, '$1');
+}
+
+/* Danh sách nhiều cấp: items [{ ind, tag, num, html, n }] liền nhau → <ul>/<ol> lồng theo độ thụt. */
+function listHtml(items) {
+    const build = (k, ind) => {
+        const { tag, num } = items[k], lis = [];
+        while (k < items.length && items[k].ind >= ind) {
+            if (items[k].ind > ind + 1 && lis.length) { const [sub, next] = build(k, items[k].ind); lis[lis.length - 1].sub += sub; k = next; continue; }
+            if (items[k].tag !== tag) break;
+            lis.push({ ...items[k], sub: '' }); k++;
+        }
+        const start = tag === 'ol' && num > 1 ? ' start="' + num + '"' : '';
+        return ['<' + tag + start + '>' + lis.map(li => '<li data-line="' + li.n + '">' + li.html + li.sub + '</li>').join('') + '</' + tag + '>', k];
+    };
+    let out = '';
+    for (let k = 0; k < items.length;) { const [h, next] = build(k, items[k].ind); out += h; k = next; }
+    return out;
 }
 
 /*
@@ -83,18 +100,48 @@ export function renderMarkdown(md) {
     const html = [];
     let para = [], list = null;
     const flushPara = () => { if (para.length) { html.push(`<p data-line="${para[0].n}">${para.map(p => { ctx.line = p.n; return inline(p.t, ctx); }).join('<br>')}</p>`); para = []; } };
-    const flushList = () => { if (list) { html.push(`<${list.tag}>${list.items.map(it => { ctx.line = it.n; return `<li data-line="${it.n}">${inline(it.t, ctx)}</li>`; }).join('')}</${list.tag}>`); list = null; } };
+    const flushList = () => { if (list) { html.push(listHtml(list)); list = null; } };
     for (let i = 0; i < lines.length; i++) {
         const n = i + 1, line = lines[i], t = line.trim();
-        if (t.startsWith('$$') && !(t.length > 4 && t.endsWith('$$'))) {
+        const fence = /^(`{3,}|~{3,})/.exec(t);
+        if (fence) {
+            flushPara(); flushList();
+            let j = i + 1;
+            while (j < lines.length && !lines[j].trim().startsWith(fence[1])) j++;
+            html.push('<pre data-line="' + n + '"><code>' + esc(lines.slice(i + 1, j).join('\n')) + '</code></pre>');
+            i = j;
+            continue;
+        }
+        if (t.startsWith('<!--') && !t.includes('-->')) { // ghi chú nhiều dòng: không hiện
+            const j = lines.findIndex((l, k) => k > i && l.includes('-->'));
+            if (j > 0) { flushPara(); flushList(); i = j; continue; }
+        }
+        // Khối $$ nhiều dòng. "$$a$$ + b" trên một dòng thì để phần chữ thường xử lý.
+        if (t.startsWith('$$') && !t.slice(2).includes('$$') || t === '$$') {
             flushPara(); flushList();
             const buf = [t.slice(2)]; let j = i + 1;
-            while (j < lines.length && !lines[j].trim().endsWith('$$')) buf.push(lines[j++]);
-            if (j < lines.length) buf.push(lines[j].trim().slice(0, -2));
-            else ctx.errors.push({ line: n, tex: t, msg: 'Khối $$ không được đóng' });
+            while (j < lines.length && !lines[j].includes('$$')) j++;
             ctx.line = n;
+            if (j < lines.length) {
+                const at = lines[j].indexOf('$$'), rest = lines[j].slice(at + 2);
+                buf.push(...lines.slice(i + 1, j), lines[j].slice(0, at));
+                if (rest.trim()) lines[j--] = rest; // chữ đứng sau $$ vẫn được hiện
+            } else {
+                ctx.errors.push({ line: n, tex: t, msg: 'Khối $$ không được đóng' });
+                j = i + 1; // chỉ lấy tới dòng trống, không nuốt hết phần sau của bài
+                while (j < lines.length && lines[j].trim()) j++;
+                buf.push(...lines.slice(i + 1, j)); j--;
+            }
             html.push(`<div data-line="${n}">${renderTex(buf.join('\n').trim(), true, ctx)}</div>`);
             i = Math.min(j, lines.length - 1);
+            continue;
+        }
+        if (/^>/.test(t)) {
+            flushPara(); flushList();
+            const q = [];
+            for (; i < lines.length && /^\s*>/.test(lines[i]); i++) { ctx.line = i + 1; q.push(inline(lines[i].replace(/^\s*>+\s?/, ''), ctx)); }
+            i--;
+            html.push(`<blockquote data-line="${n}">${q.join('<br>')}</blockquote>`);
             continue;
         }
         if (t.startsWith('|')) {
@@ -102,7 +149,7 @@ export function renderMarkdown(md) {
             const rows = [];
             while (i < lines.length && lines[i].trim().startsWith('|')) rows.push({ n: i + 1, cells: splitCells(lines[i]) }), i++;
             i--;
-            const sepIdx = rows.findIndex(r => r.cells.every(c => /^:?-{2,}:?$/.test(c)));
+            const sepIdx = rows.findIndex((r, k) => r.cells.every(c => (k === 1 ? /^:?-+:?$/ : /^:?-{2,}:?$/).test(c)));
             const header = sepIdx === 1 ? rows[0] : null;
             const body = rows.filter((r, k) => k !== sepIdx && r !== header);
             const width = header ? header.cells.length : Math.max(...rows.map(r => r.cells.length));
@@ -121,9 +168,9 @@ export function renderMarkdown(md) {
         const li = /^\s*([-*+]|\d+[.)])\s+(.*)$/.exec(line);
         if (li) {
             flushPara();
-            const tag = /\d/.test(li[1]) ? 'ol' : 'ul';
-            if (!list || list.tag !== tag) { flushList(); list = { tag, items: [] }; }
-            list.items.push({ n, t: li[2] });
+            ctx.line = n;
+            const ind = /^\s*/.exec(line)[0].replace(/\t/g, '    ').length;
+            (list ||= []).push({ n, ind, tag: /\d/.test(li[1]) ? 'ol' : 'ul', num: parseInt(li[1], 10) || 0, html: inline(li[2], ctx) });
             continue;
         }
         if (!t) { flushPara(); flushList(); continue; }
@@ -136,6 +183,24 @@ export function renderMarkdown(md) {
 
 /* ==================== DÒ CHỖ NGHI LỖI ==================== */
 const count = (s, re) => (String(s || '').match(re) || []).length;
+
+/* Có \frac nào thiếu tử hoặc mẫu không (kể cả khi tử có ngoặc lồng nhau). */
+function emptyFrac(l) {
+    for (const m of l.matchAll(/\\[dt]?frac(?![a-zA-Z])/g)) {
+        let i = m.index + m[0].length;
+        for (let k = 0; k < 2; k++) {
+            while (l[i] === ' ') i++;
+            if (i >= l.length || /[$}&]/.test(l[i])) return true;
+            if (l[i] === '\\') { i += /^\\([a-zA-Z]+|.)/.exec(l.slice(i))?.[0].length || 1; continue; }
+            if (l[i] !== '{') { i++; continue; }
+            const from = i + 1;
+            for (let depth = 0; i < l.length; i++) { if (l[i] === '\\') { i++; continue; } if (l[i] === '{') depth++; else if (l[i] === '}' && !--depth) break; }
+            if (!l.slice(from, i).trim()) return true;
+            i++;
+        }
+    }
+    return false;
+}
 
 export function analyze(raw, md, render, meta) {
     const flags = [];
@@ -179,14 +244,16 @@ export function analyze(raw, md, render, meta) {
         render.tables.forEach(t => t.bad.forEach(b => add('error', 'ai', b.line, `Bảng lệch cột: dòng có ${b.cells} ô, tiêu đề ${t.width} ô`)));
         md.split('\n').forEach((l, i) => {
             const n = i + 1;
-            const noBlock = l.replace(/\$\$/g, '').replace(/\\\$/g, '');
-            if (!/^\s*\|/.test(l) && count(noBlock, /\$/g) % 2 === 1 && !/^\s*\$\$|\$\$\s*$/.test(l)) add('error', 'ai', n, 'Dấu $ không khép: công thức bị cắt');
-            if (/\\frac\s*\{\s*\}|\\frac\s*\{[^{}]*\}\s*\{\s*\}|\\frac\s*(?![\s{\\\d])/.test(l)) add('error', 'ai', n, 'Phân số thiếu tử hoặc mẫu');
+            // Bỏ công thức hợp lệ, \$ và giá tiền ($100, 100$); $ còn lại là công thức bị cắt.
+            const lone = l.replace(/`[^`]*`/g, ' ').replace(MATH_RE, ' ').replace(/\$\$/g, '').replace(/\\\$/g, '').replace(/\$(?=\s?\d[\d.,]*(?![\w^_\\]))|(\d)\s?\$(?!\w)/g, '$1');
+            if (!/^\s*\|/.test(l) && count(lone, /\$/g) % 2 === 1 && !/^\s*\$\$|\$\$\s*$/.test(l)) add('error', 'ai', n, 'Dấu $ không khép: công thức bị cắt');
+            if (emptyFrac(l)) add('error', 'ai', n, 'Phân số thiếu tử hoặc mẫu');
             for (const m of l.matchAll(MATH_RE)) {
                 const tex = m[1] ?? m[2] ?? m[3] ?? m[4];
                 if (/[\w)}]\s*\/\s*\(?[\w\\]+\)?\s*[\^+\-]/.test(tex) && !/\\frac/.test(tex)) add('info', 'ai', n, `Phân số viết bằng “/” dễ hiểu sai thứ tự: ${tex.slice(0, 50)}`);
                 // KaTeX không coi ngoặc tròn/vuông lệch là lỗi, nhưng thường là dấu hiệu công thức bị cắt.
-                const t2 = tex.replace(/\\[{}()[\]]|\\left.|\\right./g, '');
+                // Khoảng nửa mở như (0, 1] là đúng.
+                const t2 = tex.replace(/\\[{}()[\]]|\\left.|\\right./g, '').replace(/[([][^()[\]]*[,;][^()[\]]*[)\]]/g, '');
                 if (count(t2, /\(/g) !== count(t2, /\)/g) || count(t2, /\[/g) !== count(t2, /\]/g)) add('error', 'ai', n, `Công thức vỡ: ngoặc không khớp — “${tex.slice(0, 60)}”`);
             }
             if (/\[\?\]/.test(l)) add('warn', 'ai', n, 'Có chỗ không đọc được [?]');
@@ -194,7 +261,9 @@ export function analyze(raw, md, render, meta) {
             if (/\[hình \d+\]/.test(l)) add('info', 'ai', n, 'Có hình: nếu hình là công thức hay bảng thì phải nhập lại');
             if (/[\uE000-\uF8FF\uFFFD]/.test(l)) add('error', 'ai', n, 'Còn ký tự lạ chưa giải mã được');
             const plain = l.replace(MATH_RE, ' ');
-            if (/[µ¸¹»¼½¾ÆÇÈÉÊËÌÎÏÐÑÒÓÔÕÖ×ØÜÝÞß]/.test(plain) && vnScore(plain).good < vnScore(plain).words * 0.6) add('warn', 'ai', n, 'Có thể còn chữ phông cũ chưa giải mã');
+            // Chỉ xét các từ có ký tự nghi ngờ: "Ý KIẾN WACC NPV" là chữ đúng dù có nhiều từ viết tắt.
+            const odd = (plain.replace(/(^|[\s\d])×(?=[\s\d]|$)/g, '$1').match(/[^\s.,;:!?()"“”]*[µ¸¹»¼½¾ÆÇÈÉÊËÌÎÏÐÑÒÓÔÕÖ×ØÜÝÞß][^\s.,;:!?()"“”]*/g) || []);
+            if (odd.length && odd.filter(w => !vnScore(w).good).length > odd.length * 0.4) add('warn', 'ai', n, 'Có thể còn chữ phông cũ chưa giải mã');
         });
         // Công thức nhiều tầng bị tách dòng (code đọc PDF báo về): chỉ vào đúng dòng trong bản đã sửa
         const mdLines = md.split('\n');
@@ -206,10 +275,13 @@ export function analyze(raw, md, render, meta) {
     }
 
     // --- So ký hiệu giữa hai bên ---
+    // "_" trong tên file, link không phải chỉ số dưới. Hai bản lọc như nhau để so được với nhau.
+    const noNames = s => String(s || '').replace(/https?:\S+|\S+\.(?:docx?|pdf|xlsx?|pptx?|txt|md|png|jpe?g)\b/gi, ' ');
+    const rawText = noNames(raw), mdText = noNames(md);
     const sym = [
         ['Σ (tổng)', count(raw, /[Σ∑]/g), count(md, /\\sum|[Σ∑]/g)],
         ['Mũ ^', count(raw, /[\^⁰¹²³⁴⁵⁶⁷⁸⁹ⁿᵗ]/g), count(md, /\^/g)],
-        ['Chỉ số dưới _', count(raw, /[_₀₁₂₃₄₅₆₇₈₉ₜₙ]/g), count(md, /(?<!\\)_/g)],
+        ['Chỉ số dưới _', count(rawText, /[_₀₁₂₃₄₅₆₇₈₉ₜₙ]/g), count(mdText, /(?<!\\)_/g)],
         ['Căn √', count(raw, /√/g), count(md, /\\sqrt|√/g)],
         ['Phân số', count(raw, /\//g), count(md, /\\[dt]?frac/g)],
         ['± ≤ ≥ ≠', count(raw, /[±≤≥≠]/g), count(md, /\\pm|\\le(q)?\b|\\ge(q)?\b|\\neq?\b|[±≤≥≠]/g)],

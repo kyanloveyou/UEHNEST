@@ -112,9 +112,17 @@ export function decodeSymbol(s) {
     return out;
 }
 
-/* Ký tự vùng riêng U+F020–F0FF trong văn bản thường: gần như luôn là phông Symbol bị mất bảng mã. */
+/* Phông Wingdings: dấu đầu dòng, dấu tích. */
+const DINGBAT = { 0x6C: '●', 0x6E: '■', 0x6F: '□', 0x71: '□', 0x76: '❖', 0xA7: '▪', 0xA8: '□', 0xD8: '➢', 0xE0: '→', 0xE8: '➔', 0xF0: '⇨', 0xFB: '✗', 0xFC: '✓', 0xFD: '☒', 0xFE: '☑' };
+const decodeDingbat = s => [...s].map(ch => /\s/.test(ch) ? ch : DINGBAT[byteOf(ch)] || '•').join('');
+
+/*
+ * Ký tự vùng riêng U+F020–F0FF trong văn bản thường: thường là phông Symbol bị mất bảng mã.
+ * Riêng dấu đầu dòng và dấu tích đứng một mình là của Wingdings (Symbol đọc nhầm thành ♣ ¬ }).
+ */
 export function fixPrivateUse(s) {
-    return s.replace(/[\uF020-\uF0FF]/g, ch => {
+    return s.replace(/(^|\n)(\s*)[\uF06C\uF06E\uF076\uF0A7\uF0B7\uF0D8\uF0E8\uF0FC](?=\s)/g, '$1$2•')
+        .replace(/(?<=^|\s)[\uF0A7\uF0A8\uF0D8\uF0E8\uF0FB\uF0FC\uF0FE](?=\s|$)/g, ch => DINGBAT[ch.charCodeAt(0) - 0xF000]).replace(/[\uF020-\uF0FF]/g, ch => {
         const b = ch.charCodeAt(0) - 0xF000;
         return SYMBOL[b] ?? (b < 0x80 ? String.fromCharCode(b) : ch);
     });
@@ -127,6 +135,7 @@ export function fontKind(name) {
     if (/^\.?Vn[A-Z]/.test(n)) return { enc: 'tcvn3', upper: /H$/.test(n.split(/[,-]/)[0]) };
     if (/^VNI[-_ ]/i.test(n)) return { enc: 'vni', upper: false };
     if (/^Symbol(MT)?$|^Symbol[-,]/i.test(n)) return { enc: 'symbol' };
+    if (/^(Wingdings|Webdings)/i.test(n)) return { enc: 'symbol', dingbat: true };
     return null;
 }
 
@@ -134,7 +143,7 @@ export function decodeByFont(s, kind) {
     if (!kind) return s;
     if (kind.enc === 'tcvn3') return decodeTcvn3(s, kind);
     if (kind.enc === 'vni') return decodeVni(s, kind);
-    if (kind.enc === 'symbol') return decodeSymbol(s);
+    if (kind.enc === 'symbol') return kind.dingbat ? decodeDingbat(s) : decodeSymbol(s);
     return s;
 }
 
@@ -221,11 +230,17 @@ export function autoDecode(text) {
     }, []).map(p => { if (p.keep) return p.t; const r = decodeStretch(p.t); enc ||= r.enc; return r.text; }).join('');
     return { text: out, enc };
 }
+/* Phông in hoa .VnTimeH gõ "CH¦¥NG", "Tµi": chữ thường có dấu hiển thị thành chữ hoa. Từ toàn chữ hoa thì đổi cả dấu sang hoa. */
+function tcvn3Caps(s) {
+    const t = decodeTcvn3(s);
+    if (!/[a-z]/.test(s) && /[A-Z].*[A-Z]/s.test(s)) return t.toUpperCase();
+    return t.replace(/[\p{L}\p{M}]+/gu, w => !/[a-z]/.test(w) && /[A-Z].*[A-Z]/.test(w) ? w.toUpperCase() : w);
+}
 function decodeStretch(s) {
     if (!/[\u00A0-\u00FF\uF0A0-\uF0FF]/.test(s)) return { text: s, enc: null };
     const base = vnScore(s).good;
     let best = { text: s, enc: null, good: base };
-    for (const [enc, fn] of [['tcvn3', decodeTcvn3], ['vni', decodeVni]]) {
+    for (const [enc, fn] of [['tcvn3', decodeTcvn3], ['tcvn3', tcvn3Caps], ['vni', decodeVni]]) {
         const t = fn(s);
         const g = vnScore(t).good;
         if (g > best.good) best = { text: t, enc, good: g };

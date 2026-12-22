@@ -65,7 +65,13 @@ export async function onRequest(context) {
   if (path.startsWith(MENTOR_PATH + '/')) {
     const rest = path.slice(MENTOR_PATH.length); // bắt đầu bằng "/"
     if (BLOCKED_FILE.test(rest) || rest.toLowerCase().startsWith('/test/')) return notFound();
-    return fromAssets(env, request, '/baocaomentor' + rest);
+    const res = await fromAssets(env, request, '/baocaomentor' + rest);
+    // Trang mentor không được nhúng vào trang khác (chống lừa bấm), trình duyệt không tự đoán kiểu file.
+    res.headers.set('content-security-policy', "frame-ancestors 'none'; base-uri 'self'; object-src 'none'");
+    res.headers.set('x-frame-options', 'DENY');
+    res.headers.set('x-content-type-options', 'nosniff');
+    res.headers.set('referrer-policy', 'no-referrer');
+    return res;
   }
 
   // Đường cũ của dashboard: đưa về trang chủ (trang chủ tự chuyển sang đường mới).

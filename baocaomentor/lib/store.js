@@ -63,16 +63,18 @@ export function createLocalStore(dbName = 'uehnest_mentor') {
     const open = () => dbp || (dbp = new Promise((resolve, reject) => {
         const req = indexedDB.open(dbName, 1);
         req.onupgradeneeded = () => NAMES.forEach(n => { if (!req.result.objectStoreNames.contains(n)) req.result.createObjectStore(n, { keyPath: 'id' }); });
-        req.onsuccess = () => resolve(req.result);
+        // Trang mở ở tab khác nâng cấp hoặc trình duyệt đóng kho: bỏ kết nối cũ, lần sau mở lại.
+        req.onsuccess = () => { const db = req.result; db.onversionchange = () => { db.close(); dbp = null; }; db.onclose = () => { dbp = null; }; resolve(db); };
         req.onerror = () => reject(req.error || new Error('Trình duyệt chặn IndexedDB'));
-    }));
+        req.onblocked = () => reject(new Error('Kho dữ liệu đang bị tab khác giữ, hãy đóng các tab UEHNEST khác rồi thử lại'));
+    }).catch(e => { dbp = null; throw e; }));
     const tx = async (name, mode, fn) => {
         const db = await open();
         return new Promise((resolve, reject) => {
             const t = db.transaction(name, mode);
             const r = fn(t.objectStore(name));
             t.oncomplete = () => resolve(r?.result);
-            t.onerror = () => reject(t.error);
+            t.onerror = t.onabort = () => reject(t.error || new Error('Không lưu được'));
         });
     };
     return {
