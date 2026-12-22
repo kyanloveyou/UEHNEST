@@ -18,6 +18,7 @@ import { buildIndex } from './lib/retrieval.js';
 import { gradeAnswer, finalAnswer } from './lib/grade.js';
 import { makeGeminiGen, runDeep, runGeneral, runTranscribe } from './lib/ai.js';
 import { NEEDS } from './lib/prompts.js';
+import { describeCall, cleanToolText } from './lib/toolview.js';
 import { createFirestoreStore, createLocalStore, RULES_SNIPPET, sourceTooLong } from './lib/store.js';
 import { subjectToSources, documentsToSources, defaultSubject } from './lib/library.js';
 
@@ -570,7 +571,7 @@ function answerCard(r, { key, general = false, grade, runId } = {}) {
     if (r.refused) warns.push('Thư viện nguồn chưa có nội dung khớp: AI không trả lời để tránh bịa.');
     if (r.truncated || r.stopNote) warns.push(`Phần trả lời dưới đây có thể thiếu: ${esc(r.stopNote || 'quá dài')}.`);
     if (r.suspiciousNumbers?.length) warns.push(`Có số không đến từ câu hỏi, nguồn hay công cụ tính (nghi AI tự nhẩm): ${r.suspiciousNumbers.map(esc).join(', ')}`);
-    const tools = r.toolCalls?.length ? `<details><summary>Phép tính do code thực hiện (${r.toolCalls.length})</summary><div class="scroll-x"><table class="list tools"><tr><th>Hàm</th><th>Tham số</th><th>Kết quả</th></tr>${r.toolCalls.map(t => `<tr><td>${esc(t.name)}</td><td>${esc(JSON.stringify(t.args))}</td><td>${t.ok ? esc(JSON.stringify(t.result)) : '<span class="status err">' + esc(t.error) + '</span>'}</td></tr>`).join('')}</table></div></details>` : '';
+    const tools = r.toolCalls?.length ? `<details><summary>Phép tính do code thực hiện (${r.toolCalls.length})</summary><div class="scroll-x"><table class="list tools"><tr><th>Phép tính</th><th>Kết quả</th></tr>${r.toolCalls.map(t => { const d = describeCall(t); return `<tr><td class="md">${renderMarkdown(d.call).html}</td><td>${t.ok ? esc(d.result) : '<span class="status err">' + esc(d.result) + '</span>'}</td></tr>`; }).join('')}</table></div></details>` : '';
     const srcs = r.sources?.length ? `<details><summary>Nguồn đã dùng (${r.sources.length})</summary><div class="stack" style="gap:6px;margin-top:8px">${r.sources.map(s => `<div class="src"><button type="button" class="cite" data-cite="${key}:${s.tag}">${s.tag}</button> <b>${esc(s.title)}</b> <span class="muted">— ${esc(s.source || 'không ghi nguồn')}</span></div>`).join('')}</div></details>` : '';
     return `<article class="answer${general ? ' general' : ''}">
         <div class="colhead" style="margin:0"><b>${general ? '<span class="tag a">A</span> AI thường (không nguồn)' : '<span class="tag b">B</span> UEHNEST chuyên sâu'}</b><span class="muted">${(r.ms / 1000).toFixed(1)} giây · ${r.usage?.input || 0}/${r.usage?.output || 0} token</span></div>
@@ -679,7 +680,7 @@ $('hist-table').addEventListener('click', async e => {
         const r = CHATS.find(x => x.id === v.dataset.chatView); if (!r) return;
         await katexReady();
         $('dlg-title').textContent = fmtTime(r.createdAt);
-        $('dlg-body').innerHTML = `<div class="bubble-q" style="max-width:100%">${esc(r.question)}</div><p class="muted">Nguồn: ${esc((r.b?.cited || []).join('; ') || '—')}</p><div class="md">${renderMarkdown(r.b?.answer || r.b?.error || '').html}</div>${r.a ? `<hr><p><span class="tag a">A</span> AI thường</p><div class="md">${renderMarkdown(r.a.answer || r.a.error || '').html}</div>` : ''}`;
+        $('dlg-body').innerHTML = `<div class="bubble-q" style="max-width:100%">${esc(r.question)}</div><p class="muted">Nguồn: ${esc((r.b?.cited || []).join('; ') || '—')}</p><div class="md">${renderMarkdown(cleanToolText(r.b?.answer || r.b?.error)).html}</div>${r.a ? `<hr><p><span class="tag a">A</span> AI thường</p><div class="md">${renderMarkdown(cleanToolText(r.a.answer || r.a.error)).html}</div>` : ''}`;
         $('dlg').showModal();
     }
     if (d && confirm('Xoá lượt hỏi này khỏi lịch sử?')) { try { await STORE.del('chats', d.dataset.chatDel); loadHistory(); } catch (err) { alert(err.message); } }

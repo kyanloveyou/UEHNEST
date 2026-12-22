@@ -6,6 +6,7 @@
  */
 import { TOOL_DECLARATIONS, safeRunTool } from './finance.js';
 import { search } from './retrieval.js';
+import { cleanToolText } from './toolview.js';
 import { auditNumbers } from './grade.js';
 import { expertPrompt, FINAL_LINE, TRANSCRIBE_PROMPT } from './prompts.js';
 
@@ -117,7 +118,7 @@ export async function runGeneral({ gen, question }) {
     const t0 = Date.now();
     const resp = await gen({ contents: [{ role: 'user', parts: [{ text: `${question}\n\n${FINAL_LINE}` }] }], generationConfig: { temperature: 0.2 } });
     const { content, finishReason } = candidateContent(resp);
-    return { answer: requireText(textOf(content), finishReason), truncated: finishReason === 'MAX_TOKENS', stopNote: stopNote(finishReason), usage: usageOf(resp), ms: Date.now() - t0 };
+    return { answer: cleanToolText(requireText(textOf(content), finishReason)), truncated: finishReason === 'MAX_TOKENS', stopNote: stopNote(finishReason), usage: usageOf(resp), ms: Date.now() - t0 };
 }
 
 /*
@@ -185,7 +186,7 @@ export async function runDeep({ gen, question, history = [], index, subjectName,
     const historyText = history.map(h => `${h.q}\n${h.a}`).join('\n');
     const suspiciousNumbers = auditNumbers(answer, { allowedText: `${question}\n${docBlock}\n${historyText}`, toolValues });
     return {
-        answer, truncated: finish === 'MAX_TOKENS', stopNote: stopNote(finish), toolCalls, suspiciousNumbers, usage, ms: Date.now() - t0, refused: false,
+        answer: cleanToolText(answer), truncated: finish === 'MAX_TOKENS', stopNote: stopNote(finish), toolCalls, suspiciousNumbers, usage, ms: Date.now() - t0, refused: false,
         sources: sources.map(({ tag, docId, title, source, idx, text, score }) => ({ tag, docId, title, source, idx, score, excerpt: text.slice(0, 900) })),
     };
 }

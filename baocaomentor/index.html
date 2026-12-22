@@ -123,7 +123,9 @@
         details > summary { cursor: pointer; font-weight: 600; }
         .src { padding: 8px 10px; border-radius: 12px; background: var(--surface-2); font-size: 13px; }
         .src pre { white-space: pre-wrap; font-size: 12.5px; margin: 6px 0 0; color: var(--ink-2); }
-        .tools td, .tools th { font-family: 'JetBrains Mono', monospace; font-size: 12px; }
+        .tools td.md p { margin: 0; }
+        .tools td:last-child { font-weight: 600; }
+        .md .katex .base { margin-block: 3px; } /* công thức dài xuống dòng không đè lên nhau */
         .checks { display: flex; flex-wrap: wrap; gap: 8px; }
         .checks label { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: var(--surface-2); box-shadow: inset 0 0 0 2px var(--line); font-size: 13px; cursor: pointer; }
         .checks input:checked + span { color: var(--teal); font-weight: 700; }
@@ -188,6 +190,10 @@
             input[type=text], input[type=password], input[type=number], select, textarea, textarea.code { font-size: 16px; }
             .colhead { flex-wrap: wrap; }
             .md, .flags li, table.list, .md table { font-size: 15.5px; }
+            .tools tr, .tools td { display: block; }
+            .tools tr:first-child { display: none; }
+            .tools td:first-child { border-bottom: 0; padding-bottom: 0; }
+            .tools td:last-child::before { content: "Kết quả: "; font-weight: 400; }
             .md table { display: block; overflow-x: auto; }
             .raw { font-size: 14px; }
             .raw .ln { grid-template-columns: 30px 1fr; }

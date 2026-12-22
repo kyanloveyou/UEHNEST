@@ -26,7 +26,7 @@ function systemPromptB(subjectName) {
         '3. Giải từng bước, đánh số "Bước 1", "Bước 2"...',
         '4. MỌI phép tính số, kể cả cộng trừ đơn giản, phải gọi công cụ (npv, irr, pv, fv, pmt, payback, calc). Không được tự nhẩm. Chép đúng kết quả công cụ trả về, khi trình bày làm tròn tối đa 4 chữ số thập phân.',
         '5. Lãi suất truyền vào công cụ ở dạng thập phân (12% = 0.12).',
-        '6. Viết công thức bằng LaTeX trong $...$.',
+        '6. Viết công thức và phép tính bằng LaTeX trong $...$. Không chép tên công cụ, lệnh gọi hay JSON vào bài.',
         `7. ${FINAL_LINE}`,
     ].join('\n');
 }
