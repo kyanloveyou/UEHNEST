@@ -9,7 +9,9 @@ export function decodeEntities(s) {
     return s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e) => {
         if (e[0] === '#') {
             const cp = e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
-            return Number.isFinite(cp) && cp >= 0 && cp <= 0x10ffff ? String.fromCodePoint(cp) : m;
+            // Ký tự điều khiển và nửa ký tự ghép không được phép trong XML: bỏ.
+            if (cp < 32 && ![9, 10, 13].includes(cp) || cp >= 0xD800 && cp <= 0xDFFF) return '';
+            return cp >= 0 && cp <= 0x10ffff ? String.fromCodePoint(cp) : m;
         }
         return ENT[e] ?? m;
     });
@@ -18,7 +20,7 @@ export function decodeEntities(s) {
 export function parseXml(src) {
     const root = { name: '#root', attrs: {}, children: [] };
     const stack = [root];
-    const re = /<!--[\s\S]*?-->|<\?[\s\S]*?\?>|<!\[CDATA\[([\s\S]*?)\]\]>|<!DOCTYPE[^>]*>|<\/([^\s>]+)\s*>|<([^\s/>]+)((?:\s+[^\s=/>]+\s*=\s*(?:"[^"]*"|'[^']*'))*)\s*(\/?)>|([^<]+)/g;
+    const re = /<!--[\s\S]*?-->|<\?[\s\S]*?\?>|<!\[CDATA\[([\s\S]*?)\]\]>|<!DOCTYPE(?:[^>[]|\[[^\]]*\])*>|<\/([^\s>]+)\s*>|<([^\s/>]+)((?:\s+[^\s=/>]+\s*=\s*(?:"[^"]*"|'[^']*'))*)\s*(\/?)>|([^<]+)/g;
     let m;
     while ((m = re.exec(src))) {
         const top = stack[stack.length - 1];

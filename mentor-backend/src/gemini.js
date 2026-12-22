@@ -33,7 +33,7 @@ const MAX_WAIT = 15000;     // Gemini bắt chờ lâu hơn thì chuyển model 
  * không gọi, không chờ quá hạn đó. Hết giờ (timeout) thì không thử lại vì sẽ chỉ lặp lại việc chờ.
  */
 async function generate({ apiKey, model, baseUrl, body, timeoutMs = 60000, deadline = Infinity, attempts = 3, fetchImpl = fetch, sleep = ms => new Promise(r => setTimeout(r, ms)), random = Math.random }) {
-    const url = `${baseUrl.replace(/\/$/, '')}/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+    const url = `${baseUrl.replace(/\/+$/, '')}/v1beta/models/${encodeURIComponent(model)}:generateContent`;
     let lastErr;
     for (let attempt = 0; attempt < attempts; attempt++) {
         const left = deadline - Date.now();
@@ -44,6 +44,7 @@ async function generate({ apiKey, model, baseUrl, body, timeoutMs = 60000, deadl
         try {
             const res = await fetchImpl(url, {
                 method: 'POST',
+                redirect: 'error', // không mang key theo khi bị chuyển hướng
                 headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
                 body: JSON.stringify(body),
                 signal: ctrl.signal,

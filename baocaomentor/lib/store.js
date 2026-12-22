@@ -5,13 +5,29 @@
  * Gói Spark miễn phí dùng được cả hai cách, không cần Cloud Functions.
  */
 
-export const RULES_SNIPPET = `    // UEHNEST — trang /baocaomentor (dán vào trong khối match /databases/{database}/documents { ... })
-    match /mentorLab/{document=**} {
-      allow read, write: if request.auth != null
-        && request.auth.token.email in [
-          'khaianhxuanai@khaidayyhub.com'
-          // , 'idmentor@khaidayyhub.com'   ← thêm tài khoản mentor khác ở đây
-        ];
+/*
+ * Ai được vào: giống hệt isMentor() trong app.js và dashboard (tài khoản admin chính, claim admin, hoặc quyền tạm còn hạn trong tempAdmins).
+ * Cấp hay thu quyền ở dashboard là đủ, không phải sửa rules. Email nội bộ không nhận được thư nên không đòi email_verified;
+ * thay vào đó chỉ email @khaidayyhub.com mới được tra trong tempAdmins.
+ */
+export const RULES_SNIPPET = `    // UEHNEST — trang mentor (dán vào trong khối match /databases/{database}/documents { ... })
+    // Nếu trước đây đã dán khối "match /mentorLab/..." cũ thì xoá khối cũ đi.
+    match /mentorLab/root/{kind}/{id} {
+      function email() { return request.auth.token.get('email', '').lower(); }
+      function appId() { return '1:391963324847:web:0f2a0f49af7710f67a3f5a'; }
+      function tempAdmin() {
+        return /databases/$(database)/documents/artifacts/$(appId())/public/data/tempAdmins/$(email().split('@')[0]);
+      }
+      function hasTempRole() {
+        return email().matches('[^@]+@khaidayyhub[.]com') && exists(tempAdmin())
+          && get(tempAdmin()).data.role in ['mod', 'admin', 'main_admin']
+          && get(tempAdmin()).data.expiresAt > request.time.toMillis();
+      }
+      function isMentor() {
+        return request.auth != null && (request.auth.token.get('admin', false) == true
+          || email() == 'khaianhxuanai@khaidayyhub.com' || hasTempRole());
+      }
+      allow read, write: if kind in ['sources', 'chats', 'ailog', 'shots'] && isMentor();
     }`;
 
 /* Firestore giới hạn 1.048.576 byte mỗi document và tính theo UTF-8: chữ Việt có dấu chiếm 2–3 byte. Chừa chỗ cho tiêu đề, nguồn... */
@@ -27,6 +43,9 @@ export function sourceTooLong(content) {
 
 const stamped = obj => { const now = Date.now(); return { ...obj, id: obj.id || newId(), updatedAt: now, createdAt: obj.createdAt || now }; };
 
+/* Danh sách trả về có thêm .more = true khi còn mục cũ hơn chưa tải. */
+const cut = (all, limit) => Object.assign(all.slice(0, limit), { more: all.length > limit });
+
 export const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 export function createFirestoreStore(F, db) {
@@ -36,8 +55,8 @@ export function createFirestoreStore(F, db) {
         mode: 'cloud',
         async probe() { await F.getDocs(F.query(col('sources'), F.limit(1))); },
         async list(name, { limit = 300 } = {}) {
-            const snap = await F.getDocs(F.query(col(name), F.orderBy('updatedAt', 'desc'), F.limit(limit)));
-            return snap.docs.map(d => ({ id: d.id, ...d.data() }));
+            const snap = await F.getDocs(F.query(col(name), F.orderBy('updatedAt', 'desc'), F.limit(limit + 1)));
+            return cut(snap.docs.map(d => ({ id: d.id, ...d.data() })), limit);
         },
         async get(name, id) { const s = await F.getDoc(ref(name, id)); return s.exists() ? { id: s.id, ...s.data() } : null; },
         async put(name, obj) {
@@ -82,7 +101,7 @@ export function createLocalStore(dbName = 'uehnest_mentor') {
         async probe() { await open(); },
         async list(name, { limit = 300 } = {}) {
             const all = await tx(name, 'readonly', s => s.getAll());
-            return (all || []).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)).slice(0, limit);
+            return cut((all || []).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)), limit);
         },
         async get(name, id) { return (await tx(name, 'readonly', s => s.get(id))) || null; },
         async put(name, obj) {

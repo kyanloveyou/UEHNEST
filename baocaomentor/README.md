@@ -1,4 +1,6 @@
-# /baocaomentor — khu riêng cho mentor
+# baocaomentor — khu riêng cho mentor
+
+Địa chỉ trên web: `https://uehnest.id.vn/ef22f1y62zcs777r/` (đặt ở `functions/_middleware.js`). Mở thẳng `/baocaomentor/` trên web sẽ ra 404.
 
 Chạy hoàn toàn trên trình duyệt + Firebase **gói Spark (miễn phí)**, không cần Cloud Functions.
 
@@ -11,14 +13,41 @@ Chạy hoàn toàn trên trình duyệt + Firebase **gói Spark (miễn phí)**,
 ## Bật lưu chung cho cả nhóm
 
 Mặc định nếu Firestore chưa cho phép, dữ liệu lưu trong trình duyệt (IndexedDB) của từng người.
-Để dùng chung: Firebase Console → Firestore → Rules, dán đoạn trong `lib/store.js` (`RULES_SNIPPET`, trang cũng có nút “Cách bật lưu chung”) vào trong khối `match /databases/{database}/documents { … }`, thêm email mentor, bấm Publish. Không cần Blaze.
+Để dùng chung: Firebase Console → Firestore → Rules, dán đoạn trong `lib/store.js` (`RULES_SNIPPET`, trang cũng có nút “Cách bật lưu chung”) vào trong khối `match /databases/{database}/documents { … }`, xoá khối `mentorLab` cũ nếu có, bấm Publish. Không cần Blaze.
+
+### Ai được vào
+
+Trang (`isMentor()` trong `app.js`), dashboard và `RULES_SNIPPET` dùng chung một luật:
+
+1. tài khoản admin chính `khaianhxuanai@khaidayyhub.com`, hoặc
+2. tài khoản có custom claim `admin=true`, hoặc
+3. tài khoản nội bộ `<id>@khaidayyhub.com` được cấp quyền `mod`/`admin`/`main_admin` ở dashboard (`tempAdmins/<id>`) và **còn hạn**. Bản ghi không có hạn coi như hết hạn.
+
+- Email nội bộ không nhận được thư nên không đòi xác minh email. Đừng thêm `email_verified` vào rules, sẽ khoá luôn mentor.
+- `tempAdmins` **phải chỉ admin chính ghi được**. Nếu rules cho tài khoản thường ghi vào đó thì ai cũng tự cấp quyền được.
+- Rules chỉ mở `sources`, `chats`, `ailog`, `shots`; phần của `mentor-backend` (`kb`, `runs`, `usage`, `meta`) vẫn đóng với trình duyệt.
+- Đổi luật thì sửa cả ba nơi.
 
 ## AI và API key
 
 - Mỗi mentor dán Gemini API key của mình (Google AI Studio, miễn phí) ở “Cài đặt AI”. Key nằm trong `sessionStorage` (hoặc `localStorage` nếu tick “Ghi nhớ”), gửi thẳng tới Google qua header `x-goog-api-key`, không lưu lên Firestore.
 - Nếu đã nhập key ở trang chính trong cùng tab thì trang dùng lại key đó.
-- Khi có gói Blaze: chuyển sang key chung ở server bằng cách thay hàm `gen` trong `app.js` bằng hàm gọi Cloud Function (mã server mẫu ở `mentor-backend/`). Các phần còn lại giữ nguyên.
 - Repo đang công khai nên nội dung prompt trong `lib/prompts.js` ai cũng đọc được trên GitHub (trang không hiển thị nó).
+
+## Chuyển sang server (chưa làm)
+
+`mentor-backend/` là một server riêng, **không thay thẳng vào `gen` được**: nó không có lệnh "gọi Gemini hộ", mà nhận cả việc
+(`transcribe`, `compare`…) rồi tự tìm tài liệu, gọi AI, chấm và lưu. Muốn dùng phải sửa trang để gọi các lệnh đó và chuyển dữ liệu:
+
+| | Trang này (đang chạy) | `mentor-backend` |
+| --- | --- | --- |
+| Nguồn tài liệu | `mentorLab/root/sources`, cùng ngân hàng đề và kho của UEHNEST | `mentorLab/root/kb` (không đọc ngân hàng đề) |
+| Lượt hỏi | `chats`, có hỏi nối tiếp và chọn nhu cầu | `runs`, mỗi câu độc lập |
+| Nhật ký | `ailog` | `ailog` (cùng chỗ, khác cách lưu ảnh) |
+| Ảnh nhật ký | `shots/<mã mục>_<số>`, trường `data` | `ailog/<mã mục>/shots/<số>`, trường `dataUrl` |
+| Quyền | như mục "Ai được vào" | admin chính, claim `admin`, hoặc biến `MENTOR_EMAILS` (chưa đọc `tempAdmins`) |
+
+Trước khi nối: gắn Firebase App Check vào trang và lên gói Blaze (xem `mentor-backend/README.md`).
 
 ## Kiểm thử
 

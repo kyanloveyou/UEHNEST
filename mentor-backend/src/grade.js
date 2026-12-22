@@ -136,6 +136,7 @@ function normText(s) {
  * - Còn lại: so trọn cụm từ (bỏ dấu), có xét từ phủ định; chỉ khớp một phần thì để chấm tay.
  */
 function gradeAnswer(answerText, expected, tolPct = 1) {
+    if (!Number.isFinite(tolPct) || tolPct < 0) tolPct = 1;
     const exp = String(expected || '').trim();
     if (!exp) return { verdict: 'khong_ro', mode: 'none', got: '', reason: 'Chưa nhập đáp án chuẩn' };
     const fa = finalAnswer(answerText);
@@ -183,7 +184,9 @@ function auditNumbers(answer, { allowedText = '', toolValues = [] } = {}) {
         if (!byRaw.has(n.raw)) byRaw.set(n.raw, []);
         byRaw.get(n.raw).push(n.value);
     }
-    const matches = value => allowed.some(a => {
+    // Bỏ qua dấu: "chi 1000" và dòng tiền -1000 là cùng một số.
+    const matches = signed => allowed.some(x => {
+        const value = Math.abs(signed), a = Math.abs(x);
         // Chấp nhận làm tròn khi trình bày (vd 0.123456 -> 12,35%) và đổi đơn vị %.
         for (const scale of [1, 100, 0.01]) {
             const v = a * scale;

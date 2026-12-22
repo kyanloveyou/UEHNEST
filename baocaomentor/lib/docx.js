@@ -142,11 +142,13 @@ export async function docxToMarkdown(zip) {
             else if (c.name === 'w:noBreakHyphen') { md += '-'; raw += '-'; }
             else if (c.name === 'w:sym') {
                 const sf = attr(c, 'w:font') || '';
-                const code = parseInt(attr(c, 'w:char') || '0', 16);
-                raw += String.fromCharCode(code);
-                if (/symbol/i.test(sf)) { md += decodeSymbol(String.fromCharCode(code)); stats.symbol++; }
-                else if (/wingdings|webdings/i.test(sf)) md += '•';
-                else md += fixPrivateUse(String.fromCharCode(code));
+                const code = parseInt(attr(c, 'w:char') || '', 16);
+                if (!(code >= 32 && code <= 0xFFFF)) continue; // mã hỏng
+                const ch = String.fromCharCode(code);
+                raw += ch;
+                if (/symbol/i.test(sf)) { md += decodeSymbol(ch); stats.symbol++; }
+                else if (/wingdings|webdings/i.test(sf)) md += decodeByFont(ch, fontKind('Wingdings'));
+                else md += fixPrivateUse(ch);
             } else if (c.name === 'w:object') {
                 const ole = find(c, 'o:OLEObject');
                 const prog = attr(ole, 'ProgID') || '';

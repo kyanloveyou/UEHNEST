@@ -47,7 +47,7 @@ export function decodeTcvn3(s, { upper = false } = {}) {
 }
 
 /* ---------- VNI: chữ gốc + byte dấu đứng sau ---------- */
-const C = { circ: '\u0302', breve: '\u0306', horn: '\u031B', grave: '\u0300', acute: '\u0301', hook: '\u0309', tilde: '\u0303', dot: '\u0323' };
+const C = { circ: '\u0302', breve: '\u0306', grave: '\u0300', acute: '\u0301', hook: '\u0309', tilde: '\u0303', dot: '\u0323' };
 const VNI_MARKS = {
     'â': [C.circ], 'ê': [C.breve], 'ù': [C.acute], 'ø': [C.grave], 'û': [C.hook], 'õ': [C.tilde], 'ï': [C.dot],
     'á': [C.circ, C.acute], 'à': [C.circ, C.grave], 'å': [C.circ, C.hook], 'ã': [C.circ, C.tilde], 'ä': [C.circ, C.dot],
@@ -69,7 +69,7 @@ const fits = (base, marks) => {
 
 export function decodeVni(s, { upper = false } = {}) {
     const out = [];
-    for (const raw of s) {
+    for (const raw of String(s).normalize('NFC')) { // "â" gõ rời (a + dấu mũ) vẫn phải nhận ra là một mã VNI
         const ch = String.fromCodePoint(byteOf(raw));
         const prev = out[out.length - 1];
         const marks = VNI_MARKS[ch];
@@ -98,10 +98,10 @@ const SYMBOL = {
     0xC0: 'ℵ', 0xC1: 'ℑ', 0xC2: 'ℜ', 0xC3: '℘', 0xC4: '⊗', 0xC5: '⊕', 0xC6: '∅', 0xC7: '∩', 0xC8: '∪', 0xC9: '⊃',
     0xCA: '⊇', 0xCB: '⊄', 0xCC: '⊂', 0xCD: '⊆', 0xCE: '∈', 0xCF: '∉', 0xD0: '∠', 0xD1: '∇', 0xD5: '∏', 0xD6: '√',
     0xD7: '⋅', 0xD8: '¬', 0xD9: '∧', 0xDA: '∨', 0xDB: '⇔', 0xDC: '⇐', 0xDD: '⇑', 0xDE: '⇒', 0xDF: '⇓',
-    0xE0: '◊', 0xE1: '⟨', 0xE5: '∑', 0xE6: '(', 0xE7: '', 0xE8: '(', 0xE9: '[', 0xEA: '', 0xEB: '[', 0xEC: '{', 0xED: '{', 0xEE: '{', 0xEF: '',
-    0xF1: '⟩', 0xF2: '∫', 0xF3: '∫', 0xF4: '', 0xF5: '', 0xF6: ')', 0xF7: '', 0xF8: ')', 0xF9: ']', 0xFA: '', 0xFB: ']', 0xFC: '}', 0xFD: '}', 0xFE: '}',
+    0xE0: '◊', 0xE1: '⟨', 0xE5: '∑', 0xE6: '(', 0xE7: '', 0xE8: '', 0xE9: '[', 0xEA: '', 0xEB: '', 0xEC: '{', 0xED: '', 0xEE: '', 0xEF: '',
+    0xF1: '⟩', 0xF2: '∫', 0xF3: '∫', 0xF4: '', 0xF5: '', 0xF6: ')', 0xF7: '', 0xF8: '', 0xF9: ']', 0xFA: '', 0xFB: '', 0xFC: '}', 0xFD: '', 0xFE: '',
 };
-/* Mảnh ngoặc lớn (⎛⎜⎝) ghép thành ngoặc thường; mảnh giữa bỏ đi. */
+/* Ngoặc lớn ghép từ nhiều mảnh (⎛⎜⎝): chỉ mảnh trên cùng thành ngoặc thường, mảnh giữa và dưới bỏ đi để không bị "((". */
 
 export function decodeSymbol(s) {
     let out = '';
@@ -132,9 +132,9 @@ export function fixPrivateUse(s) {
 export function fontKind(name) {
     const n = String(name || '').replace(/^[A-Z]{6}\+/, '').trim();
     // .VnTime, .VnArial, VnTimeH-Bold… ; đuôi H là phông chữ in hoa (.VnTimeH).
-    if (/^\.?Vn[A-Z]/.test(n)) return { enc: 'tcvn3', upper: /H$/.test(n.split(/[,-]/)[0]) };
+    if (/^\.?Vn[A-Z0-9]/.test(n)) return { enc: 'tcvn3', upper: /H$/.test(n.split(/[,-]/)[0]) };
     if (/^VNI[-_ ]/i.test(n)) return { enc: 'vni', upper: false };
-    if (/^Symbol(MT)?$|^Symbol[-,]/i.test(n)) return { enc: 'symbol' };
+    if (/^Symbol(PS|Std)?(MT)?$|^Symbol(PS|Std)?(MT)?[-,]/i.test(n)) return { enc: 'symbol' };
     if (/^(Wingdings|Webdings)/i.test(n)) return { enc: 'symbol', dingbat: true };
     return null;
 }
@@ -254,6 +254,8 @@ export function normalizeText(s) {
     return String(s || '')
         .replace(/[\uFB00-\uFB06]/g, ch => ch.normalize('NFKC'))
         .replace(/[\u00A0\u2007\u202F]/g, ' ')
+        .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
+        .replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, '')
         .replace(/\u00AD/g, '')
         .normalize('NFC');
 }

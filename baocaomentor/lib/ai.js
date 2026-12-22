@@ -2,7 +2,7 @@
  * Gọi AI cho trang mentor.
  * Hiện tại (gói Firebase Spark, chưa có Cloud Functions): mỗi mentor dùng Gemini API key CỦA RIÊNG MÌNH,
  * key chỉ nằm trong trình duyệt của người đó (sessionStorage), gửi qua header x-goog-api-key thẳng tới Google.
- * Khi có gói Blaze: thay `gen` bằng hàm gọi Cloud Function (xem mentor-backend/), phần còn lại giữ nguyên.
+ * mentor-backend/ là một server riêng với bộ lệnh và chỗ lưu khác, không thay thẳng vào `gen` được (xem README, mục "Chuyển sang server").
  */
 import { TOOL_DECLARATIONS, safeRunTool } from './finance.js';
 import { search } from './retrieval.js';
@@ -25,13 +25,13 @@ export function makeGeminiGen({ getKey, model = 'gemini-3.5-flash-lite', fallbac
     return async function gen(body, { timeoutMs = 90000, totalMs = Math.round(timeoutMs * 1.5), deadline = Infinity, signal } = {}) {
         const key = String(getKey() || '').trim().replace(/[^\w.-]/g, ''); // giữ dấu chấm của key dạng AQ.…
         if (!key) throw new AiError('Chưa nhập Gemini API key (mục “Cài đặt AI” ở đầu trang).', 401);
-        const models = [model, ...fallbacks.filter(m => m !== model)];
+        const models = [...new Set([model, ...fallbacks])].filter(Boolean);
         const end = Math.min(deadline, Date.now() + totalMs);
         const cancelled = () => new AiError('Đã huỷ yêu cầu.', 499);
         const errs = []; // mọi lỗi đã gặp, để cuối cùng báo lỗi đáng chú ý nhất chứ không phải lỗi sau cùng
         let offline = 0;
         outer: for (const m of models) {
-            const url = `${baseUrl}/v1beta/models/${encodeURIComponent(m)}:generateContent`;
+            const url = `${baseUrl.replace(/\/+$/, '')}/v1beta/models/${encodeURIComponent(m)}:generateContent`;
             for (let attempt = 0; attempt < 2; attempt++) {
                 if (signal?.aborted) throw cancelled();
                 const left = end - Date.now();
@@ -209,7 +209,8 @@ export async function runTranscribe({ gen, mimeType, dataBase64, draft = '' }) {
     const resp = await gen({ contents: [{ role: 'user', parts }], generationConfig: { temperature: 0 } }, { timeoutMs: 180000, totalMs: 240000 });
     const { content, finishReason } = candidateContent(resp);
     let text = requireText(textOf(content), finishReason).trim();
-    const fence = /^```(?:markdown|md)?\s*\n([\s\S]*?)\n```$/i.exec(text);
+    // Bài bị cắt giữa chừng thì không có dấu ``` đóng.
+    const fence = /^```(?:markdown|md)?\s*\n([\s\S]*?)\n```$/i.exec(text) || /^```(?:markdown|md)?\s*\n((?:(?!```)[\s\S])*)$/i.exec(text);
     if (fence) text = fence[1];
     return { markdown: text, truncated: !!stopNote(finishReason), stopNote: stopNote(finishReason), usage: usageOf(resp), ms: Date.now() - t0 };
 }

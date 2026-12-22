@@ -123,7 +123,8 @@ async function runTranscribe({ gen, mimeType, dataBase64, docxXml }) {
     const resp = await gen({ contents: [{ role: 'user', parts }], generationConfig: { temperature: 0, maxOutputTokens: MAX_TRANSCRIBE_TOKENS } });
     const { content, finishReason } = candidateContent(resp);
     let text = requireText(textOf(content), finishReason).trim();
-    const fence = /^```(?:markdown|md)?\s*\n([\s\S]*?)\n```$/i.exec(text);
+    // Bài bị cắt giữa chừng thì không có dấu ``` đóng.
+    const fence = /^```(?:markdown|md)?\s*\n([\s\S]*?)\n```$/i.exec(text) || /^```(?:markdown|md)?\s*\n((?:(?!```)[\s\S])*)$/i.exec(text);
     if (fence) text = fence[1];
     return { markdown: text, truncated: finishReason === 'MAX_TOKENS', usage: usageOf(resp), ms: Date.now() - t0 };
 }

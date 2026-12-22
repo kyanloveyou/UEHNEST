@@ -40,11 +40,17 @@ export function questionToMarkdown(q, n) {
 
 /* Mỗi chương của môn → một nguồn. */
 export function subjectToSources(subjectName, data) {
-    const chapters = Array.isArray(data?.chapters) ? data.chapters : [];
+    const chapters = Array.isArray(data?.chapters) ? data.chapters : [], used = new Map();
+    // Mã theo tên chương, không theo thứ tự: chèn thêm chương thì lựa chọn của mentor không bị lệch sang chương khác.
+    const idOf = (name, i) => {
+        const key = norm(name || '').replace(/ /g, '-') || `chuong-${i + 1}`, n = (used.get(key) || 0) + 1;
+        used.set(key, n);
+        return `bank:${key}${n > 1 ? `-${n}` : ''}`;
+    };
     return chapters.map((ch, i) => {
         const qs = (Array.isArray(ch?.questions) ? ch.questions : []).filter(q => q && typeof q === 'object');
         return {
-            id: `bank:${i}`,
+            id: idOf(ch?.name, i),
             origin: 'bank',
             title: clean(ch?.name || `Chương ${i + 1}`),
             source: `Ngân hàng đề UEHNEST — ${subjectName}`,

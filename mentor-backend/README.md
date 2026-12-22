@@ -1,20 +1,20 @@
-# mentor-backend — server cho trang nội bộ `/baocaomentor`
+# mentor-backend — server cho trang mentor (thư mục `baocaomentor/`)
 
-> **Hiện chưa dùng.** Project đang ở gói Spark nên trang `/baocaomentor` chạy không cần server
-> (xem `baocaomentor/README.md`). Thư mục này để dành cho khi lên gói Blaze: deploy hàm này rồi
-> thay hàm `gen` trong `baocaomentor/app.js` bằng lệnh gọi Cloud Function để dùng key chung ở server.
+> **Hiện chưa dùng.** Project đang ở gói Spark nên trang mentor chạy không cần server
+> (xem `baocaomentor/README.md`). Thư mục này để dành cho khi lên gói Blaze. Bộ lệnh và chỗ lưu dữ liệu khác trang hiện tại,
+> nên deploy xong còn phải sửa trang; bảng đối chiếu ở `baocaomentor/README.md`, mục "Chuyển sang server".
 
 Một Cloud Function duy nhất: `mentor_api` (callable, Gen 2, vùng `asia-southeast1`).
 
 - **Quyền:** mọi lệnh đều kiểm ở server. Chỉ được gọi khi đăng nhập Firebase **và** thuộc một trong ba nhóm:
-  tài khoản admin chính (`khaianhxuanai@khaidayyhub.com`), tài khoản có custom claim `admin=true`,
+  tài khoản admin chính (biến `MAIN_ADMIN_EMAIL`, mặc định `khaianhxuanai@khaidayyhub.com`), tài khoản có custom claim `admin=true`,
   hoặc email nằm trong biến `MENTOR_EMAILS`. Tài khoản thường nhận lỗi `permission-denied`.
   Email nội bộ `<id>@khaidayyhub.com` không nhận được thư nên không cần xác minh; email thật (Gmail...) phải đã xác minh.
 - **Nguồn gọi:** chỉ nhận yêu cầu từ `https://uehnest.id.vn` và bắt buộc Firebase App Check. Trang web **chưa gắn App Check**:
   gắn trước khi nối trang với hàm này, hoặc tạm đặt `MENTOR_APP_CHECK=off` trong `.env`.
 - **API key:** Gemini API key lưu ở Secret Manager (`GEMINI_API_KEY`), chỉ hàm đọc được.
-  Trình duyệt không bao giờ thấy key; trang `/baocaomentor` chỉ chứa cấu hình web công khai của Firebase.
-- **Dữ liệu:** `mentorLab/root/{kb,runs,ailog,usage}` trong Firestore, chỉ hàm (Admin SDK) đọc/ghi.
+  Trình duyệt không bao giờ thấy key; trang mentor chỉ chứa cấu hình web công khai của Firebase.
+- **Dữ liệu:** `mentorLab/root/{kb,runs,ailog,usage,meta}` trong Firestore, chỉ hàm (Admin SDK) đọc/ghi.
   Ảnh chụp ở phần nhật ký được nén và lưu trong Firestore, **không** dùng Cloud Storage.
 - **Giới hạn:** tính theo số lần gọi Gemini thật (một lượt so sánh thường tốn 3–6 lần, gọi lỗi không tính): mỗi tài khoản
   `MENTOR_DAILY_LIMIT`/ngày (300), cả nhóm `MENTOR_GLOBAL_DAILY_LIMIT`/ngày (1000), và `MENTOR_PER_MINUTE` yêu cầu/phút (10).
@@ -56,11 +56,14 @@ firebase deploy --only functions:mentor:mentor_api
 Codebase `mentor` tách riêng nên lệnh trên **không** đụng tới các hàm khác của project.
 Nếu CLI hỏi có xoá hàm nào không thuộc codebase này, chọn **No**.
 
-Sau đó merge PR để file `baocaomentor/index.html` lên web, mở `https://uehnest.id.vn/baocaomentor/`.
+Lệnh trên chỉ đưa server lên. Trang mentor (`https://uehnest.id.vn/ef22f1y62zcs777r/`) chưa gọi tới hàm này.
+
+Các lệnh: `whoami`, `transcribe`, `compare`, `runs.list`, `runs.grade`, `kb.list`, `kb.get`, `kb.save`, `kb.delete`, `ailog.add`,
+`ailog.list`, `ailog.shots`, `ailog.delete`. Ba lệnh `*.list` trả từng trang: còn `nextCursor` thì gửi lại `cursor` = giá trị đó.
 
 ### Firestore rules
 
-Không cần thêm rule: trình duyệt không đọc/ghi `mentorLab` trực tiếp. Chỉ cần chắc rằng rules hiện tại
+Hàm này không cần rule nào (Admin SDK bỏ qua rules). Trang mentor thì có đoạn rules riêng, xem `baocaomentor/README.md`. Chỉ cần chắc rằng rules hiện tại
 **không** có khối mở toàn bộ kiểu `match /{document=**} { allow read, write: if request.auth != null; }`.
 Nếu có, thêm điều kiện loại trừ `mentorLab` hoặc thu hẹp khối đó, vì một rule `allow` ở bất kỳ đâu cũng mở quyền.
 
@@ -69,14 +72,10 @@ Nếu có, thêm điều kiện loại trừ `mentorLab` hoặc thu hẹp khối
 ```bash
 npm test                                   # hàm tài chính, tìm tài liệu, chấm điểm, vòng gọi công cụ
 firebase emulators:start --only auth,firestore,functions
-python3 -m http.server 8099      # chạy ở thư mục gốc repo, rồi mở http://localhost:8099/baocaomentor/?emu=1
-# (trang chỉ nối emulator khi chạy ở localhost và có ?emu)
 ```
 
 Trong emulator có thể trỏ `GEMINI_BASE_URL` (file `.env.local`, không commit) tới một server giả để chạy không cần key.
 
-## Thư viện bên thứ ba (đều có license mở, nạp từ CDN, không chép code)
+## Thư viện bên thứ ba
 
-firebase-functions, firebase-admin (Apache-2.0) · Firebase JS SDK (Apache-2.0) · KaTeX (MIT) ·
-pdf.js (Apache-2.0) · mammoth (BSD-2-Clause) · JSZip (MIT/GPLv3 dual, dùng theo MIT) · tesseract.js (Apache-2.0).
-Phần còn lại (BM25, hàm tài chính, máy tính biểu thức, trình hiển thị Markdown, các quy tắc dò lỗi) tự viết.
+firebase-functions, firebase-admin (Apache-2.0), cài qua npm. Phần còn lại (BM25, hàm tài chính, máy tính biểu thức, chấm điểm) tự viết.

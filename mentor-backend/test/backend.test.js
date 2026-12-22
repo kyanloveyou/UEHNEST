@@ -187,3 +187,32 @@ test('Kho: chỉ mục nạp lại ngay khi instance khác sửa, dừng khi qu�
     store.set('mentorLab/root/meta/kb', { rev: 200 });
     const big = await call('whoami'); assert.equal(big.kbTruncated, true); assert.ok(big.kbVerified < 45);
 });
+
+test('Kho: không tạo lại tài liệu đã xoá', async () => {
+    const doc = { title: 'A', source: 'S', content: 'x', verified: true };
+    await assert.rejects(call('kb.save', { ...doc, id: 'mat' }), e => e.code === 'not-found');
+    assert.equal(store.has('mentorLab/root/kb/mat'), false);
+    const { id } = await call('kb.save', doc);
+    await call('kb.save', { ...doc, id, title: 'B' }); assert.equal(store.get('mentorLab/root/kb/' + id).title, 'B');
+});
+
+test('Nhật ký: bỏ loại lỗi trùng, từ chối mức độ lạ, danh sách chia trang', async () => {
+    const log = { tool: 'ChatGPT', errorTypes: ["Sai công thức", "Sai công thức"], severity: 'Nặng', prompt: 'p' };
+    await call('ailog.add', log);
+    const [saved] = [...store].filter(([p]) => p.startsWith('mentorLab/root/ailog/')).map(([, v]) => v);
+    assert.deepEqual(saved.errorTypes, ["Sai công thức"]);
+    await assert.rejects(call('ailog.add', { ...log, severity: 'Khủng khiếp' }), /Mức độ/);
+    store.clear();
+    for (const c of ['ailog', 'runs']) {
+        for (let i = 0; i < 203; i++) store.set('mentorLab/root/' + c + '/d' + i, { createdAt: i });
+        const p1 = await call(c + '.list'); assert.equal(p1.items.length, 200);
+        const p2 = await call(c + '.list', { cursor: p1.nextCursor });
+        assert.deepEqual([p2.items.map(x => x.id), p2.nextCursor], [['d2', 'd1', 'd0'], null]);
+    }
+});
+
+test('Gemini: địa chỉ phải là https, không theo chuyển hướng', async () => {
+    let opt; reply = (_, o) => { opt = o; return say('ĐÁP ÁN CUỐI: B'); };
+    await call('compare', { question: 'x' }); assert.equal(opt.redirect, 'error');
+    params.GEMINI_BASE_URL = 'http://la.vn'; try { await assert.rejects(call('compare', { question: 'x' }), /https/); } finally { delete params.GEMINI_BASE_URL; }
+});

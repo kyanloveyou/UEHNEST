@@ -65,8 +65,15 @@ const CMD = {
     alpha: 'α', beta: 'β', gamma: 'γ', delta: 'δ', epsilon: 'ε', varepsilon: 'ε', zeta: 'ζ', eta: 'η', theta: 'θ', vartheta: 'ϑ', iota: 'ι', kappa: 'κ',
     lambda: 'λ', mu: 'μ', nu: 'ν', xi: 'ξ', pi: 'π', rho: 'ρ', sigma: 'σ', tau: 'τ', upsilon: 'υ', phi: 'ϕ', varphi: 'φ', chi: 'χ', psi: 'ψ', omega: 'ω',
     Gamma: 'Γ', Delta: 'Δ', Theta: 'Θ', Lambda: 'Λ', Xi: 'Ξ', Pi: 'Π', Sigma: 'Σ', Phi: 'Φ', Psi: 'Ψ', Omega: 'Ω',
+    supset: '⊃', subseteq: '⊆', supseteq: '⊇', setminus: '∖', land: '∧', wedge: '∧', lor: '∨', vee: '∨', neg: '¬', lnot: '¬', therefore: '∴', because: '∵',
+    uparrow: '↑', downarrow: '↓', leftrightarrow: '↔', longrightarrow: '→', implies: '⇒', Leftarrow: '⇐', iff: '⇔', mapsto: '↦', gg: '≫', ll: '≪', simeq: '≃',
+    leqslant: '≤', geqslant: '≥', ast: '*', star: '⋆', bullet: '•', prime: '′', ell: 'ℓ', Re: 'ℜ', Im: 'ℑ', aleph: 'ℵ', oplus: '⊕', otimes: '⊗', varnothing: '∅',
+    lbrace: '{', rbrace: '}', lbrack: '[', rbrack: ']', checkmark: '✓', limits: '', nolimits: '', scriptstyle: '', nonumber: '',
     quad: ' ', qquad: '  ', hat: '', bar: '', overline: '', underline: '', tilde: '', vec: '', dot: '', boxed: '', displaystyle: '', textstyle: '',
 };
+
+/* Dấu bao quanh của từng loại ma trận; loại khác (aligned, gathered...) không có. */
+const ENV = { bmatrix: '[]', pmatrix: '()', vmatrix: '||', Vmatrix: '‖‖', Bmatrix: '{}', cases: ['{', ''] };
 
 const CMD_RE = /^\\([a-zA-Z]+|[\s\S]|$)/;
 
@@ -98,11 +105,15 @@ export function texToPlain(tex) {
             if (['frac', 'dfrac', 'tfrac'].includes(name)) { const a = texToPlain(readArg()), b = texToPlain(readArg()); out += `${P(a)}/${P(b)}`; }
             else if (name === 'genfrac') { readArg(); readArg(); readArg(); readArg(); const a = texToPlain(readArg()), b = texToPlain(readArg()); out += `${P(a)} / ${P(b)}`; }
             else if (name === 'sqrt') { let n = ''; const j = s[i] === '[' ? s.indexOf(']', i) : -1; if (j > 0) { n = s.slice(i + 1, j); i = j + 1; } else if (s[i] === '[') { out += '√'; continue; } out += (n ? script(n, SUP, '^') : '') + '√' + P(texToPlain(readArg())); }
-            else if (['text', 'mathrm', 'mathbf', 'mathit', 'operatorname', 'textbf', 'textit', 'mbox'].includes(name)) out += texToPlain(readArg()).replace(/\\ /g, ' ');
+            else if (['text', 'mathrm', 'mathbf', 'mathit', 'operatorname', 'textbf', 'textit', 'mbox', 'mathcal', 'mathbb', 'mathsf', 'mathfrak'].includes(name)) out += texToPlain(readArg().replace(/(?<!\\)&/g, '\\&')).replace(/\\ /g, ' ');
             else if (name === 'left' || name === 'right' || name === 'middle' || /^[bB]igg?[lr]?$/.test(name)) { const d = readArg(); out += d === '.' ? '' : texToPlain(d); }
             else if (name === 'underset' || name === 'overset') { const a = texToPlain(readArg()), b = texToPlain(readArg()); out += name === 'underset' ? `${b}_${P(a)}` : `${b}^${P(a)}`; }
-            else if (['underbrace', 'overbrace', 'hat', 'bar', 'overline', 'underline', 'tilde', 'vec', 'dot', 'ddot', 'boxed', 'phantom', 'acute', 'grave', 'check', 'breve'].includes(name)) out += name === 'phantom' ? (readArg(), '') : texToPlain(readArg());
-            else if (name === 'begin' || name === 'end') readArg();
+            else if (['underbrace', 'overbrace', 'hat', 'bar', 'overline', 'underline', 'tilde', 'widehat', 'widetilde', 'overrightarrow', 'vec', 'dot', 'ddot', 'boxed', 'phantom', 'acute', 'grave', 'check', 'breve'].includes(name)) out += name === 'phantom' ? (readArg(), '') : texToPlain(readArg());
+            else if (name === 'begin' || name === 'end') {
+                const env = readArg();
+                if (env === 'array' && name === 'begin') readArg(); // cách căn cột
+                out += (ENV[env] || ['', ''])[name === 'begin' ? 0 : 1];
+            }
             else if (name === '\\') out += '; ';
             else if ([',', ';', ':', '!', ' '].includes(name)) out += name === '!' ? '' : ' ';
             else if (name.length === 1) out += name;
@@ -138,7 +149,7 @@ export function mergeAdjacentMath(line) {
     let prev;
     do {
         prev = line;
-        line = line.replace(/(?<!\\)\$([^$\n]+)\$([ ]*[+\-−=/*×·<>≤≥][ ]*|[ ]*)\$([^$\n]+)\$/, (_, a, op, b) => `$${a}${op.trim() ? ` ${mathText(op.trim())} ` : ' '}${b}$`);
+        line = line.replace(/(?<!\\)\$([^$\n]+)\$([ ]*[+\-−=/*×·<>≤≥][ ]*|[ ]*)\$([^$\n]+)\$/, (_, a, op, b) => `$${a}${op.trim() ? ` ${mathText(op.trim())} ` : op ? '\\ ' : ' '}${b}$`); // có dấu cách giữa hai công thức thì giữ, để "x y" không thành "xy"
     } while (line !== prev);
     return line;
 }

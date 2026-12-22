@@ -38,7 +38,7 @@ const TIMEOUT_S = 300;
 const AI_BUDGET_MS = 240e3; // hạn chung cho mọi lần gọi AI trong một yêu cầu, chừa thời gian lưu kết quả
 
 const INTERNAL_DOMAIN = '@khaidayyhub.com';
-const MAIN_ADMIN_EMAIL = 'khaianhxuanai' + INTERNAL_DOMAIN;
+const MAIN_ADMIN_EMAIL = defineString('MAIN_ADMIN_EMAIL', { default: 'khaianhxuanai' + INTERNAL_DOMAIN });
 const SUBJECT = { id: 'tcdn', name: 'Tài chính doanh nghiệp' };
 
 const root = db.collection('mentorLab').doc('root');
@@ -52,7 +52,7 @@ function requireMentor(auth) {
     // Tài khoản tạo trên web có email nội bộ dạng <id>@khaidayyhub.com, không nhận được thư nên không thể xác minh.
     // Email thật (Gmail...) thì phải xác minh, để người khác không đăng ký trước bằng email có trong danh sách.
     const trusted = auth.token.email_verified === true || email.endsWith(INTERNAL_DOMAIN);
-    const listed = email === MAIN_ADMIN_EMAIL || (!!email && list.includes(email));
+    const listed = !!email && email === MAIN_ADMIN_EMAIL.value().trim().toLowerCase() || (!!email && list.includes(email));
     if (listed && !trusted && auth.token.admin !== true) throw new HttpsError('permission-denied', 'Email này chưa được xác minh');
     const ok = auth.token.admin === true || listed;
     if (!ok) throw new HttpsError('permission-denied', 'Trang này chỉ dành cho tài khoản admin');
@@ -114,8 +114,10 @@ const ts = v => (v && typeof v.toMillis === 'function' ? v.toMillis() : null);
 function makeGen() {
     const apiKey = GEMINI_API_KEY.value();
     if (!apiKey) throw new HttpsError('failed-precondition', 'Chưa cấu hình GEMINI_API_KEY trên server');
+    const baseUrl = GEMINI_BASE_URL.value();
+    if (!IN_EMULATOR && !/^https:\/\//i.test(baseUrl)) throw new HttpsError('failed-precondition', 'GEMINI_BASE_URL phải bắt đầu bằng https://');
     return ({ deadline, timeoutMs }) => createGen({
-        apiKey, baseUrl: GEMINI_BASE_URL.value(), deadline, timeoutMs,
+        apiKey, baseUrl, deadline, timeoutMs,
         models: [GEMINI_MODEL.value(), ...GEMINI_FALLBACK_MODELS.value().split(',')],
     });
 }
@@ -173,6 +175,19 @@ async function loadIndex() {
         if (snap.docs.length < KB_PAGE) return { index: buildIndex(docs), count: docs.length, truncated: false };
         last = snap.docs[snap.docs.length - 1].id;
     }
+}
+
+/* Đọc danh sách theo trang, mới nhất trước. Trang sau: gửi lại cursor = nextCursor. fields: chỉ đọc các cột này. */
+async function listPage(name, { orderBy, size, cursor, fields }) {
+    let q = col(name).orderBy(orderBy, 'desc').limit(size);
+    if (fields) q = q.select(...fields);
+    if (cursor) {
+        const from = await col(name).doc(docId(cursor)).get();
+        if (!from.exists) throw new HttpsError('failed-precondition', 'Danh sách vừa thay đổi, hãy tải lại từ đầu');
+        q = q.startAfter(from);
+    }
+    const { docs } = await q.get();
+    return { docs, nextCursor: docs.length === size ? docs[size - 1].id : null };
 }
 
 /* ---------- các hành động ---------- */
@@ -234,10 +249,11 @@ const actions = {
         return { id: ref.id, a: A, b: B };
     },
 
-    async 'runs.list'() {
-        const snap = await col('runs').orderBy('createdAt', 'desc').limit(200).get();
+    async 'runs.list'({ data }) {
+        const { docs, nextCursor } = await listPage('runs', { orderBy: 'createdAt', size: 200, cursor: data.cursor });
         return {
-            items: snap.docs.map(d => {
+            nextCursor,
+            items: docs.map(d => {
                 const x = d.data();
                 return {
                     id: d.id, question: x.question, expected: x.expected, model: x.model, createdBy: x.createdBy, createdAt: ts(x.createdAt),
@@ -258,20 +274,13 @@ const actions = {
         return { ok: true };
     },
 
-    /* Không đọc cột content (tới 900 KB mỗi tài liệu). Trang sau: gửi lại cursor = nextCursor. */
+    /* Không đọc cột content (tới 900 KB mỗi tài liệu). */
     async 'kb.list'({ data }) {
-        const size = 100;
-        let q = col('kb').orderBy('updatedAt', 'desc').select('title', 'source', 'verified', 'chars', 'updatedBy', 'updatedAt').limit(size);
-        if (data.cursor) {
-            const from = await col('kb').doc(docId(data.cursor)).get();
-            if (!from.exists) throw new HttpsError('failed-precondition', 'Danh sách vừa thay đổi, hãy tải lại từ đầu');
-            q = q.startAfter(from);
-        }
-        const { docs } = await q.get();
+        const { docs, nextCursor } = await listPage('kb', { orderBy: 'updatedAt', size: 100, cursor: data.cursor, fields: ['title', 'source', 'verified', 'chars', 'updatedBy', 'updatedAt'] });
         return {
             // chars là null với tài liệu lưu từ trước khi có cột này; lưu lại là có.
             items: docs.map(d => { const x = d.data(); return { id: d.id, title: x.title, source: x.source, verified: !!x.verified, chars: x.chars ?? null, updatedBy: x.updatedBy, updatedAt: ts(x.updatedAt) }; }),
-            nextCursor: docs.length === size ? docs[size - 1].id : null,
+            nextCursor,
         };
     },
 
@@ -296,6 +305,7 @@ const actions = {
         };
         doc.chars = doc.content.length;
         const ref = data.id ? col('kb').doc(docId(data.id)) : col('kb').doc();
+        if (data.id && !(await ref.get()).exists) throw new HttpsError('not-found', 'Tài liệu này đã bị xoá, hãy lưu thành tài liệu mới');
         const batch = db.batch();
         batch.set(ref, doc, { merge: true });
         bumpKb(batch);
@@ -314,9 +324,10 @@ const actions = {
     async 'ailog.add'({ user, data }) {
         const tool = str(data.tool, 'Công cụ', 40, { required: true });
         if (!AI_TOOLS.includes(tool)) throw new HttpsError('invalid-argument', 'Công cụ không hợp lệ');
-        const errorTypes = strList(data.errorTypes, 'Loại lỗi', ERROR_TYPES.length, 60);
+        const errorTypes = [...new Set(strList(data.errorTypes, 'Loại lỗi', ERROR_TYPES.length, 60))];
         if (!errorTypes.length || errorTypes.some(t => !ERROR_TYPES.includes(t))) throw new HttpsError('invalid-argument', 'Chọn ít nhất một loại lỗi hợp lệ');
-        const severity = SEVERITY.includes(data.severity) ? data.severity : 'Vừa';
+        const severity = str(data.severity, 'Mức độ', 20) || 'Vừa';
+        if (!SEVERITY.includes(severity)) throw new HttpsError('invalid-argument', 'Mức độ không hợp lệ');
         const shots = Array.isArray(data.screenshots) ? data.screenshots : [];
         if (shots.length > 3) throw new HttpsError('invalid-argument', 'Tối đa 3 ảnh');
         shots.forEach(s => {
@@ -344,9 +355,9 @@ const actions = {
         return { id: ref.id };
     },
 
-    async 'ailog.list'() {
-        const snap = await col('ailog').orderBy('createdAt', 'desc').limit(1000).get();
-        return { items: snap.docs.map(d => { const x = d.data(); return { id: d.id, ...x, createdAt: ts(x.createdAt) }; }) };
+    async 'ailog.list'({ data }) {
+        const { docs, nextCursor } = await listPage('ailog', { orderBy: 'createdAt', size: 200, cursor: data.cursor });
+        return { nextCursor, items: docs.map(d => { const x = d.data(); return { id: d.id, ...x, createdAt: ts(x.createdAt) }; }) };
     },
 
     async 'ailog.shots'({ data }) {

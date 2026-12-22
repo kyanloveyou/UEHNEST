@@ -66,6 +66,11 @@
         @media (max-width: 520px) { .grid2 { grid-template-columns: 1fr; } }
         .muted { color: var(--ink-3); font-size: 13px; }
         .hidden { display: none !important; }
+        /* Ẩn khỏi mắt nhưng phím Tab và trình đọc màn hình vẫn tới được */
+        .sr-only { position: absolute !important; width: 1px !important; height: 1px !important; min-height: 0 !important; margin: -1px !important; padding: 0 !important; border: 0 !important; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+        .drop { position: relative; }
+        .drop:focus-within, label.btn:has(+ .sr-only:focus-visible) { outline: 3px solid var(--teal); outline-offset: 2px; }
+        fieldset { min-width: 0; }
         .status { font-size: 13px; color: var(--ink-2); min-height: 20px; }
         .status.err { color: var(--bad); }
         .chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
@@ -255,7 +260,6 @@
                     <div class="keyrow">
                         <input type="password" id="ai-key" autocomplete="off" spellcheck="false" placeholder="Dán Gemini API key (AQ.… hoặc AIza…)" aria-label="Gemini API key">
                         <select id="ai-model" aria-label="Model" style="width:auto">
-                            <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite</option>
                         </select>
                         <div class="checks"><label><input type="checkbox" id="ai-remember"><span>Ghi nhớ trên máy này</span></label></div>
                         <button class="btn sm teal" type="button" id="ai-save">Lưu</button>
@@ -275,7 +279,7 @@
             <section id="panel-file" role="tabpanel" aria-labelledby="tab-file" class="stack">
                 <div class="card stack">
                     <label class="drop" id="drop" for="file-in">
-                        <input type="file" id="file-in" accept=".pdf,.docx,.txt,.md,.png,.jpg,.jpeg,.webp,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,image/*" class="hidden">
+                        <input type="file" id="file-in" accept=".pdf,.docx,.txt,.md,.png,.jpg,.jpeg,.webp,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,image/*" class="sr-only">
                         <b style="font-family:'Lexend','Be Vietnam Pro',system-ui,sans-serif">Kéo thả hoặc bấm để chọn file đề / tài liệu</b>
                         <div class="muted">PDF, Word (.docx), TXT/MD hoặc ảnh, tối đa 15 MB. Trang tự sửa chữ phông cũ (.VnTime, VNI), ký hiệu Symbol, công thức Word, chỉ số trên/dưới và bảng — rồi cho tải bản sạch để nạp vào NotebookLM, ChatGPT, Gemini…</div>
                     </label>
@@ -367,6 +371,7 @@
                         <div class="row" style="justify-content:flex-end;gap:8px"><button class="btn sm" type="button" id="hist-reload">Tải lại</button><button class="btn sm teal" type="button" id="hist-csv">Xuất CSV</button></div>
                         <div class="kpi" id="hist-kpi"></div>
                         <div class="scroll-x"><table class="list" id="hist-table"></table></div>
+                        <p class="muted" id="hist-more" style="margin:0"></p>
                     </div>
                 </details>
             </section>
@@ -406,6 +411,7 @@
                         </div>
                     </div>
                     <div class="scroll-x"><table class="list" id="log-table"></table></div>
+                    <p class="muted" id="log-more" style="margin:0"></p>
                 </div>
             </section>
         </main>
@@ -428,7 +434,7 @@
             <div class="row" style="align-items:center">
                 <div class="checks" style="flex:0 1 auto"><label><input type="checkbox" id="src-verified"><span>Đã kiểm, cho AI dùng</span></label></div>
                 <label class="btn sm" style="flex:0 1 auto" for="src-file">Lấy chữ từ file…</label>
-                <input type="file" id="src-file" class="hidden" accept=".pdf,.docx,.txt,.md">
+                <input type="file" id="src-file" class="sr-only" accept=".pdf,.docx,.txt,.md">
                 <span style="flex:1 1 auto"></span>
                 <button class="btn sm teal" type="submit" id="src-save">Lưu nguồn</button>
             </div>
@@ -441,7 +447,9 @@
         <ol style="padding-left:20px;margin:6px 0 12px;line-height:1.7">
             <li>Mở Firebase Console → project <b>khaidayy-hub</b> → Firestore Database → tab <b>Rules</b>.</li>
             <li>Dán đoạn dưới vào <b>bên trong</b> khối <code>match /databases/{database}/documents {&nbsp;…&nbsp;}</code>, không xoá các rules cũ.</li>
-            <li>Thêm email đăng nhập của mentor khác vào danh sách (ID + <code>@khaidayyhub.com</code>), bấm <b>Publish</b>, rồi tải lại trang này.</li>
+            <li>Nếu trước đây đã dán khối <code>match /mentorLab/…</code> cũ thì xoá khối cũ đi.</li>
+            <li>Kiểm tra trong rules hiện có: <code>tempAdmins</code> <b>chỉ admin chính được ghi</b>. Nếu tài khoản thường ghi được thì ai cũng tự cấp quyền mentor cho mình được.</li>
+            <li>Bấm <b>Publish</b>, rồi tải lại trang này. Từ đó chỉ cần cấp quyền cho mentor ở dashboard, không phải sửa rules nữa.</li>
         </ol>
         <pre class="rules" id="rules-text"></pre>
         <div class="row" style="justify-content:flex-end"><button class="btn sm teal" type="button" id="rules-copy">Sao chép</button></div>

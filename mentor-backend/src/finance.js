@@ -111,6 +111,7 @@ function irr(cashflows) {
 }
 
 function whenArg(w) {
+    if (typeof w === 'string') { w = w.trim().toLowerCase(); if (w === '0' || w === '1') w = Number(w); }
     if (w === undefined || w === null || w === '' || w === 'end' || w === 0) return 0;
     if (w === 'begin' || w === 1) return 1;
     throw new ToolError("when chỉ nhận 'end' (cuối kỳ) hoặc 'begin' (đầu kỳ)");
@@ -165,6 +166,8 @@ function payback(cashflows, rate) {
 }
 
 /* ---- Máy tính biểu thức an toàn (không dùng eval) ---- */
+/* Số tham số [ít nhất, nhiều nhất]; hàm không có trong bảng nhận đúng 1. */
+const ARITY = { min: [1, Infinity], max: [1, Infinity], pow: [2, 2], round: [1, 2] };
 const FUNCS = {
     sqrt: Math.sqrt, ln: Math.log, log10: Math.log10, exp: Math.exp, abs: Math.abs,
     min: Math.min, max: Math.max, pow: Math.pow, round: roundTo,
@@ -239,6 +242,8 @@ function calc(expression) {
             }
             if (peek() !== ')') fail('Thiếu dấu )');
             i++;
+            const [lo, hi] = ARITY[name] || [1, 1];
+            if (args.length < lo || args.length > hi) fail(`Hàm ${name} cần ${lo === hi ? lo : hi === Infinity ? `ít nhất ${lo}` : `${lo}–${hi}`} tham số, nhận được ${args.length}`);
             return fn(...args);
         }
         fail('Ký tự không hợp lệ');

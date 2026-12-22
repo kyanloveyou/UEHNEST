@@ -39,7 +39,8 @@ function splitLong(p, maxChars) {
         const win = p.slice(i, i + maxChars), half = maxChars / 2;
         const line = win.lastIndexOf('\n'), sentence = Math.max(...['. ', '; ', '? ', '! '].map(s => win.lastIndexOf(s))) + 1, space = win.lastIndexOf(' ');
         const cut = line > half ? line : sentence > half ? sentence : space > half ? space : maxChars;
-        const end = i + cut;
+        let end = i + cut;
+        if (/[\uD800-\uDBFF]/.test(p[end - 1])) end--; // không cắt đôi một ký tự ghép (emoji)
         out.push(p.slice(i, end).trim());
         const sp = p.slice(end - overlap, end).search(/\s/);
         i = cut === line || sp < 0 ? end : end - overlap + sp + 1; // cắt ở cuối dòng (hàng bảng) thì không cần lặp
@@ -87,7 +88,8 @@ function buildIndex(docs) {
 }
 
 function search(index, query, { k = 6, minScore = 1.0 } = {}) {
-    const q = [...new Set(tokenize(query))];
+    if (!index?.chunks?.length) return [];
+    const q = [...new Set(tokenize(String(query || '').slice(0, 8000)))];
     const qWords = q.filter(t => !t.includes('_') && t === stripDiacritics(t)).length;
     const k1 = 1.4, b = 0.75;
     const scored = index.chunks.map(c => {

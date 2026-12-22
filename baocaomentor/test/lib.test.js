@@ -155,7 +155,7 @@ test('thư viện nguồn lấy từ ngân hàng đề và kho tài liệu có s
     ] };
     const src = subjectToSources('Tài chính doanh nghiệp', data);
     assert.equal(src.length, 1);
-    assert.equal(src[0].id, 'bank:0');
+    assert.equal(src[0].id, 'bank:chuong-3-gia-tri-thoi-gian-cua-tien');
     assert.equal(src[0].count, 2);
     assert.ok(src[0].verified);
     assert.match(src[0].content, /- D\. Không rõ\nĐáp án đúng: B\nGiải thích: Dự án tạo thêm/);
