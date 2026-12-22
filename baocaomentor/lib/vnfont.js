@@ -32,10 +32,15 @@ const byteOf = ch => {
     return c >= 0xF000 && c <= 0xF0FF ? c - 0xF000 : c;
 };
 
+/* × ÷ · đứng riêng giữa khoảng trắng hoặc chữ số luôn là phép tính: "ì", "ữ", "ã" không phải từ tiếng Việt. */
+const LONE_SIGN = /(?<=^|[\s\d])[×÷·](?=$|[\s\d])/g;
+
 export function decodeTcvn3(s, { upper = false } = {}) {
-    let out = '';
+    let out = '', i = 0;
+    const signs = new Set([...String(s).matchAll(LONE_SIGN)].filter(m => s.length > 1).map(m => m.index));
     for (const ch of s) {
-        const u = TCVN3.get(byteOf(ch));
+        const u = signs.has(i) ? null : TCVN3.get(byteOf(ch));
+        i += ch.length;
         out += u ? (upper ? u.toUpperCase() : u) : ch;
     }
     return upper ? out.toUpperCase() : out;
@@ -133,6 +138,51 @@ export function decodeByFont(s, kind) {
     return s;
 }
 
+/* Chữ Việt chỉ có trong Unicode (ngoài Latin-1) hoặc dấu tổ hợp rời: phông cũ 1 byte không thể sinh ra các ký tự này. */
+const VN_EXT = /[\u0102\u0103\u0110\u0111\u0128\u0129\u0168\u0169\u01A0\u01A1\u01AF\u01B0\u1EA0-\u1EF9\u0300-\u0323]/;
+/* Ký tự phông cũ hay dùng nhưng không phải chữ Việt, cũng không phải ký hiệu thường gặp (° ± × ÷). */
+const LEGACY_ONLY = /[¡¢¤¥¦§¨©ª«¬®¯µ¶¸¹»¼¾ÄÅÆÇËÎÏÐÑÖØÛÜÞßäåæçëîïðñöøûüþÿ\uF0A1-\uF0FE]/;
+
+/* Chữ ghi bằng phông cũ có thật là mã cũ không? true / false / null (chưa đủ căn cứ). */
+export function isLegacyText(text, kind) {
+    const s = String(text || '');
+    if (VN_EXT.test(s)) return false;
+    const a = vnScore(s).good, b = vnScore(decodeByFont(s, kind)).good;
+    if (a !== b) return b > a;
+    return LEGACY_ONLY.test(s) ? true : null;
+}
+
+/*
+ * File có thể khai báo phông .VnTime/VNI nhưng chữ bên trong đã là Unicode (PDF có ToUnicode, Word dán chữ mới vào style cũ).
+ * Từng mẩu chữ quá ngắn để biết ("cã" là "có" hay đúng là "cã"?), nên gom chữ của cả phông trong toàn file rồi mới quyết định.
+ */
+export function createFontJudge({ fallback }) {
+    const samples = new Map(), verdicts = new Map();
+    const legacy = kind => kind && (kind.enc === 'tcvn3' || kind.enc === 'vni');
+    return {
+        add(font, text) { if (legacy(fontKind(font))) samples.set(font, (samples.get(font) || '') + ' ' + text); },
+        /* near: chữ cùng phông ở gần (cả đoạn văn), đáng tin hơn chữ ở xa vì một file có thể trộn hai loại. */
+        decode(font, text, near = text) {
+            const kind = fontKind(font);
+            if (!legacy(kind)) return decodeByFont(text, kind);
+            if (VN_EXT.test(text)) return text;
+            if (!verdicts.has(font)) verdicts.set(font, isLegacyText(samples.get(font) || '', kind));
+            return (isLegacyText(near, kind) ?? verdicts.get(font) ?? fallback) ? decodeByFont(text, kind) : text;
+        },
+    };
+}
+
+/* Áp fn cho phần nằm ngoài công thức $...$; \$ là ký hiệu tiền tệ, không mở hay đóng công thức. */
+export function mapOutsideMath(md, fn) {
+    return String(md).split(/((?<!\\)\$(?:\\[\s\S]|[^$\\])+\$)/).map((seg, i) => i % 2 ? seg : fn(seg)).join('');
+}
+
+/* Chữ trong ô bảng Markdown: | trong công thức ghi là \vert (\| của LaTeX là ‖), ngoài công thức ghi là \|. */
+export function escapeCell(text) {
+    return String(text).replace(/\s*\n\s*/g, ' ').split(/((?<!\\)\$(?:\\[\s\S]|[^$\\])+\$)/)
+        .map((seg, i) => i % 2 ? seg.replace(/\\\|/g, '\\Vert ').replace(/\|/g, '\\vert ').replace(/ \$$/, '$') : seg.replace(/\|/g, '\\|')).join('');
+}
+
 /* ---------- Nhận diện không cần tên phông: chấm điểm "giống âm tiết tiếng Việt" ---------- */
 const VN_VOWELS = 'aàáảãạăằắẳẵặâầấẩẫậeèéẻẽẹêềếểễệiìíỉĩịoòóỏõọôồốổỗộơờớởỡợuùúủũụưừứửữựyỳýỷỹỵ';
 const SYL = new RegExp(`^(ngh|ng|nh|ch|gh|gi|kh|ph|th|tr|qu|[bcdđghklmnpqrstvx])?[${VN_VOWELS}]{1,3}(ng|nh|ch|[cmnpt])?$`);
@@ -160,6 +210,18 @@ export function vnScore(text) {
 /* Thử giải mã theo TCVN3 và VNI, chọn cách cho nhiều âm tiết tiếng Việt hợp lệ hơn hẳn bản gốc. */
 export function autoDecode(text) {
     const s = String(text || '');
+    if (!VN_EXT.test(s)) return decodeStretch(s);
+    // Đã có chữ Việt Unicode: giữ nguyên các từ đó, chỉ xét những quãng chữ nằm giữa chúng.
+    let enc = null;
+    const out = s.split(/(\S+)/).reduce((acc, w, i) => {
+        const keep = i % 2 === 1 && VN_EXT.test(w);
+        const last = acc[acc.length - 1];
+        if (last && last.keep === keep) last.t += w; else acc.push({ keep, t: w });
+        return acc;
+    }, []).map(p => { if (p.keep) return p.t; const r = decodeStretch(p.t); enc ||= r.enc; return r.text; }).join('');
+    return { text: out, enc };
+}
+function decodeStretch(s) {
     if (!/[\u00A0-\u00FF\uF0A0-\uF0FF]/.test(s)) return { text: s, enc: null };
     const base = vnScore(s).good;
     let best = { text: s, enc: null, good: base };

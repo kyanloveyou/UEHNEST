@@ -45,12 +45,15 @@ function splitCells(line) {
     let s = line.trim();
     if (s.startsWith('|')) s = s.slice(1);
     if (s.endsWith('|') && !s.endsWith('\\|')) s = s.slice(0, -1);
-    const cells = []; let cur = '', inMath = false;
+    const cells = []; let cur = '';
+    const math = new RegExp(MATH_RE.source, 'y'), code = /`[^`]+`/y;
     for (let i = 0; i < s.length; i++) {
         const c = s[i];
-        if (c === '\\' && s[i + 1] === '|') { cur += '|'; i++; continue; }
-        if (c === '$') inMath = !inMath;
-        if (c === '|' && !inMath) { cells.push(cur.trim()); cur = ''; continue; }
+        // Cả cụm công thức hoặc mã trong dòng thuộc về một ô. "$" lẻ (giá tiền) không mở công thức.
+        const re = c === '`' ? code : c === '$' || c === '\\' && /[([]/.test(s[i + 1] || '') ? math : null;
+        if (re) { re.lastIndex = i; const m = re.exec(s); if (m) { cur += m[0].replace(/\\\|/g, '|'); i += m[0].length - 1; continue; } }
+        if (c === '\\' && i + 1 < s.length) { cur += s[i + 1] === '|' ? '|' : c + s[i + 1]; i++; continue; }
+        if (c === '|') { cells.push(cur.trim()); cur = ''; continue; }
         cur += c;
     }
     cells.push(cur.trim());

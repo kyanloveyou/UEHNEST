@@ -50,7 +50,7 @@ const CMD = {
     sum: 'Σ', prod: 'Π', int: '∫', iint: '∬', oint: '∮', infty: '∞', le: '≤', leq: '≤', ge: '≥', geq: '≥', ne: '≠', neq: '≠', pm: '±', mp: '∓',
     times: '×', div: '÷', cdot: '·', to: '→', rightarrow: '→', Rightarrow: '⇒', Leftrightarrow: '⇔', leftarrow: '←', approx: '≈', equiv: '≡',
     partial: '∂', nabla: '∇', in: '∈', notin: '∉', subset: '⊂', cup: '∪', cap: '∩', emptyset: '∅', forall: '∀', exists: '∃', ldots: '…', cdots: '⋯',
-    dots: '…', mid: '|', surd: '√', circ: '°', angle: '∠', perp: '⊥', propto: '∝', sim: '~', cong: '≅', langle: '⟨', rangle: '⟩', lfloor: '⌊', rfloor: '⌋',
+    dots: '…', mid: '|', vert: '|', lvert: '|', rvert: '|', Vert: '‖', lVert: '‖', rVert: '‖', surd: '√', circ: '°', angle: '∠', perp: '⊥', propto: '∝', sim: '~', cong: '≅', langle: '⟨', rangle: '⟩', lfloor: '⌊', rfloor: '⌋',
     lceil: '⌈', rceil: '⌉', backslash: '\\', percent: '%', ln: 'ln', log: 'log', exp: 'exp', max: 'max', min: 'min', lim: 'lim', sin: 'sin', cos: 'cos',
     alpha: 'α', beta: 'β', gamma: 'γ', delta: 'δ', epsilon: 'ε', varepsilon: 'ε', zeta: 'ζ', eta: 'η', theta: 'θ', vartheta: 'ϑ', iota: 'ι', kappa: 'κ',
     lambda: 'λ', mu: 'μ', nu: 'ν', xi: 'ξ', pi: 'π', rho: 'ρ', sigma: 'σ', tau: 'τ', upsilon: 'υ', phi: 'ϕ', varphi: 'φ', chi: 'χ', psi: 'ψ', omega: 'ω',
@@ -97,6 +97,7 @@ export function texToPlain(tex) {
             else if ([',', ';', ':', '!', ' '].includes(name)) out += name === '!' ? '' : ' ';
             else if (name.length === 1) out += name;
             else out += CMD[name] ?? name;
+            if (/^[lr]?vert$/i.test(name) && s[i] === ' ') i++; // LaTeX bỏ dấu cách ngay sau lệnh: |x|, không phải | x|
             if (/^[a-zA-Z]+$/.test(name) && CMD[name] && /^[a-zA-Z]{2,}$/.test(CMD[name]) && /[\p{L}\d(]/u.test(s[i] || '')) out += ' ';
         } else if (c === '^' || c === '_') { i++; out += script(readArg(), c === '^' ? SUP : SUB, c); }
         else if (c === '{') { out += texToPlain(readArg()); }

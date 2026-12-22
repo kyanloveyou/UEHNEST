@@ -7,7 +7,7 @@
  * Đồng thời trả về "bản thô" giống cách các công cụ khác đọc file để so sánh.
  */
 import { parseXml, kids, kid, attr, find, findAll, textOf } from './xml.js';
-import { fontKind, decodeByFont, decodeSymbol, fixPrivateUse, autoDecode, normalizeText } from './vnfont.js';
+import { fontKind, decodeByFont, decodeSymbol, fixPrivateUse, autoDecode, normalizeText, createFontJudge, isLegacyText, mapOutsideMath, escapeCell } from './vnfont.js';
 import { ommlToLatex, tidyLatex } from './omml.js';
 import { attachScript, mergeAdjacentMath } from './textfix.js';
 
@@ -58,10 +58,27 @@ export async function docxToMarkdown(zip) {
     const warns = [];
     const blocks = []; // { md, raw, list }
 
-    function runText(r, paraFont) {
+    const runFont = (r, paraFont) => {
         const rPr = kid(r, 'w:rPr');
         const f = kid(rPr, 'w:rFonts');
-        const font = (f && (attr(f, 'w:ascii') || attr(f, 'w:hAnsi') || attr(f, 'w:cs'))) || styleFont(st, attr(kid(rPr, 'w:rStyle'), 'w:val')) || paraFont;
+        return (f && (attr(f, 'w:ascii') || attr(f, 'w:hAnsi') || attr(f, 'w:cs'))) || styleFont(st, attr(kid(rPr, 'w:rStyle'), 'w:val')) || paraFont;
+    };
+    const paraFontOf = p => styleFont(st, attr(kid(kid(p, 'w:pPr'), 'w:pStyle'), 'w:val') || st.defaultPara) || st.defaultFont;
+    const runChars = r => kids(r, 'w:t').map(textOf).join('');
+    // Word ghi rõ tên phông nên khi không đủ căn cứ thì tin tên phông.
+    const judge = createFontJudge({ fallback: true });
+    for (const p of findAll(root, 'w:p')) { const pf = paraFontOf(p); for (const r of findAll(p, 'w:r')) judge.add(runFont(r, pf), runChars(r)); }
+    let near = new Map(); // phông → chữ cùng phông trong đoạn văn đang đọc
+
+    /* Chữ trong công thức: phông của đoạn văn không áp vào công thức; phông cũ khai báo riêng chỉ giải mã khi chắc chắn (a×b không phải aìb). */
+    const mathCtx = { decodeSymbol, fixText: (t, font) => {
+        const kind = fontKind(font);
+        return fixPrivateUse(!kind || kind.enc === 'symbol' || isLegacyText(t, kind) ? decodeByFont(t, kind) : t);
+    } };
+
+    function runText(r, paraFont) {
+        const rPr = kid(r, 'w:rPr');
+        const font = runFont(r, paraFont);
         if (font) stats.fonts.add(font);
         const kind = fontKind(font);
         let md = '', raw = '';
@@ -69,7 +86,7 @@ export async function docxToMarkdown(zip) {
             if (c.name === 'w:t') {
                 const t = textOf(c);
                 raw += t;
-                let d = decodeByFont(t, kind);
+                const d = judge.decode(font, t, near.get(font));
                 if (kind && d !== t) stats[kind.enc] += [...t].filter((ch, i) => ch !== [...d][i]).length || 1;
                 const p = fixPrivateUse(d);
                 if (p !== d) stats.pua++;
@@ -113,7 +130,7 @@ export async function docxToMarkdown(zip) {
                 case 'm:oMath': {
                     stats.omml++;
                     acc.raw += textOf(c);
-                    const tex = tidyLatex(ommlToLatex(c, { decodeSymbol, fixText: (t, font) => fixPrivateUse(decodeByFont(t, fontKind(font || paraFont))) }));
+                    const tex = tidyLatex(ommlToLatex(c, mathCtx));
                     if (tex) acc.md += `$${tex}$`;
                     break;
                 }
@@ -121,7 +138,7 @@ export async function docxToMarkdown(zip) {
                     for (const o of kids(c, 'm:oMath')) {
                         stats.omml++;
                         acc.raw += textOf(o) + '\n';
-                        const tex = tidyLatex(ommlToLatex(o, { decodeSymbol, fixText: (t, font) => fixPrivateUse(decodeByFont(t, fontKind(font || paraFont))) }));
+                        const tex = tidyLatex(ommlToLatex(o, mathCtx));
                         if (tex) acc.display.push(tex);
                     }
                     break;
@@ -138,19 +155,20 @@ export async function docxToMarkdown(zip) {
 
     /* Sửa nốt chữ tiếng Việt mã cũ không khai báo phông (vd copy từ web), chỉ ở phần ngoài công thức. */
     function autoFix(md) {
-        return md.split(/(\$[^$]*\$)/).map((seg, i) => {
-            if (i % 2) return seg;
+        return mapOutsideMath(md, seg => {
             const r = autoDecode(seg);
             if (r.enc === 'tcvn3') stats.autoTcvn3++;
             if (r.enc === 'vni') stats.autoVni++;
             return r.text;
-        }).join('');
+        });
     }
 
     function paragraph(p) {
         const pPr = kid(p, 'w:pPr');
         const styleId = attr(kid(pPr, 'w:pStyle'), 'w:val') || st.defaultPara;
-        const paraFont = styleFont(st, styleId) || st.defaultFont;
+        const paraFont = paraFontOf(p);
+        near = new Map();
+        for (const r of findAll(p, 'w:r')) { const f = runFont(r, paraFont); near.set(f, (near.get(f) || '') + runChars(r)); }
         const acc = inline(p, paraFont, { md: '', raw: '', display: [] });
         let md = mergeAdjacentMath(normalizeText(autoFix(acc.md)).replace(/[ \t]+/g, ' ').trim());
         const out = [];
@@ -173,7 +191,7 @@ export async function docxToMarkdown(zip) {
             else if (c.name === 'w:tbl') parts.push(...kids(c, 'w:tr').map(tr => kids(tr, 'w:tc').map(cellText).join(' ; ')));
             else if (c.name === 'w:sdt') parts.push(cellText(kid(c, 'w:sdtContent')));
         }
-        return parts.join(' ').replace(/\|/g, '\\|').trim();
+        return parts.join(' ').trim();
     }
 
     function table(tbl) {
@@ -183,10 +201,10 @@ export async function docxToMarkdown(zip) {
             const cells = [];
             for (const tc of kids(tr, 'w:tc')) {
                 const tcPr = kid(tc, 'w:tcPr');
-                const span = Number(attr(kid(tcPr, 'w:gridSpan'), 'w:val') || 1);
+                const span = Math.min(63, Number(attr(kid(tcPr, 'w:gridSpan'), 'w:val')) || 1); // Word cho tối đa 63 cột
                 const vm = kid(tcPr, 'w:vMerge');
                 const cont = vm && attr(vm, 'w:val') !== 'restart';
-                cells.push(cont ? '' : cellText(tc));
+                cells.push(cont ? '' : escapeCell(cellText(tc)));
                 for (let k = 1; k < span; k++) cells.push('');
             }
             rows.push(cells);
