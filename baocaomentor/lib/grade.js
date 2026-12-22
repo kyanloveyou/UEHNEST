@@ -38,19 +38,21 @@ function parseNumberCandidates(token) {
     return [...out];
 }
 
-const NUM_RE = /[-−]?\d[\d.,\s]*\d(?:\s?%)?|[-−]?\d(?:\s?%)?/g;
+/* Một số: nhóm ba chữ số cách nhau bằng dấu cách ("1 234 567") hoặc chữ số nối bằng . , ("1.234,5"). Không vượt qua ", " hay xuống dòng. */
+const NUM_RE = /[-−]?(?:\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?!\d)(?:[.,]\d+)*|\d+(?:[.,]\d+)*)(?:[ \u00a0]?%)?/g;
 
+/* Số có % cho hai cách hiểu: 12 và 0,12 (frac = true). */
 function extractNumbers(text) {
     const res = [];
-    const s = String(text || '').replace(/(\d)\s+(?=\d{3}\b)/g, '$1'); // "1 234 567" -> "1234567"
+    const s = String(text || '').replace(/\\%/g, '%').replace(/\{,\}/g, ',');
     for (const m of s.matchAll(NUM_RE)) {
-        let tok = m[0].trim().replace(/[.,]+$/, '');
+        let tok = m[0].trim();
         const pct = /%$/.test(tok);
         tok = tok.replace(/\s?%$/, '');
         if (!/\d/.test(tok)) continue;
         for (const v of parseNumberCandidates(tok)) {
             res.push({ value: v, pct, raw: m[0].trim() });
-            if (pct) res.push({ value: v / 100, pct, raw: m[0].trim() });
+            if (pct) res.push({ value: v / 100, pct, frac: true, raw: m[0].trim() });
         }
     }
     return res;
@@ -59,7 +61,52 @@ function extractNumbers(text) {
 function close(a, b, tolPct) {
     if (a === b) return true;
     const tol = Math.max(Math.abs(b) * tolPct / 100, 1e-9);
-    return Math.abs(a - b) <= tol || Math.abs(a - b) <= 0.005 && Math.abs(b) < 1;
+    return Math.abs(a - b) <= tol;
+}
+
+/* Cùng một con số? Chỉ quy đổi 100 lần khi có dấu %: "12%" khớp 0,12 và 12, nhưng "1000" không khớp "10". */
+function sameNumber(got, want, tolPct) {
+    if (got.pct && want.pct && !!got.frac !== !!want.frac) return false;
+    return close(got.value, want.value, tolPct);
+}
+
+/* Tách từ (bỏ dấu để so), ghi lại từ phủ định và chỗ ngắt câu. */
+function textTokens(s) {
+    const out = [];
+    let brk = true;
+    for (const [w] of String(s || '').normalize('NFC').toLowerCase().matchAll(/[\p{L}\p{N}]+|[^\p{L}\p{N}\s]|\n/gu)) {
+        if (!/[\p{L}\p{N}]/u.test(w)) { if (/[,.;:!?\n]/.test(w)) brk = true; continue; }
+        const prev = out[out.length - 1]?.w;
+        const neg = /^(không|khong|ko|chưa|chua|chẳng|đừng)$/.test(w) || w === 'chối' && prev === 'từ' || w === 'bỏ' && (prev === 'bác' || prev === 'loại');
+        out.push({ w, plain: stripDiacritics(w), neg, brk });
+        brk = false;
+    }
+    return out;
+}
+
+/* Vị trí cụm từ b nằm trọn trong a (so theo từ, không so chuỗi con). */
+function phraseAt(a, b) {
+    const at = [];
+    for (let i = 0; b.length && i + b.length <= a.length; i++) if (b.every((t, k) => t.plain === a[i + k].plain)) at.push(i);
+    return at;
+}
+
+function gradeText(answer, expected) {
+    const a = textTokens(answer), e = textTokens(expected);
+    const at = phraseAt(a, e);
+    if (at.length) {
+        // "Không chấp nhận dự án", "không nên chấp nhận dự án": có phủ định ngay trước cụm đáp án, trong cùng vế câu.
+        const negated = i => {
+            for (let k = i; k > i - 2 && k > 0 && !a[k].brk; k--) if (a[k - 1].neg) return true;
+            return false;
+        };
+        return at.every(negated) ? { verdict: 'sai', reason: 'Câu trả lời phủ định đáp án' } : { verdict: 'dung', reason: 'Khớp nội dung' };
+    }
+    if (a.length && phraseAt(e, a).length) {
+        if (e.some(t => t.neg) !== a.some(t => t.neg)) return { verdict: 'sai', reason: 'Câu trả lời trái nghĩa đáp án (thiếu từ phủ định)' };
+        return { verdict: 'khong_ro', reason: 'Câu trả lời chỉ khớp một phần đáp án, cần chấm tay' };
+    }
+    return { verdict: 'sai', reason: 'Nội dung khác đáp án' };
 }
 
 function normText(s) {
@@ -70,7 +117,7 @@ function normText(s) {
  * Kết quả: { verdict: 'dung' | 'sai' | 'khong_ro', mode, got, reason }
  * - Trắc nghiệm (đáp án là A/B/C/D): so chữ cái.
  * - Có số: so số với sai số tolPct %.
- * - Còn lại: so chữ (bỏ dấu, bỏ ký tự đặc biệt).
+ * - Còn lại: so trọn cụm từ (bỏ dấu), có xét từ phủ định; chỉ khớp một phần thì để chấm tay.
  */
 function gradeAnswer(answerText, expected, tolPct = 1) {
     const exp = String(expected || '').trim();
@@ -91,15 +138,13 @@ function gradeAnswer(answerText, expected, tolPct = 1) {
         const gotNums = extractNumbers(fa.text);
         if (!gotNums.length) return { verdict: 'sai', mode: 'number', got: fa.text, reason: 'Đáp án cuối không có số' };
         const target = expNums.filter(n => n.raw === expNums[0].raw);
-        const hit = gotNums.find(g => target.some(t => close(g.value, t.value, tolPct) || close(g.value * 100, t.value, tolPct) || close(g.value, t.value * 100, tolPct)));
+        const hit = gotNums.find(g => target.some(t => sameNumber(g, t, tolPct)));
         return hit
             ? { verdict: 'dung', mode: 'number', got: hit.raw, reason: `Khớp ${hit.raw} ≈ ${expNums[0].raw} (sai số ${tolPct}%)` }
             : { verdict: 'sai', mode: 'number', got: gotNums[0].raw, reason: `Không có số nào khớp ${expNums[0].raw} trong sai số ${tolPct}%` };
     }
 
-    const a = normText(fa.text), e = normText(exp);
-    const ok = a && e && (a.includes(e) || e.includes(a));
-    return { verdict: ok ? 'dung' : 'sai', mode: 'text', got: fa.text, reason: ok ? 'Khớp nội dung' : 'Nội dung khác đáp án' };
+    return { mode: 'text', got: fa.text, ...gradeText(fa.text, exp) };
 }
 
 /*

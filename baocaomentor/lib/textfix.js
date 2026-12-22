@@ -4,6 +4,7 @@
  *  - latexToPlain: LaTeX → chữ thường dễ đọc (Σ, √, x², CFₜ) cho công cụ không hiển thị được LaTeX.
  */
 import { mathText } from './omml.js';
+import { MATH_RE } from './markdown.js';
 
 /* Tách phần "gốc" ở cuối chuỗi để gắn chỉ số vào. */
 function splitBase(text) {
@@ -57,6 +58,8 @@ const CMD = {
     quad: ' ', qquad: '  ', hat: '', bar: '', overline: '', underline: '', tilde: '', vec: '', dot: '', boxed: '', displaystyle: '', textstyle: '',
 };
 
+const CMD_RE = /^\\([a-zA-Z]+|[\s\S]|$)/;
+
 export function texToPlain(tex) {
     const s = String(tex);
     let i = 0;
@@ -67,7 +70,7 @@ export function texToPlain(tex) {
             for (; j < s.length; j++) { if (s[j] === '\\') { j++; continue; } if (s[j] === '{') depth++; else if (s[j] === '}' && --depth === 0) break; }
             const inner = s.slice(i + 1, j); i = j + 1; return inner;
         }
-        if (s[i] === '\\') { const m = /^\\([a-zA-Z]+|.)/.exec(s.slice(i)); i += m[0].length; return m[0]; }
+        if (s[i] === '\\') { const m = CMD_RE.exec(s.slice(i)); i += m[0].length; return m[0]; }
         return s[i++] ?? '';
     };
     const P = x => (/^[\p{L}\p{N}.,%′]+$/u.test(x) || /^\(.*\)$/.test(x) && !/\).*\(/.test(x) ? x : `(${x})`);
@@ -79,11 +82,12 @@ export function texToPlain(tex) {
     while (i < s.length) {
         const c = s[i];
         if (c === '\\') {
-            const m = /^\\([a-zA-Z]+|.)/.exec(s.slice(i)); i += m[0].length;
+            const m = CMD_RE.exec(s.slice(i)); i += m[0].length;
             const name = m[1];
+            if (!name) { out += '\\'; continue; } // dấu \ lẻ ở cuối chuỗi
             if (['frac', 'dfrac', 'tfrac'].includes(name)) { const a = texToPlain(readArg()), b = texToPlain(readArg()); out += `${P(a)}/${P(b)}`; }
             else if (name === 'genfrac') { readArg(); readArg(); readArg(); readArg(); const a = texToPlain(readArg()), b = texToPlain(readArg()); out += `${P(a)} / ${P(b)}`; }
-            else if (name === 'sqrt') { let n = ''; if (s[i] === '[') { const j = s.indexOf(']', i); n = s.slice(i + 1, j); i = j + 1; } out += (n ? script(n, SUP, '^') : '') + '√' + P(texToPlain(readArg())); }
+            else if (name === 'sqrt') { let n = ''; const j = s[i] === '[' ? s.indexOf(']', i) : -1; if (j > 0) { n = s.slice(i + 1, j); i = j + 1; } else if (s[i] === '[') { out += '√'; continue; } out += (n ? script(n, SUP, '^') : '') + '√' + P(texToPlain(readArg())); }
             else if (['text', 'mathrm', 'mathbf', 'mathit', 'operatorname', 'textbf', 'textit', 'mbox'].includes(name)) out += texToPlain(readArg()).replace(/\\ /g, ' ');
             else if (name === 'left' || name === 'right' || name === 'middle' || /^[bB]igg?[lr]?$/.test(name)) { const d = readArg(); out += d === '.' ? '' : texToPlain(d); }
             else if (name === 'underset' || name === 'overset') { const a = texToPlain(readArg()), b = texToPlain(readArg()); out += name === 'underset' ? `${b}_${P(a)}` : `${b}^${P(a)}`; }
@@ -103,12 +107,19 @@ export function texToPlain(tex) {
     return out.replace(/[ ]{2,}/g, ' ');
 }
 
-/* Đổi mọi công thức $...$ / $$...$$ trong Markdown sang chữ thường. */
+/*
+ * Đổi mọi công thức trong Markdown sang chữ thường. Theo thứ tự ưu tiên tại mỗi vị trí:
+ * khối mã / mã trong dòng / URL (giữ nguyên) → \$ → $$...$$, \[...\], \(...\) → $...$ (cùng luật với phần hiển thị,
+ * nên "Giá $100 và giảm còn $80" không bị coi là công thức) → $...$ dính liền chữ nhưng có ký hiệu LaTeX.
+ */
+const PLAIN_RE = new RegExp([
+    '(```[\\s\\S]*?```|`[^`\\n]+`|https?:\\/\\/[^\\s<>)]+)',
+    '(\\\\\\$)',
+    MATH_RE.source,
+    '(?<!\\\\)\\$(?!\\s)([^$\\n]*[\\\\^_{][^$\\n]*?)(?<![\\s\\\\])\\$',
+].join('|'), 'g');
 export function latexToPlain(md) {
-    return String(md)
-        .replace(/\$\$([\s\S]+?)\$\$/g, (_, t) => texToPlain(t.trim()))
-        .replace(/(?<![\\$])\$(?!\s)([^$\n]+?)(?<!\\)\$/g, (_, t) => texToPlain(t))
-        .replace(/\\\$/g, '$');
+    return String(md).replace(PLAIN_RE, (all, keep, dollar, ...g) => keep ? all : dollar ? '$' : texToPlain((g[0] ?? g[1] ?? g[2] ?? g[3] ?? g[4]).trim()));
 }
 
 /* Gộp các công thức liền nhau chỉ cách bởi phép toán: "$CF_{1}$/$(1+r)^{1}$" → "$CF_{1}/(1+r)^{1}$". */

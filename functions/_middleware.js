@@ -25,6 +25,12 @@ function notFound() {
   );
 }
 
+// Đường dẫn có thể "leo" ra ngoài thư mục: đoạn . hoặc .., dấu \, ký tự điều khiển (trình phân tích URL tự bỏ tab/xuống dòng),
+// hoặc vẫn còn mã hoá sau khi đã giải mã một lần (%252e%252e → %2e%2e). File thật của web không có dạng nào trong số này.
+function unsafePath(path) {
+  return /[\\\u0000-\u001f\u007f]/.test(path) || /%(2e|2f|5c|25|0[0-9a-f]|1[0-9a-f])/i.test(path) || path.split('/').some((s) => s === '.' || s === '..');
+}
+
 function under(path, prefix) {
   const p = path.toLowerCase();
   return p === prefix || p.startsWith(prefix + '/');
@@ -44,6 +50,7 @@ export async function onRequest(context) {
   const url = new URL(request.url);
   let path;
   try { path = decodeURIComponent(url.pathname); } catch { return notFound(); }
+  if (unsafePath(path)) return notFound();
   path = path.replace(/\/{2,}/g, '/');
 
   // Dashboard ở đường mới.

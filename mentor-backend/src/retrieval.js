@@ -9,14 +9,21 @@ function stripDiacritics(s) {
     return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D');
 }
 
-const STOP = new Set(['va', 'la', 'cua', 'cho', 'cac', 'mot', 'nhung', 'voi', 'trong', 'duoc', 'thi', 'co', 'khong', 'nay', 'do', 'de', 'khi', 'neu', 'theo', 've', 'tu', 'the', 'nao', 'gi', 'bao', 'nhieu', 'hay', 'cung', 'nhu', 'tai', 'ra', 'vao', 'the', 'a', 'an', 'of', 'the', 'is', 'and', 'to', 'in']);
+/*
+ * Từ đệm so theo chữ CÓ DẤU: "tại" là từ đệm nhưng "tài" (tài chính) thì không, "cũng" khác "cung" (cung cầu).
+ * Chữ gõ không dấu chỉ bỏ khi gần như chắc chắn là từ đệm; "tai", "co", "do"... được giữ lại.
+ */
+const STOP = new Set(['và', 'là', 'của', 'cho', 'các', 'một', 'những', 'với', 'trong', 'được', 'thì', 'có', 'không', 'này', 'do', 'để', 'khi', 'nếu', 'theo', 'về', 'từ', 'thế', 'nào', 'gì', 'bao', 'nhiêu', 'hay', 'cũng', 'như', 'tại', 'ra', 'vào',
+    'va', 'la', 'cua', 'cac', 'mot', 'nhung', 'voi', 'duoc', 'khong', 'neu', 'nao', 'gi', 'nhieu', 'vao', 'of', 'the', 'is', 'and']);
+/* Từ viết tắt chuyên ngành: chỉ cần khớp một từ là đủ liên quan. */
+const ACRONYMS = new Set(['npv', 'irr', 'mirr', 'wacc', 'capm', 'apv', 'apt', 'dcf', 'ebit', 'ebitda', 'ebt', 'eat', 'eps', 'dps', 'roe', 'roa', 'roi', 'roic', 'ros', 'fcf', 'fcff', 'fcfe', 'ocf', 'dol', 'dfl', 'dtl', 'nwc', 'eoq', 'eva', 'mva', 'cagr', 'ytm', 'capex']);
 
 function tokenize(text) {
     const words = String(text || '').normalize('NFC').toLowerCase().match(/[\p{L}\p{N}]+/gu) || [];
     const plain = words.map(stripDiacritics);
     const out = [];
     for (let i = 0; i < words.length; i++) {
-        if (STOP.has(plain[i]) && words[i].length < 5) continue;
+        if (STOP.has(words[i])) continue;
         out.push(plain[i]);
         if (words[i] !== plain[i]) out.push(words[i]);
         if (i + 1 < words.length) out.push(plain[i] + '_' + plain[i + 1]);
@@ -61,20 +68,23 @@ function buildIndex(docs) {
 
 function search(index, query, { k = 6, minScore = 1.0 } = {}) {
     const q = [...new Set(tokenize(query))];
+    const qWords = q.filter(t => !t.includes('_') && t === stripDiacritics(t)).length;
     const k1 = 1.4, b = 0.75;
     const scored = index.chunks.map(c => {
-        let s = 0, uni = 0, bi = 0;
+        let s = 0, uni = 0, bi = 0, acr = false;
         for (const t of q) {
             const f = c.tf.get(t);
             if (!f) continue;
-            if (t.includes('_')) bi++; else if (t === stripDiacritics(t)) uni++;
+            if (t.includes('_')) bi++; else if (t === stripDiacritics(t)) { uni++; if (ACRONYMS.has(t)) acr = true; }
             const n = index.df.get(t) || 0;
             const idf = Math.log(1 + (index.N - n + 0.5) / (n + 0.5));
             s += idf * (f * (k1 + 1)) / (f + k1 * (1 - b + b * c.len / index.avgLen));
         }
-        // Chỉ khớp một từ đơn lẻ (vd "giá") thì coi như không liên quan.
-        return { c, s: uni >= 2 || bi >= 1 ? s : 0 };
-    }).filter(x => x.s >= minScore);
+        // Khớp đủ mọi từ của câu hỏi, hoặc khớp từ viết tắt chuyên ngành: chắc chắn liên quan, kể cả khi
+        // từ đó có ở mọi đoạn nên điểm IDF rất thấp. Còn lại, khớp một từ đơn lẻ (vd "giá") thì bỏ qua.
+        const sure = acr || uni > 0 && uni === qWords;
+        return { c, s, ok: sure || (uni >= 2 || bi >= 1) && s >= minScore };
+    }).filter(x => x.ok);
     scored.sort((a, b2) => b2.s - a.s);
     return scored.slice(0, k).map(({ c, s }) => ({ docId: c.docId, title: c.title, source: c.source, idx: c.idx, text: c.text, score: Number(s.toFixed(3)) }));
 }

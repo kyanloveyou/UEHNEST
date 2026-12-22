@@ -451,6 +451,8 @@ $('src-form').addEventListener('submit', async e => {
     e.preventDefault();
     const content = $('src-content').value;
     if (content.length > 700000) { $('src-status').textContent = 'Nội dung quá dài (tối đa ~700.000 ký tự). Hãy tách theo chương.'; return; }
+    if ($('src-save').disabled) return; // đang lưu, bỏ qua lần bấm thứ hai
+    $('src-save').disabled = true;
     $('src-status').textContent = 'Đang lưu…';
     try {
         const id = $('src-id').value;
@@ -462,6 +464,7 @@ $('src-form').addEventListener('submit', async e => {
         buildSources();
         showTab('nb');
     } catch (err) { $('src-status').textContent = err.message; }
+    finally { $('src-save').disabled = false; }
 });
 $('src-file').addEventListener('change', async e => {
     const f = e.target.files[0]; e.target.value = '';
@@ -526,6 +529,13 @@ $('nb-new').addEventListener('click', () => { HISTORY = []; $('thread').innerHTM
 $('nb-q').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) $('nb-form').requestSubmit(); });
 $('nb-form').addEventListener('submit', async e => {
     e.preventDefault();
+    if ($('nb-send').disabled) return; // đang chờ AI (Ctrl+Enter vẫn gửi được form dù nút đã khoá)
+    $('nb-send').disabled = true;
+    try { await ask(); }
+    catch (err) { nbStatus(err.message, true); }
+    finally { $('nb-send').disabled = false; }
+});
+async function ask() {
     const question = $('nb-q').value.trim();
     if (!question) return;
     if (!getKey()) { nbStatus('Cần Gemini API key: mở “Cài đặt AI” ở đầu trang.', true); $('ai-card').open = true; return; }
@@ -541,7 +551,7 @@ $('nb-form').addEventListener('submit', async e => {
     wrap.innerHTML = `<div class="bubble-q">${esc(question)}<small>${esc(NEEDS[need].label)} · ${docs.length} nguồn${compare ? ' · có so với AI thường' : ''}</small></div><div class="answer"><span class="typing" aria-label="AI đang trả lời"><i></i><i></i><i></i></span></div>`;
     $('thread').appendChild(wrap);
     wrap.scrollIntoView({ behavior: 'smooth', block: 'end' });
-    $('nb-send').disabled = true; $('nb-q').value = '';
+    $('nb-q').value = '';
     nbStatus('Đang tìm đoạn nguồn liên quan và hỏi AI…');
     const index = buildIndex(docs);
     const histSnap = HISTORY.slice();
@@ -563,11 +573,10 @@ $('nb-form').addEventListener('submit', async e => {
     const runId = rec?.id || runKey;
     wrap.lastElementChild.outerHTML = (general ? `<div class="grid2">${answerCard(deep, { key: runKey + 'b', grade: gB, runId })}${answerCard(general, { key: runKey + 'a', general: true, grade: gA, runId })}</div>` : answerCard(deep, { key: runKey + 'b', grade: gB, runId }));
     if (!deep.error) HISTORY.push({ q: question, a: deep.answer });
-    $('nb-send').disabled = false;
     if (!$('nb-status').classList.contains('err')) nbStatus(deep.error ? '' : 'Xong. Có thể hỏi tiếp (vd “giải thích lại bước 2”).');
     if (deep.error) nbStatus(deep.error, true);
     loadHistory();
-});
+}
 
 $('thread').addEventListener('click', async e => {
     const b = e.target.closest('[data-grade]'); if (!b) return;
@@ -714,8 +723,8 @@ $('log-table').addEventListener('click', async e => {
         $('dlg').showModal();
         if (l.shotCount) {
             const imgs = [];
-            for (let i = 0; i < l.shotCount; i++) { try { const s = await STORE.get('shots', `${l.id}_${i}`); if (s && /^data:image\/(jpeg|png|webp);base64,/.test(s.data)) imgs.push(s.data); } catch { /* bỏ qua ảnh lỗi */ } }
-            $('dlg-shots').innerHTML = imgs.map((s, i) => `<img src="${s}" alt="Ảnh chụp ${i + 1}">`).join('') || 'Không tải được ảnh.';
+            for (let i = 0; i < l.shotCount; i++) { try { const s = await STORE.get('shots', `${l.id}_${i}`); if (s && /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(s.data)) imgs.push(s.data); } catch { /* bỏ qua ảnh lỗi */ } }
+            $('dlg-shots').innerHTML = imgs.map((s, i) => `<img src="${esc(s)}" alt="Ảnh chụp ${i + 1}">`).join('') || 'Không tải được ảnh.';
         }
     }
     if (d && confirm('Xoá mục nhật ký này?')) {

@@ -8,11 +8,31 @@
 
 class ToolError extends Error {}
 
+/* Đọc số dạng chuỗi theo kiểu Việt (1.234,5) hoặc Anh (1,234.5). "1.500" có thể là 1500 hoặc 1,5 nên báo lỗi thay vì đoán. */
+function parseNum(str, name) {
+    const s = str.trim().replace(/−/g, '-').replace(/(\d)[ \u00a0\u202f](?=\d{3}(?!\d))/g, '$1');
+    if (/^[+-]?(\d+|\d*\.\d+)e[+-]?\d+$/i.test(s)) return Number(s);
+    if (!/^[+-]?(\d+([.,]\d+)*|[.,]\d+)$/.test(s)) return NaN;
+    const seps = s.match(/[.,]/g) || [];
+    if (!seps.length) return Number(s);
+    const last = seps[seps.length - 1], kinds = new Set(seps).size;
+    if (kinds === 1 && seps.length > 1) return /^[+-]?\d{1,3}([.,]\d{3})+$/.test(s) ? Number(s.replace(/[.,]/g, '')) : NaN;
+    if (kinds === 1) {
+        if (/^[+-]?[1-9]\d{0,2}[.,]\d{3}$/.test(s)) throw new ToolError(`Tham số ${name} = "${str}" không rõ là hàng nghìn hay số lẻ, hãy gửi dạng số (vd 1500 hoặc 1.5)`);
+        return Number(s.replace(',', '.'));
+    }
+    if (seps.filter(c => c === last).length > 1) return NaN;
+    const [int, frac] = [s.slice(0, s.lastIndexOf(last)), s.slice(s.lastIndexOf(last) + 1)];
+    return /^[+-]?\d{1,3}([.,]\d{3})+$/.test(int) ? Number(int.replace(/[.,]/g, '') + '.' + frac) : NaN;
+}
+
 function num(v, name) {
-    const n = typeof v === 'string' ? Number(v.replace(',', '.')) : Number(v);
+    const n = typeof v === 'number' ? v : typeof v === 'string' ? parseNum(v, name) : NaN;
     if (!Number.isFinite(n)) throw new ToolError(`Tham số ${name} không phải số hợp lệ`);
     return n;
 }
+/* Tham số không bắt buộc: AI hay gửi null khi không dùng tới. */
+const optNum = (v, name) => v === null || v === undefined || v === '' ? 0 : num(v, name);
 
 function rateArg(v, name = 'rate') {
     const r = num(v, name);
@@ -45,24 +65,46 @@ function irr(cashflows) {
     const f = r => cf.reduce((s, c, t) => s + c / Math.pow(1 + r, t), 0);
     // Quét tìm khoảng đổi dấu rồi chia đôi: ổn định hơn Newton với dòng tiền xấu.
     const grid = [];
-    for (let r = -0.99; r <= 10; r += (r < 1 ? 0.01 : 0.1)) grid.push(Number(r.toFixed(4)));
-    const roots = [];
-    for (let i = 1; i < grid.length; i++) {
-        let a = grid[i - 1], b = grid[i], fa = f(a), fb = f(b);
-        if (!Number.isFinite(fa) || !Number.isFinite(fb)) continue;
-        if (fa === 0) { roots.push(a); continue; }
-        if (fa * fb > 0) continue;
-        for (let k = 0; k < 200; k++) {
+    for (let k = -999; k < -990; k++) grid.push(k / 1000);
+    for (let k = -99; k <= 100; k++) grid.push(k / 100);
+    for (let k = 11; k <= 100; k++) grid.push(k / 10);
+    for (let r = 10.5; r < 1000; r *= 1.05) grid.push(r);
+    grid.push(1000);
+    const bisect = (a, b) => {
+        let fa = f(a);
+        for (let k = 0; k < 200 && Math.abs(b - a) >= 1e-12; k++) {
             const m = (a + b) / 2, fm = f(m);
-            if (fa * fm <= 0) { b = m; fb = fm; } else { a = m; fa = fm; }
-            if (Math.abs(b - a) < 1e-12) break;
+            if (fa * fm <= 0) b = m; else { a = m; fa = fm; }
         }
-        roots.push((a + b) / 2);
+        return (a + b) / 2;
+    };
+    const scale = cf.reduce((s, c) => s + Math.abs(c), 0);
+    const ys = grid.map(f);
+    const roots = [];
+    for (let i = 0; i < grid.length; i++) {
+        if (ys[i] === 0) { roots.push(grid[i]); continue; }
+        if (i + 1 < grid.length && Number.isFinite(ys[i]) && Number.isFinite(ys[i + 1]) && ys[i] * ys[i + 1] < 0) roots.push(bisect(grid[i], grid[i + 1]));
+        // Ba điểm cùng dấu mà điểm giữa gần 0 nhất: có thể giấu nghiệm kép hoặc hai nghiệm sát nhau.
+        if (i === 0 || i + 1 >= grid.length) continue;
+        const sg = Math.sign(ys[i]), g = r => sg * f(r);
+        if (!(sg * ys[i - 1] >= sg * ys[i] && sg * ys[i + 1] >= sg * ys[i] && Number.isFinite(ys[i - 1]) && Number.isFinite(ys[i + 1]))) continue;
+        let a = grid[i - 1], b = grid[i + 1];
+        const phi = (Math.sqrt(5) - 1) / 2;
+        for (let k = 0; k < 80; k++) {
+            const x1 = b - phi * (b - a), x2 = a + phi * (b - a);
+            if (g(x1) <= g(x2)) b = x2; else a = x1;
+        }
+        const m = (a + b) / 2, gm = g(m);
+        if (Math.abs(gm) <= 1e-13 * scale) roots.push(m);
+        else if (gm < 0) roots.push(bisect(grid[i - 1], m), bisect(m, grid[i + 1]));
     }
-    if (!roots.length) throw new ToolError('Không tìm được IRR trong khoảng -99% đến 1000%');
-    const uniq = roots.filter((x, i) => i === 0 || Math.abs(x - roots[i - 1]) > 1e-7);
+    roots.sort((x, y) => x - y);
+    if (!roots.length) throw new ToolError('Không tìm được IRR trong khoảng -99,9% đến 100000%');
+    const uniq = roots.filter((x, i) => i === 0 || Math.abs(x - roots[i - 1]) > 1e-6);
+    // Nhiều nghiệm: lấy nghiệm không âm nhỏ nhất; toàn nghiệm âm thì lấy nghiệm gần 0 nhất.
+    const best = uniq.find(x => x > -1e-9) ?? uniq[uniq.length - 1];
     return {
-        irr: uniq.length === 1 ? uniq[0] : uniq.reduce((best, x) => Math.abs(x) < Math.abs(best) ? x : best),
+        irr: best,
         allRoots: uniq,
         note: signChanges > 1 || uniq.length > 1 ? 'Dòng tiền đổi dấu nhiều lần, có thể có nhiều IRR' : undefined,
     };
@@ -81,21 +123,21 @@ function nperArg(v) {
 }
 
 function pv(rate, nper, pmt = 0, fv = 0, when) {
-    const r = rateArg(rate), n = nperArg(nper), p = num(pmt, 'pmt'), f = num(fv, 'fv'), w = whenArg(when);
+    const r = rateArg(rate), n = nperArg(nper), p = optNum(pmt, 'pmt'), f = optNum(fv, 'fv'), w = whenArg(when);
     if (r === 0) return p * n + f;
     const ann = p * (1 - Math.pow(1 + r, -n)) / r * (1 + r * w);
     return ann + f / Math.pow(1 + r, n);
 }
 
 function fv(rate, nper, pmt = 0, pv0 = 0, when) {
-    const r = rateArg(rate), n = nperArg(nper), p = num(pmt, 'pmt'), v = num(pv0, 'pv'), w = whenArg(when);
+    const r = rateArg(rate), n = nperArg(nper), p = optNum(pmt, 'pmt'), v = optNum(pv0, 'pv'), w = whenArg(when);
     if (r === 0) return p * n + v;
     const ann = p * (Math.pow(1 + r, n) - 1) / r * (1 + r * w);
     return ann + v * Math.pow(1 + r, n);
 }
 
 function pmt(rate, nper, pv0 = 0, fv0 = 0, when) {
-    const r = rateArg(rate), n = nperArg(nper), v = num(pv0, 'pv'), f = num(fv0, 'fv'), w = whenArg(when);
+    const r = rateArg(rate), n = nperArg(nper), v = optNum(pv0, 'pv'), f = optNum(fv0, 'fv'), w = whenArg(when);
     if (r === 0) return (v + f) / n;
     // Khoản trả đều để trả hết pv và (hoặc) tích lũy đủ fv.
     const fromPv = v * r / (1 - Math.pow(1 + r, -n));
@@ -107,13 +149,19 @@ function payback(cashflows, rate) {
     const cf = flows(cashflows);
     const r = rate === undefined || rate === null || rate === '' ? null : rateArg(rate);
     const d = cf.map((c, t) => r === null ? c : c / Math.pow(1 + r, t));
-    let cum = 0;
+    // Cộng dồn số lẻ (10 lần 0,1) lệch cỡ 1e-16, nên so với 0 phải có sai số.
+    const eps = 1e-9 * Math.max(...d.map(Math.abs));
+    const discounted = r !== null;
+    let cum = 0, years = null, wasNeg = false, negAgain = false;
     for (let t = 0; t < d.length; t++) {
         const prev = cum;
         cum += d[t];
-        if (t > 0 && prev < 0 && cum >= 0) return { years: t - 1 + (-prev) / d[t], discounted: r !== null };
+        if (cum < -eps) { wasNeg = true; if (years !== null) negAgain = true; }
+        else if (years === null && prev < -eps) years = t - 1 + Math.min(1, -prev / d[t]);
     }
-    return { years: null, discounted: r !== null, note: 'Không hoàn vốn trong thời gian của dòng tiền' };
+    if (!wasNeg) return { years: 0, discounted, note: 'Dòng tiền cộng dồn không âm lúc nào, không có vốn cần thu hồi' };
+    if (years === null) return { years: null, discounted, note: 'Không hoàn vốn trong thời gian của dòng tiền' };
+    return negAgain ? { years, discounted, note: 'Sau khi hoàn vốn, dòng tiền cộng dồn lại âm: thời gian hoàn vốn này chưa chắc chắn' } : { years, discounted };
 }
 
 /* ---- Máy tính biểu thức an toàn (không dùng eval) ---- */
