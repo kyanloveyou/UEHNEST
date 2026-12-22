@@ -1,0 +1,11 @@
+# Không bao giờ commit khóa, mật khẩu, cấu hình riêng
+.env
+.env.*
+!.env.example
+.dev.vars
+*service-account*.json
+*serviceAccount*.json
+
+node_modules/
+.wrangler/
+*-debug.log*

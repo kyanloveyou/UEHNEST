@@ -9,18 +9,25 @@ Một Cloud Function duy nhất: `mentor_api` (callable, Gen 2, vùng `asia-sout
 - **Quyền:** mọi lệnh đều kiểm ở server. Chỉ được gọi khi đăng nhập Firebase **và** thuộc một trong ba nhóm:
   tài khoản admin chính (`khaianhxuanai@khaidayyhub.com`), tài khoản có custom claim `admin=true`,
   hoặc email nằm trong biến `MENTOR_EMAILS`. Tài khoản thường nhận lỗi `permission-denied`.
+  Email nội bộ `<id>@khaidayyhub.com` không nhận được thư nên không cần xác minh; email thật (Gmail...) phải đã xác minh.
+- **Nguồn gọi:** chỉ nhận yêu cầu từ `https://uehnest.id.vn` và bắt buộc Firebase App Check. Trang web **chưa gắn App Check**:
+  gắn trước khi nối trang với hàm này, hoặc tạm đặt `MENTOR_APP_CHECK=off` trong `.env`.
 - **API key:** Gemini API key lưu ở Secret Manager (`GEMINI_API_KEY`), chỉ hàm đọc được.
   Trình duyệt không bao giờ thấy key; trang `/baocaomentor` chỉ chứa cấu hình web công khai của Firebase.
 - **Dữ liệu:** `mentorLab/root/{kb,runs,ailog,usage}` trong Firestore, chỉ hàm (Admin SDK) đọc/ghi.
   Ảnh chụp ở phần nhật ký được nén và lưu trong Firestore, **không** dùng Cloud Storage.
-- **Giới hạn:** mỗi tài khoản tối đa `MENTOR_DAILY_LIMIT` lượt AI/ngày (mặc định 300).
+- **Giới hạn:** tính theo số lần gọi Gemini thật (một lượt so sánh thường tốn 3–6 lần, gọi lỗi không tính): mỗi tài khoản
+  `MENTOR_DAILY_LIMIT`/ngày (300), cả nhóm `MENTOR_GLOBAL_DAILY_LIMIT`/ngày (1000), và `MENTOR_PER_MINUTE` yêu cầu/phút (10).
+- **Thời gian:** một yêu cầu gọi AI tối đa 240 giây. Khi gọi từ trình duyệt phải đặt `httpsCallable(fn, tên, { timeout: 300000 })`,
+  vì mặc định của Firebase chỉ chờ 70 giây.
+- **Model dự phòng:** `GEMINI_FALLBACK_MODELS`, dùng khi model chính quá tải hoặc đã đóng. Model thật đã trả lời được ghi ở từng cột.
 - **Không đụng trang chính:** codebase riêng (`mentor`), không sửa `ueh-dashboard.html`, không deploy rules.
 
 ## Cột A và cột B (phần 2)
 
 | | Cột A — AI phổ thông | Cột B — UEHNEST |
 |---|---|---|
-| Model | cùng model (`GEMINI_MODEL`) | cùng model |
+| Model | cùng model (`GEMINI_MODEL`), trừ khi phải dùng model dự phòng | cùng model |
 | Tài liệu | không | chỉ tài liệu đánh dấu “Đã kiểm” trong kho (tìm bằng BM25, top 6 đoạn) |
 | Ghi nguồn | không | bắt buộc `[S1]`, `[S2]`…; kho không có thì từ chối, không gọi AI |
 | Phép tính | AI tự làm | AI phải gọi hàm `npv`, `irr`, `pv`, `fv`, `pmt`, `payback`, `calc` (code trong `src/finance.js`) |
@@ -35,10 +42,13 @@ Chấm Đúng/Sai (`src/grade.js`): đáp án chuẩn là A–D thì so chữ c�
 > (vẫn có hạn mức miễn phí hằng tháng, nhưng phải gắn thẻ thanh toán). Nên đặt cảnh báo ngân sách (Budget alert) ~1 USD.
 > Gemini API key lấy miễn phí ở Google AI Studio (gói free có giới hạn số lượt/phút).
 
+Cần Node 22 (`firebase.json`, `package.json`).
+
 ```bash
 cd mentor-backend
 npm install
 firebase functions:secrets:set GEMINI_API_KEY        # dán key Gemini khi được hỏi
+cp .env.example .env                                  # chỉ lần đầu; .env không được commit
 # Thêm email thành viên nhóm kiểm thử (nếu có) vào MENTOR_EMAILS trong file .env
 firebase deploy --only functions:mentor:mentor_api
 ```

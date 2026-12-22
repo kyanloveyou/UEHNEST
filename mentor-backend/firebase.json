@@ -3,8 +3,8 @@
     {
       "source": ".",
       "codebase": "mentor",
-      "runtime": "nodejs20",
-      "ignore": ["node_modules", ".git", "test", "*.md", "firebase-debug.log*", ".env.local"]
+      "runtime": "nodejs22",
+      "ignore": ["node_modules", ".git", "test", "*.md", "firebase-debug.log*", ".env.local", ".env.example"]
     }
   ],
   "emulators": {
