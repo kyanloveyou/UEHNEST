@@ -45,6 +45,55 @@ async function fromAssets(env, request, assetPath) {
   return out;
 }
 
+/*
+ * Mã phiên bản của trang mentor: băm nội dung app.js và mọi file nó import (dò tự động, không phải khai báo).
+ * Trang được gửi kèm ./v-<mã>/app.js nên code đổi là địa chỉ đổi: trình duyệt tải bản mới ngay, không cần Ctrl+F5,
+ * và không bao giờ ghép trang mới với file cũ còn trong bộ nhớ đệm.
+ */
+const ENTRY = '<script type="module" src="./app.js">';
+const VERSIONED = /^\/v-([0-9a-f]{12})(\/.+\.js)$/;
+async function computeVersion(env, origin) {
+  const files = new Map();
+  let queue = ['/baocaomentor/app.js'];
+  while (queue.length) {
+    const got = await Promise.all(queue.map(async (p) => {
+      const res = await env.ASSETS.fetch(new Request(origin + p));
+      if (!res.ok) throw new Error(`${p}: ${res.status}`);
+      return [p, await res.text()];
+    }));
+    got.forEach(([p, text]) => files.set(p, text));
+    const next = got.flatMap(([p, text]) => [...text.matchAll(/^import\s[^'"]*['"](\.{1,2}\/[^'"]+)['"]/gm)].map((m) => new URL(m[1], origin + p).pathname));
+    queue = [...new Set(next)].filter((p) => !files.has(p));
+  }
+  const all = [...files].sort(([a], [b]) => (a < b ? -1 : 1)).map(([p, text]) => p + '\n' + text).join('\n');
+  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(all));
+  return [...new Uint8Array(hash)].slice(0, 6).map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+// Mỗi lần deploy có env.ASSETS mới nên chỉ cần tính một lần. Lỗi thì trả null (trang chạy như cũ) và lần sau tính lại.
+const versions = new WeakMap();
+function mentorVersion(env, origin) {
+  if (!versions.has(env.ASSETS)) {
+    versions.set(env.ASSETS, computeVersion(env, origin).catch((e) => { console.error('mentorVersion', e); versions.delete(env.ASSETS); return null; }));
+  }
+  return versions.get(env.ASSETS);
+}
+
+async function mentorPage(env, request, url) {
+  // Bỏ If-None-Match: HTML gốc có thể không đổi trong khi mã phiên bản đã đổi.
+  const headers = new Headers(request.headers);
+  for (const h of ['if-none-match', 'if-modified-since', 'range']) headers.delete(h);
+  const [res, version] = await Promise.all([
+    fromAssets(env, new Request(request.url, { method: 'GET', headers }), '/baocaomentor/'),
+    mentorVersion(env, url.origin),
+  ]);
+  if (!res.ok) return res;
+  const html = await res.text();
+  const out = new Response(request.method === 'HEAD' ? null : version ? html.replace(ENTRY, ENTRY.replace('./', `./v-${version}/`)) : html, res);
+  for (const h of ['etag', 'last-modified', 'content-length']) out.headers.delete(h);
+  out.headers.set('cache-control', 'no-cache');
+  return out;
+}
+
 export async function onRequest(context) {
   const { request, env, next } = context;
   const url = new URL(request.url);
@@ -63,9 +112,13 @@ export async function onRequest(context) {
     return Response.redirect(new URL(MENTOR_PATH + '/' + url.search, url).toString(), 308);
   }
   if (path.startsWith(MENTOR_PATH + '/')) {
-    const rest = path.slice(MENTOR_PATH.length); // bắt đầu bằng "/"
+    const [, version, file] = VERSIONED.exec(path.slice(MENTOR_PATH.length)) || [];
+    const rest = file || path.slice(MENTOR_PATH.length); // bắt đầu bằng "/"
     if (BLOCKED_FILE.test(rest) || rest.toLowerCase().startsWith('/test/')) return notFound();
-    const res = await fromAssets(env, request, '/baocaomentor' + rest);
+    const page = rest === '/' && (request.method === 'GET' || request.method === 'HEAD');
+    const res = page ? await mentorPage(env, request, url) : await fromAssets(env, request, '/baocaomentor' + rest);
+    // Đúng lúc đang deploy, máy chủ cũ có thể nhận địa chỉ của bản mới (hoặc ngược lại): không cho lưu lại.
+    if (version && version !== await mentorVersion(env, url.origin)) res.headers.set('cache-control', 'no-store');
     // Trang mentor không được nhúng vào trang khác (chống lừa bấm), trình duyệt không tự đoán kiểu file.
     res.headers.set('content-security-policy', "frame-ancestors 'none'; base-uri 'self'; object-src 'none'");
     res.headers.set('x-frame-options', 'DENY');

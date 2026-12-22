@@ -2,6 +2,9 @@
 
 Địa chỉ trên web: `https://uehnest.id.vn/ef22f1y62zcs777r/` (đặt ở `functions/_middleware.js`). Mở thẳng `/baocaomentor/` trên web sẽ ra 404.
 
+Middleware tự gắn mã phiên bản vào địa chỉ file JS (`v-<mã>/app.js`) theo nội dung file, nên sau khi cập nhật chỉ cần tải lại trang, không cần Ctrl + F5.
+Để việc này chạy đúng: giữ nguyên dòng `<script type="module" src="./app.js">` trong `index.html` và luôn import bằng đường dẫn tương đối.
+
 Chạy hoàn toàn trên trình duyệt + Firebase **gói Spark (miễn phí)**, không cần Cloud Functions.
 
 | Phần | Làm gì | Cần AI? |
