@@ -51,14 +51,18 @@ async function fromAssets(env, request, assetPath) {
  * và không bao giờ ghép trang mới với file cũ còn trong bộ nhớ đệm.
  */
 const ENTRY = '<script type="module" src="./app.js">';
+// Tăng số này khi cần mọi trình duyệt bỏ file đã lưu dù code không đổi (2: gỡ file hỏng lưu lại trong lần deploy đầu tiên có mã).
+const CACHE_ROUND = 2;
 const VERSIONED = /^\/v-([0-9a-f]{12})(\/.+\.js)$/;
+// Pages trả trang chủ (HTML, mã 200) cho đường dẫn không tồn tại.
+const isHtml = (res) => /^text\/html/i.test(res.headers.get('content-type') || '');
 async function computeVersion(env, origin) {
   const files = new Map();
   let queue = ['/baocaomentor/app.js'];
   while (queue.length) {
     const got = await Promise.all(queue.map(async (p) => {
       const res = await env.ASSETS.fetch(new Request(origin + p));
-      if (!res.ok) throw new Error(`${p}: ${res.status}`);
+      if (!res.ok || isHtml(res)) throw new Error(`${p}: không có file`);
       return [p, await res.text()];
     }));
     got.forEach(([p, text]) => files.set(p, text));
@@ -66,7 +70,7 @@ async function computeVersion(env, origin) {
     queue = [...new Set(next)].filter((p) => !files.has(p));
   }
   const all = [...files].sort(([a], [b]) => (a < b ? -1 : 1)).map(([p, text]) => p + '\n' + text).join('\n');
-  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(all));
+  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(CACHE_ROUND + '\n' + all));
   return [...new Uint8Array(hash)].slice(0, 6).map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 // Mỗi lần deploy có env.ASSETS mới nên chỉ cần tính một lần. Lỗi thì trả null (trang chạy như cũ) và lần sau tính lại.
@@ -114,9 +118,12 @@ export async function onRequest(context) {
   if (path.startsWith(MENTOR_PATH + '/')) {
     const [, version, file] = VERSIONED.exec(path.slice(MENTOR_PATH.length)) || [];
     const rest = file || path.slice(MENTOR_PATH.length); // bắt đầu bằng "/"
+    if (!file && /^\/v-/i.test(rest)) return notFound(); // địa chỉ có mã chỉ dùng cho file .js
     if (BLOCKED_FILE.test(rest) || rest.toLowerCase().startsWith('/test/')) return notFound();
     const page = rest === '/' && (request.method === 'GET' || request.method === 'HEAD');
     const res = page ? await mentorPage(env, request, url) : await fromAssets(env, request, '/baocaomentor' + rest);
+    // File code không có thật: báo 404, đừng để trình duyệt lưu một trang HTML dưới tên file .js.
+    if (/\.js$/i.test(rest) && isHtml(res)) return notFound();
     // Đúng lúc đang deploy, máy chủ cũ có thể nhận địa chỉ của bản mới (hoặc ngược lại): không cho lưu lại.
     if (version && version !== await mentorVersion(env, url.origin)) res.headers.set('cache-control', 'no-store');
     // Trang mentor không được nhúng vào trang khác (chống lừa bấm), trình duyệt không tự đoán kiểu file.

@@ -10,8 +10,8 @@ const deploy = (patch = {}) => {
         let p = new URL(r.url).pathname; if (p.endsWith('/')) p += 'index.html';
         if (r.headers.get('if-none-match')) return new Response(null, { status: 304 });
         const f = new URL('.' + p, ROOT);
-        if (patch[p] === null || !existsSync(f)) return new Response('404', { status: 404 });
-        return new Response(readFileSync(f, 'utf8') + (patch[p] || ''), { headers: { etag: '"x"', 'cache-control': 'public, max-age=14400' } });
+        if (patch[p] === null || !existsSync(f)) return new Response('<html>trang chủ</html>', { headers: { 'content-type': 'text/html; charset=utf-8' } }); // Pages làm vậy thật
+        return new Response(readFileSync(f, 'utf8') + (patch[p] || ''), { headers: { 'content-type': p.endsWith('.js') ? 'application/javascript' : 'text/html', etag: '"x"', 'cache-control': 'public, max-age=14400' } });
     } };
     return (path, init) => onRequest({ request: new Request('https://x.test' + M + path, init), env: { ASSETS }, next: async () => new Response('NEXT') });
 };
@@ -41,6 +41,13 @@ test('Phiên bản: file có mã tải được, mã lệch thì không lưu l�
         assert.equal((await go('/v-000000000000/' + f)).headers.get('cache-control'), 'no-store');
     }
     for (const p of ['/test/lib.test.js', '/package.json', '/README.md', '/..%2f..%2fmentor-backend/index.js', '/../../mentor-backend/index.js', '/']) assert.equal((await go('/v-' + v + p)).status, 404, p);
+});
+
+test('Phiên bản: file code không có thật thì 404 và không lưu lại', async () => {
+    const go = deploy(), v = await verOf(go);
+    for (const p of ['/lib/khong-co.js', '/v-' + v + '/lib/khong-co.js', '/v-000000000000/lib/khong-co.js']) {
+        const res = await go(p); assert.equal(res.status, 404, p); assert.equal(res.headers.get('cache-control'), 'no-store');
+    }
 });
 
 test('Phiên bản: không tính được mã thì trang vẫn chạy như cũ', async () => {
