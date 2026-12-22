@@ -592,8 +592,13 @@ $('nb-form').addEventListener('submit', async e => {
     catch (err) { nbStatus(err.message, true); }
     finally { $('nb-send').disabled = false; }
 });
+/* Sai số cho phép: 0% là hợp lệ (phải khớp tuyệt đối), để trống mới lấy mặc định 1%. */
+const readTol = v => String(v).trim() === '' || !Number.isFinite(Number(v)) ? 1 : Math.min(20, Math.max(0, Number(v)));
+/* Trả câu hỏi về ô nhập khi AI lỗi, trừ khi người dùng đã gõ câu khác. */
+const restoreQuestion = q => { if (!$('nb-q').value.trim()) $('nb-q').value = q; };
+
 async function ask() {
-    const ses = SESSION;
+    const ses = SESSION, conv = HISTORY; // HISTORY được thay mảng mới khi mở cuộc hội thoại khác hoặc đổi môn
     const question = $('nb-q').value.trim();
     if (!question) return;
     if (!getKey()) { nbStatus('Cần Gemini API key: mở “Cài đặt AI” ở đầu trang.', true); $('ai-card').open = true; return; }
@@ -601,8 +606,9 @@ async function ask() {
     if (!docs.length) return nbStatus('Chưa chọn nguồn nào có nội dung ở cột trái (ngân hàng đề của môn đang trống?).', true);
     await katexReady();
     if (ses !== SESSION) return;
+    const index = buildIndex(docs);
     const need = $('nb-need').value, compare = $('nb-compare').checked;
-    const expected = $('nb-exp').value.trim(), tolPct = Number($('nb-tol').value) || 1;
+    const expected = $('nb-exp').value.trim(), tolPct = readTol($('nb-tol').value);
     $('thread').querySelector('.empty')?.remove();
     const runKey = 'r' + Date.now().toString(36);
     const wrap = document.createElement('div');
@@ -612,8 +618,7 @@ async function ask() {
     wrap.scrollIntoView({ behavior: 'smooth', block: 'end' });
     $('nb-q').value = '';
     nbStatus('Đang tìm đoạn nguồn liên quan và hỏi AI…');
-    const index = buildIndex(docs);
-    const histSnap = HISTORY.slice();
+    const histSnap = conv.slice();
     const [deep, general] = await Promise.all([
         runDeep({ gen, question, history: histSnap, index, subjectName: SUBJ || 'Tài chính doanh nghiệp', need }).catch(err => ({ error: err.message })),
         compare ? runGeneral({ gen, question }).catch(err => ({ error: err.message })) : Promise.resolve(null),
@@ -631,9 +636,16 @@ async function ask() {
         });
     } catch (err) { if (ses === SESSION) nbStatus('Không lưu được lịch sử: ' + err.message, true); }
     if (ses !== SESSION) return;
+    if (conv !== HISTORY) { // đã mở cuộc hội thoại mới hoặc đổi môn trong lúc chờ: không trộn câu trả lời cũ vào
+        wrap.remove();
+        if (rec) nbStatus('Câu trả lời của câu hỏi trước đã lưu ở “Lịch sử hỏi đáp”.');
+        loadHistory();
+        return;
+    }
     const runId = rec?.id || runKey;
     wrap.lastElementChild.outerHTML = (general ? `<div class="grid2">${answerCard(deep, { key: runKey + 'b', grade: gB, runId })}${answerCard(general, { key: runKey + 'a', general: true, grade: gA, runId })}</div>` : answerCard(deep, { key: runKey + 'b', grade: gB, runId }));
-    if (!deep.error) HISTORY.push({ q: question, a: deep.answer });
+    if (deep.error) restoreQuestion(question);
+    else conv.push({ q: question, a: deep.answer });
     if (!$('nb-status').classList.contains('err')) nbStatus(deep.error ? '' : 'Xong. Có thể hỏi tiếp (vd “giải thích lại bước 2”).');
     if (deep.error) nbStatus(deep.error, true);
     loadHistory();

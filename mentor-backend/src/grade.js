@@ -7,8 +7,9 @@ const { stripDiacritics } = require('./retrieval');
 
 /* Lấy đáp án cuối: dòng "ĐÁP ÁN CUỐI: ..." cuối cùng; không có thì lấy dòng cuối có chữ. */
 function finalAnswer(text) {
-    const s = String(text || '');
-    const re = /(?:ĐÁP ÁN CUỐI|DAP AN CUOI)\s*[:：]\s*(.+)/gi;
+    const s = String(text || '').normalize('NFC');
+    // Dấu in đậm có thể nằm trước hoặc sau dấu hai chấm: "**ĐÁP ÁN CUỐI**: B", "**ĐÁP ÁN CUỐI:** B".
+    const re = /(?:ĐÁP ÁN CUỐI|DAP AN CUOI)(?: CÙNG| CUNG)?[\s*_`]*[:：][\s*_`]*(.+)/gi;
     let m, last = null;
     while ((m = re.exec(s))) last = m[1];
     if (last) return { text: last.replace(/[*_`]+/g, '').trim(), explicit: true };
@@ -109,6 +110,21 @@ function gradeText(answer, expected) {
     return { verdict: 'sai', reason: 'Nội dung khác đáp án' };
 }
 
+/* Chữ cái được chọn trong đáp án cuối: { got } hoặc { why } khi không chắc. */
+function pickLetter(text) {
+    const t = text.normalize('NFC').trim();
+    // "b", "(B)", "B. Chi phí vốn", "Chọn đáp án c": chữ cái đứng đầu như một nhãn, viết hoa hay thường đều được.
+    const lead = /^(?:(?:em |tôi )?chọn\s+|(?:câu|đáp án|phương án)\s+(?:đúng\s+)?(?:là\s+)?)*\(?([A-D])(?:\)|[.:](?!\p{L})|\s*$)/iu.exec(t);
+    if (lead) return { got: lead[1].toUpperCase() };
+    // Chữ cái viết hoa đứng riêng, bỏ những chữ bị loại ("không phải A", "loại B").
+    const kept = t.replace(/(?:không phải|không chọn|loại|loại trừ)\s+(?:là\s+)?(?:(?:câu|đáp án|phương án)\s+)?\(?[A-D]\)?(?!\p{L})/giu, ' ');
+    const all = [...new Set([...kept.matchAll(/(?<![\p{L}\p{N}])[A-D](?![\p{L}\p{N}])/gu)].map(m => m[0]))];
+    if (all.length === 1) return { got: all[0] };
+    if (!all.length) return { why: 'Không tìm thấy chữ cái A–D trong đáp án cuối' };
+    const said = [...new Set([...kept.matchAll(/(?:chọn|đáp án(?: đúng)?(?: là)?|phương án(?: đúng)?(?: là)?)\s+\(?([A-D])(?![\p{L}\p{N}])/giu)].map(m => m[1].toUpperCase()))];
+    return said.length === 1 ? { got: said[0] } : { why: 'Đáp án cuối nhắc nhiều phương án (' + all.join(', ') + '), cần chấm tay' };
+}
+
 function normText(s) {
     return stripDiacritics(String(s || '').toLowerCase()).replace(/[^a-z0-9]+/g, ' ').trim();
 }
@@ -116,7 +132,7 @@ function normText(s) {
 /*
  * Kết quả: { verdict: 'dung' | 'sai' | 'khong_ro', mode, got, reason }
  * - Trắc nghiệm (đáp án là A/B/C/D): so chữ cái.
- * - Có số: so số với sai số tolPct %.
+ * - Có số: so số với sai số tolPct %; nhiều số thì phải khớp đủ.
  * - Còn lại: so trọn cụm từ (bỏ dấu), có xét từ phủ định; chỉ khớp một phần thì để chấm tay.
  */
 function gradeAnswer(answerText, expected, tolPct = 1) {
@@ -128,17 +144,24 @@ function gradeAnswer(answerText, expected, tolPct = 1) {
     const letter = /^(?:đáp án|dap an|phương án|phuong an)?\s*\(?([A-Da-d])\)?[.:)]?$/i.exec(exp);
     if (letter) {
         const want = letter[1].toUpperCase();
-        const m = /(?:^|[^A-Za-zÀ-ỹ])\(?([A-D])\)?(?=$|[^A-Za-zÀ-ỹ])/.exec(fa.text);
-        if (!m) return { verdict: 'khong_ro', mode: 'letter', got: fa.text, reason: 'Không tìm thấy chữ cái A–D trong đáp án cuối' };
-        return { verdict: m[1] === want ? 'dung' : 'sai', mode: 'letter', got: m[1], reason: `Chọn ${m[1]}, đáp án ${want}` };
+        const { got, why } = pickLetter(fa.text);
+        if (!got) return { verdict: 'khong_ro', mode: 'letter', got: fa.text, reason: why };
+        return { verdict: got === want ? 'dung' : 'sai', mode: 'letter', got, reason: `Chọn ${got}, đáp án ${want}` };
     }
 
     const expNums = extractNumbers(exp);
     if (expNums.length) {
         const gotNums = extractNumbers(fa.text);
         if (!gotNums.length) return { verdict: 'sai', mode: 'number', got: fa.text, reason: 'Đáp án cuối không có số' };
-        const target = expNums.filter(n => n.raw === expNums[0].raw);
-        const hit = gotNums.find(g => target.some(t => sameNumber(g, t, tolPct)));
+        // Đáp án chuẩn có nhiều số ("NPV = 100; IRR = 12%"): phải khớp đủ; chỉ khớp một phần thì để chấm tay.
+        const raws = [...new Set(expNums.map(n => n.raw))];
+        const hits = raws.map(raw => gotNums.find(g => expNums.some(t => t.raw === raw && sameNumber(g, t, tolPct))));
+        const missing = raws.filter((_, i) => !hits[i]), hit = hits[0];
+        if (raws.length > 1 && missing.length < raws.length) {
+            return missing.length
+                ? { verdict: 'khong_ro', mode: 'number', got: hits.find(Boolean).raw, reason: `Chưa thấy ${missing.join(', ')} trong đáp án cuối, cần chấm tay` }
+                : { verdict: 'dung', mode: 'number', got: hits.map(h => h.raw).join('; '), reason: `Khớp đủ ${raws.length} số (sai số ${tolPct}%)` };
+        }
         return hit
             ? { verdict: 'dung', mode: 'number', got: hit.raw, reason: `Khớp ${hit.raw} ≈ ${expNums[0].raw} (sai số ${tolPct}%)` }
             : { verdict: 'sai', mode: 'number', got: gotNums[0].raw, reason: `Không có số nào khớp ${expNums[0].raw} trong sai số ${tolPct}%` };

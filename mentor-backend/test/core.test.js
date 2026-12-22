@@ -175,3 +175,25 @@ test('AI bị chặn hoặc cạn vòng gọi công cụ thì báo lỗi, không
     const loop = async () => ({ candidates: [{ content: { role: 'model', parts: [{ functionCall: { name: 'calc', args: { expression: '1+1' } } }] } }] });
     await assert.rejects(P.runGrounded({ gen: loop, question: 'NPV', index: idx, subjectName: 'TCDN', maxToolRounds: 2 }), /2 lần/);
 });
+
+test('Đáp án cuối: in đậm, xuống dòng, chữ có dấu dạng tách rời', () => {
+    for (const t of ['**ĐÁP ÁN CUỐI**: 12', '**ĐÁP ÁN CUỐI:** 12', '**ĐÁP ÁN CUỐI: 12**', '__Đáp án cuối cùng__ : 12', '**ĐÁP ÁN CUỐI:**\n\n12', 'ĐÁP ÁN CUỐI: 12'.normalize('NFD')]) assert.deepEqual(G.finalAnswer('Bước 1: 99\n' + t), { text: '12', explicit: true }, t);
+    assert.equal(G.finalAnswer('dòng 1\ndòng 2').explicit, false);
+});
+
+test('Trắc nghiệm: chữ thường, loại trừ, nhiều phương án', () => {
+    const g = (a, e) => G.gradeAnswer('ĐÁP ÁN CUỐI: ' + a, e);
+    for (const a of ['B', 'b', '(b)', 'b)', 'B. Chi phí vốn của công ty A', 'Chọn b', 'Đáp án đúng là B', 'Không phải A mà là B', 'A sai nên chọn B', 'B vì NPV dương', 'Loại A, loại C, chọn B']) assert.equal(g(a, 'B').got, 'B', a);
+    assert.equal(g('b', 'B').verdict, 'dung');
+    assert.equal(g('A và C', 'A').verdict, 'khong_ro');
+    assert.equal(g('Chấp nhận dự án', 'A').verdict, 'khong_ro');
+    assert.equal(g('a dua theo số đông', 'A').verdict, 'khong_ro');
+});
+
+test('Đáp án chuẩn nhiều số: khớp đủ mới đúng', () => {
+    const v = a => G.gradeAnswer('ĐÁP ÁN CUỐI: ' + a, 'NPV = 100; IRR = 12%').verdict;
+    assert.equal(v('NPV = 100, IRR = 12%'), 'dung');
+    assert.equal(v('IRR 0,12 và NPV 100'), 'dung');
+    assert.equal(v('NPV = 100, IRR = 15%'), 'khong_ro');
+    assert.equal(v('NPV = 70, IRR = 15%'), 'sai');
+});
