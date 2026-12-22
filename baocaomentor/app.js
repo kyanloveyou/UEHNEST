@@ -7,7 +7,7 @@
  */
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, connectAuthEmulator } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
-import { getFirestore, connectFirestoreEmulator, collection, doc, getDoc, getDocs, setDoc, deleteDoc, query, orderBy, limit } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
+import { getFirestore, connectFirestoreEmulator, collection, doc, getDoc, getDocs, setDoc, deleteDoc, writeBatch, query, orderBy, limit } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
 
 import { renderMarkdown, analyze, esc, setKatex, linkCites } from './lib/markdown.js';
 import { docxToMarkdown } from './lib/docx.js';
@@ -19,7 +19,8 @@ import { gradeAnswer, finalAnswer } from './lib/grade.js';
 import { makeGeminiGen, runDeep, runGeneral, runTranscribe } from './lib/ai.js';
 import { NEEDS } from './lib/prompts.js';
 import { describeCall, cleanToolText } from './lib/toolview.js';
-import { createFirestoreStore, createLocalStore, RULES_SNIPPET, sourceTooLong } from './lib/store.js';
+import { createFirestoreStore, createLocalStore, RULES_SNIPPET, sourceTooLong, newId } from './lib/store.js';
+import { fileKind, decodeText, MAX_FILE_BYTES } from './lib/files.js';
 import { subjectToSources, documentsToSources, defaultSubject } from './lib/library.js';
 
 /* Cấu hình web công khai của Firebase (giống trang chính) — không phải bí mật. */
@@ -145,7 +146,7 @@ onAuthStateChanged(auth, async user => {
     if (!allowed) {
         return gate('Không có quyền', 'Tài khoản <b>' + esc(user.email) + '</b> không phải mentor/admin. <a href="/">Về trang chính</a>');
     }
-    let store = createFirestoreStore({ collection, doc, getDoc, getDocs, setDoc, deleteDoc, query, orderBy, limit }, fdb);
+    let store = createFirestoreStore({ collection, doc, getDoc, getDocs, setDoc, deleteDoc, writeBatch, query, orderBy, limit }, fdb);
     try { await store.probe(); }
     catch (e) {
         store = createLocalStore();
@@ -223,12 +224,8 @@ function fixPlainText(text) {
 let fileRun = 0;
 async function handleFile(file) {
     if (!file) return;
-    if (file.size > 15 * 1024 * 1024) return fileStatus('File lớn hơn 15 MB.', true);
-    const name = file.name.toLowerCase();
-    const kind = /\.pdf$/.test(name) || file.type === 'application/pdf' ? 'pdf'
-        : /\.docx$/.test(name) ? 'docx'
-            : /\.(txt|md|markdown)$/.test(name) || file.type === 'text/plain' ? 'text'
-                : /^image\/(png|jpeg|webp)$/.test(file.type) ? 'image' : null;
+    if (file.size > MAX_FILE_BYTES) return fileStatus('File lớn hơn 15 MB.', true);
+    const kind = fileKind(file);
     if (!kind) return fileStatus('Chỉ nhận PDF, DOCX, TXT/MD, PNG, JPG, WEBP. File .doc (Word cũ) hãy mở bằng Word rồi lưu thành .docx.', true);
     ['file-report', 'file-cols'].forEach(id => $(id).classList.add('hidden'));
     // Nạp file khác (hoặc đăng xuất) khi file này chưa đọc xong thì bỏ kết quả của file này.
@@ -254,8 +251,7 @@ async function handleFile(file) {
             const r = await docxToMarkdown(zip);
             Object.assign(cur, { raw: r.raw, codeMd: r.markdown, stats: r.stats, warns: r.warns });
         } else if (kind === 'text') {
-            let text = new TextDecoder('utf-8').decode(buf);
-            if ((text.match(/\uFFFD/g) || []).length > 3) text = new TextDecoder('windows-1252').decode(buf); // file .txt lưu bằng bảng mã cũ
+            const text = decodeText(buf);
             const r = fixPlainText(text);
             Object.assign(cur, { raw: text, codeMd: r.md, stats: r.stats });
         } else {
@@ -525,14 +521,20 @@ $('src-file').addEventListener('change', async e => {
     const f = e.target.files[0]; e.target.value = '';
     if (!f) return;
     const run = ++srcRun, ses = SESSION, stale = () => run !== srcRun || ses !== SESSION;
+    const kind = fileKind(f), refuse = f.size > MAX_FILE_BYTES ? 'File lớn hơn 15 MB.'
+        : kind === 'image' ? 'Ảnh không có lớp chữ: nạp ở phần 1 rồi bấm “Nhờ AI đọc lại”.'
+            : !kind ? 'Chỉ nhận PDF, DOCX, TXT/MD. File .doc (Word cũ) hãy mở bằng Word rồi lưu thành .docx.' : '';
+    if (refuse) { $('src-status').textContent = refuse; return; }
     $('src-status').textContent = 'Đang đọc file và sửa lỗi hiển thị…';
     try {
-        const buf = await f.arrayBuffer(), n = f.name.toLowerCase();
+        const buf = await f.arrayBuffer();
         let md;
-        if (n.endsWith('.pdf')) { await loadScript(LIB.pdf); window.pdfjsLib.GlobalWorkerOptions.workerSrc = LIB.pdfWorker; md = (await pdfToMarkdown(window.pdfjsLib, new Uint8Array(buf))).markdown; }
-        else if (n.endsWith('.docx')) { await loadScript(LIB.jszip); md = (await docxToMarkdown(await window.JSZip.loadAsync(buf))).markdown; }
-        else md = fixPlainText(new TextDecoder().decode(buf)).md;
+        if (kind === 'pdf') { await loadScript(LIB.pdf); window.pdfjsLib.GlobalWorkerOptions.workerSrc = LIB.pdfWorker; md = (await pdfToMarkdown(window.pdfjsLib, new Uint8Array(buf))).markdown; }
+        else if (kind === 'docx') { await loadScript(LIB.jszip); md = (await docxToMarkdown(await window.JSZip.loadAsync(buf))).markdown; }
+        else md = fixPlainText(decodeText(buf)).md;
         if (stale()) return;
+        // Bản scan chỉ còn dòng đánh số trang: giữ nguyên nội dung đang có trong ô.
+        if (!md.replace(/<!--[\s\S]*?-->/g, '').trim()) { $('src-status').textContent = 'File không có chữ (bản scan?). Nạp ở phần 1 rồi bấm “Nhờ AI đọc lại”.'; return; }
         $('src-content').value = md;
         if (!$('src-title').value) $('src-title').value = f.name.replace(/\.[^.]+$/, '');
         $('src-status').textContent = 'Đã lấy chữ (đã sửa phông/công thức). Soát lại trước khi tick “Đã kiểm”.';
@@ -654,13 +656,21 @@ async function ask() {
 $('thread').addEventListener('click', async e => {
     const b = e.target.closest('[data-grade]'); if (!b) return;
     const [id, col, verdict] = b.dataset.grade.split(':');
+    const ses = SESSION, store = STORE, btns = [...b.parentElement.querySelectorAll('button')];
+    btns.forEach(x => { x.disabled = true; });
     try {
-        const rec = await STORE.get('chats', id);
-        if (rec?.[col]) { rec[col] = { ...rec[col], verdict, reason: 'Chấm tay', manual: true }; await STORE.put('chats', rec); }
+        const rec = await store.get('chats', id);
+        if (!rec?.[col]) throw new Error('lượt hỏi này không có trong lịch sử (lưu lỗi hoặc đã bị xoá)');
+        await store.put('chats', { ...rec, [col]: { ...rec[col], verdict, reason: 'Chấm tay', manual: true } });
+        if (ses !== SESSION) return;
+        nbStatus('');
         const slot = document.querySelector(`[data-grade-slot="${id}:${col}"]`);
         if (slot) slot.innerHTML = gradeRow({ verdict, reason: 'Đã chấm tay' }, id, col);
         loadHistory();
-    } catch (err) { nbStatus(err.message, true); }
+    } catch (err) {
+        if (ses === SESSION) nbStatus('Chưa lưu được điểm chấm tay: ' + err.message, true);
+        btns.forEach(x => { x.disabled = false; });
+    }
 });
 
 let CHATS = [];
@@ -752,16 +762,17 @@ $('log-form').addEventListener('submit', async e => {
     const errorTypes = [...document.querySelectorAll('input[name=etype]:checked')].map(i => i.value);
     if (!errorTypes.length) return logStatus('Chọn ít nhất một loại lỗi.', true);
     $('log-save').disabled = true; logStatus('Đang lưu…');
-    const ses = SESSION, store = STORE, pics = shots;
+    const ses = SESSION, store = STORE, pics = [...shots], id = newId(); // chép ra: dán/bỏ ảnh lúc đang lưu không làm lệch số ảnh
     try {
-        const rec = await store.put('ailog', {
+        const log = {
+            id,
             tool: $('log-tool').value, toolOther: $('log-tool-other').value.trim(), modelVersion: $('log-model').value.trim(),
             files: $('log-files').value.split(',').map(s => s.trim()).filter(Boolean).slice(0, 20),
             prompt: $('log-prompt').value, aiOutput: $('log-output').value, expected: $('log-expected').value,
             errorTypes, severity: document.querySelector('input[name=sev]:checked')?.value || '', note: $('log-note').value,
-            shotCount: shots.length, createdBy: USER.email,
-        });
-        for (let i = 0; i < pics.length; i++) await store.put('shots', { id: `${rec.id}_${i}`, logId: rec.id, data: pics[i] });
+            shotCount: pics.length, createdBy: USER.email,
+        };
+        await store.batch([{ put: 'ailog', obj: log }, ...pics.map((data, i) => ({ put: 'shots', obj: { id: `${id}_${i}`, logId: id, data } }))]);
         if (ses !== SESSION) return;
         $('log-form').reset(); shots = []; renderThumbs(); $('log-tool-other-wrap').classList.add('hidden');
         logStatus('Đã lưu vào nhật ký.'); loadLogs();
@@ -809,8 +820,8 @@ $('log-table').addEventListener('click', async e => {
     if (d && confirm('Xoá mục nhật ký này?')) {
         try {
             const l = LOGS.find(x => x.id === d.dataset.logDel);
-            await STORE.del('ailog', d.dataset.logDel);
-            for (let i = 0; i < (l?.shotCount || 0); i++) await STORE.del('shots', `${d.dataset.logDel}_${i}`).catch(() => { });
+            const id = d.dataset.logDel;
+            await STORE.batch([{ del: 'ailog', id }, ...Array.from({ length: l?.shotCount || 0 }, (_, i) => ({ del: 'shots', id: `${id}_${i}` }))]);
             loadLogs();
         } catch (err) { logStatus(err.message, true); }
     }

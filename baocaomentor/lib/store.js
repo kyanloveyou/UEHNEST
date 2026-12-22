@@ -25,7 +25,9 @@ export function sourceTooLong(content) {
     return `Nội dung quá dài: ${kb(n)} KB, mỗi nguồn tối đa ${kb(MAX_SOURCE_BYTES)} KB. Hãy tách thành ít nhất ${Math.ceil(n / MAX_SOURCE_BYTES)} nguồn (vd theo chương).`;
 }
 
-const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const stamped = obj => { const now = Date.now(); return { ...obj, id: obj.id || newId(), updatedAt: now, createdAt: obj.createdAt || now }; };
+
+export const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 export function createFirestoreStore(F, db) {
     const col = name => F.collection(db, 'mentorLab', 'root', name);
@@ -46,6 +48,12 @@ export function createFirestoreStore(F, db) {
             return data;
         },
         async del(name, id) { await F.deleteDoc(ref(name, id)); },
+        /* Ghi/xoá nhiều mục cùng lúc: hoặc xong hết, hoặc không có gì thay đổi. ops: [{ put: tên, obj }, { del: tên, id }] */
+        async batch(ops) {
+            const b = F.writeBatch(db);
+            for (const o of ops) { if (o.put) { const data = stamped(o.obj); b.set(ref(o.put, data.id), data); } else b.delete(ref(o.del, o.id)); }
+            await b.commit();
+        },
     };
 }
 
@@ -83,5 +91,15 @@ export function createLocalStore(dbName = 'uehnest_mentor') {
             return data;
         },
         async del(name, id) { await tx(name, 'readwrite', s => s.delete(id)); },
+        async batch(ops) {
+            const db = await open();
+            await new Promise((resolve, reject) => {
+                const t = db.transaction([...new Set(ops.map(o => o.put || o.del))], 'readwrite');
+                t.oncomplete = () => resolve();
+                t.onerror = t.onabort = () => reject(t.error || new Error('Không lưu được'));
+                try { for (const o of ops) { if (o.put) t.objectStore(o.put).put(stamped(o.obj)); else t.objectStore(o.del).delete(o.id); } }
+                catch (e) { reject(e); t.abort(); } // lỗi giữa chừng: huỷ cả những mục đã ghi trước đó
+            });
+        },
     };
 }
