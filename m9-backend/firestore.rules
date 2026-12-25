@@ -82,5 +82,14 @@ service cloud.firestore {
       allow update: if isSignedIn() && request.auth.uid == uid
         && (!lockCoins() || !request.resource.data.diff(resource.data).affectedKeys().hasAny(['kdCoins']));
     }
+    // UEHNEST — bể ngân hàng đề (dán vào trong khối match /databases/{database}/documents { ... })
+    match /examPool/{id} {
+      function isOwner() { return request.auth != null && request.auth.token.get('email', '').lower() == 'khaianhxuanai@khaidayyhub.com'; }
+      allow read: if isOwner() || (request.auth != null && resource.data.published == true);
+      allow create, update: if isOwner()
+        && request.resource.data.title is string && request.resource.data.subject is string
+        && request.resource.data.content is string && request.resource.data.published is bool;
+      allow delete: if isOwner();
+    }
   }
 }

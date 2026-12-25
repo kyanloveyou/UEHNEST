@@ -12,6 +12,8 @@
  */
 const DASHBOARD_PATH = '/dp2c64b1t9oetqwe';
 const MENTOR_PATH = '/ef22f1y62zcs777r';
+// Gia sư AI của dashboard: chỉ app.js và thư viện dùng chung với trang mentor (baocaomentor/lib).
+const TUTOR_FILE = /^\/giasuai\/(app\.js|lib\/[a-z]+\.js)$/;
 
 // Thư mục chỉ để chứa mã nguồn / cấu hình, không bao giờ phục vụ ra web.
 const BLOCKED_PREFIXES = ['/mentor-backend', '/m9-backend', '/functions', '/baocaomentor', '/.git', '/node_modules'];
@@ -131,6 +133,16 @@ export async function onRequest(context) {
     res.headers.set('x-frame-options', 'DENY');
     res.headers.set('x-content-type-options', 'nosniff');
     res.headers.set('referrer-policy', 'no-referrer');
+    return res;
+  }
+
+  if (under(path, '/giasuai')) {
+    const file = TUTOR_FILE.exec(path)?.[1];
+    if (!file) return notFound();
+    const res = await fromAssets(env, request, file === 'app.js' ? path : '/baocaomentor/' + file);
+    if (isHtml(res)) return notFound();
+    // Không lưu lại: sau mỗi lần deploy không bao giờ ghép file mới với file cũ.
+    res.headers.set('cache-control', 'no-store');
     return res;
   }
 

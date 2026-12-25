@@ -21,7 +21,7 @@ test('Phiên bản: đổi bất kỳ file JS nào của trang thì địa chỉ
     const base = await verOf(deploy()); assert.ok(base);
     assert.equal(await verOf(deploy()), base);
     const seen = new Set([base]);
-    const files = ['app.js', ...readdirSync(new URL('baocaomentor/lib/', ROOT)).map(f => 'lib/' + f)];
+    const files = ['app.js', ...readdirSync(new URL('baocaomentor/lib/', ROOT)).filter(f => f !== 'pool.js').map(f => 'lib/' + f)] /* pool.js: chỉ Gia sư AI của dashboard dùng */;
     for (const f of files) seen.add(await verOf(deploy({ ['/baocaomentor/' + f]: '\n// đổi' })));
     assert.equal(seen.size, files.length + 1);
 });

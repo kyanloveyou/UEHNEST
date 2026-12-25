@@ -2937,8 +2937,15 @@
                         class="fa-solid fa-xmark"></i></button>
             </div>
 
+            <div class="flex gap-2 px-4 sm:px-6 py-3 border-b border-slate-200 dark:border-slate-700 shrink-0">
+                <button type="button" data-ai-tab="tutor" onclick="window.showAITab('tutor')" class="px-3.5 py-2 rounded-lg text-xs font-semibold">Hỏi theo ngân hàng đề</button>
+                <button type="button" data-ai-tab="lecture" onclick="window.showAITab('lecture')" class="px-3.5 py-2 rounded-lg text-xs font-semibold">Phân tích bài giảng</button>
+            </div>
+            <!-- Hỏi theo nguồn: nội dung do giasuai/app.js dựng -->
+            <div id="ueh-ai-tutor" class="flex-1 overflow-y-auto custom-scrollbar p-4 sm:p-6"></div>
+
             <!-- Khung tương tác -->
-            <div class="flex flex-col lg:flex-row flex-1 overflow-hidden text-left">
+            <div id="ueh-ai-lecture" class="hidden flex flex-col lg:flex-row flex-1 overflow-hidden text-left">
                 <!-- Cột nhập liệu -->
                 <div
                     class="w-full lg:w-1/2 p-6 flex flex-col gap-4 border-b lg:border-b-0 lg:border-r border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 overflow-y-auto custom-scrollbar">
@@ -3070,7 +3077,7 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInWithCustomToken, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, doc, setDoc, getDoc, updateDoc, deleteField, collection, onSnapshot, deleteDoc, query, orderBy, serverTimestamp, addDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getFirestore, doc, setDoc, getDoc, updateDoc, deleteField, collection, onSnapshot, deleteDoc, query, orderBy, serverTimestamp, addDoc, getDocs, where } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         // ==========================================
         // CÁC HÀM TIỆN ÍCH QUAN TRỌNG VÀ ĐIỀU HƯỚNG
@@ -3763,6 +3770,8 @@
             const miniBtn = document.getElementById('support-mini-btn');
             if (miniBtn) miniBtn.classList.add('hidden');
             clearAISession();
+            resetGiaSu();
+            window.KDX?.close('kdx-pool');
             window.closeAIConfigModal();
             if (unsubscribeScores) unsubscribeScores(); if (unsubscribeQuestions) unsubscribeQuestions(); if (unsubscribeRole) unsubscribeRole();
             if (auth) await signOut(auth);
@@ -5525,7 +5534,48 @@
                 return;
             }
             document.getElementById('ueh-ai-modal').classList.remove('hidden');
+            window.showAITab('tutor');
         }
+
+        // Hỏi theo ngân hàng đề + bể ngân hàng đề: code nằm ở giasuai/app.js, chỉ tải khi mở.
+        const giaSu = { tutor: null, pool: null };
+        window.showAITab = function (tab) {
+            document.querySelectorAll('[data-ai-tab]').forEach(b => {
+                const on = b.dataset.aiTab === tab;
+                b.setAttribute('aria-pressed', String(on));
+                ['bg-[#005f69]', 'text-white', 'ueh-keep-white'].forEach(c => b.classList.toggle(c, on));
+                ['bg-slate-100', 'dark:bg-slate-700', 'text-slate-700', 'dark:text-slate-200'].forEach(c => b.classList.toggle(c, !on));
+            });
+            document.getElementById('ueh-ai-tutor').classList.toggle('hidden', tab !== 'tutor');
+            document.getElementById('ueh-ai-lecture').classList.toggle('hidden', tab !== 'lecture');
+            if (tab === 'tutor') mountGiaSu('tutor', document.getElementById('ueh-ai-tutor'));
+        };
+        async function mountGiaSu(kind, root) {
+            const user = currentUser;
+            if (!user || giaSu[kind]?.uid === user.uid) return;
+            giaSu[kind]?.view?.destroy();
+            const slot = giaSu[kind] = { uid: user.uid, view: null };
+            root.textContent = 'Đang tải…';
+            try {
+                const m = await import('/giasuai/app.js');
+                if (giaSu[kind] !== slot) return;
+                slot.view = m[kind === 'pool' ? 'mountPool' : 'mountTutor'](root, {
+                    user, db, appId, F: { collection, doc, getDocs, setDoc, deleteDoc, query, where },
+                    subjects: () => questionDatabase, getKey: () => window.ensureUserApiKey(), openKey: () => window.openAIConfigModal()
+                });
+            } catch (e) {
+                if (giaSu[kind] !== slot) return;
+                giaSu[kind] = null;
+                console.error('[Gia sư AI]', e);
+                root.textContent = 'Không tải được Gia sư AI. Hãy kiểm tra mạng, tải lại trang rồi thử lại.';
+            }
+        }
+        function resetGiaSu() {
+            Object.keys(giaSu).forEach(k => { giaSu[k]?.view?.destroy(); giaSu[k] = null; });
+            document.getElementById('ueh-ai-modal').classList.add('hidden');
+        }
+        // Bể ngân hàng đề: đúng một tài khoản admin chính, không tính phó tướng, CTV hay tài khoản có claim admin.
+        const isPoolOwner = () => String(currentUser?.email || '').toLowerCase() === MAIN_ADMIN + '@khaidayyhub.com';
 
         window.runUEH_AI = async function (mode) {
             const contextText = document.getElementById('ueh-ai-context').value.trim();
@@ -6578,6 +6628,14 @@
 
             /* ───────────── MÓC VÀO WEB ───────────── */
             K.addTile({ id: 'admin', icon: 'fa-shield-halved', color: 'fuchsia', title: 'Trung tâm quản trị', desc: () => bell() ? bell() + ' việc cần xử lý' : 'Kiểm duyệt, sự kiện, thống kê', when: () => K.staff(), badge: bell, onClick: openCenter });
+            K.addTile({
+                id: 'pool', icon: 'fa-database', color: 'cyan', title: 'Bể ngân hàng đề', desc: 'Thêm, kiểm tra, xóa đề cho Gia sư AI', when: isPoolOwner,
+                onClick: () => {
+                    if (!isPoolOwner()) return;
+                    const body = K.modal('kdx-pool', { title: 'Bể ngân hàng đề', icon: 'fa-database', width: 'max-w-4xl' });
+                    K.open('kdx-pool'); mountGiaSu('pool', body);
+                }
+            });
             K.onBoot.push(() => { (K.watchers.eventChange = K.watchers.eventChange || []).push(refresh); });   // tab Sự kiện tự cập nhật khi đổi sự kiện
             K.roleHooks.push(() => {
                 if (K.staff() && !K.started.adminDocs) { K.started.adminDocs = 1; K.watch('docs', ['documents'], refresh); }
