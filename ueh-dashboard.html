@@ -1219,7 +1219,7 @@
             .text-sm { font-size: 15.5px !important; line-height: 1.5 !important; }
             /* lề: bỏ lề lồng nhau để nội dung dùng hết bề ngang */
             body { padding-left: 12px !important; padding-right: 12px !important; }
-            #main-hub-section, #document-section, #schedule-section, #dashboard-section, #admin-tool-section,
+            #main-hub-section, #onthi-section, #document-section, #schedule-section, #dashboard-section, #admin-tool-section,
             #level-selection-section, #quiz-section, #result-section { padding-left: 0; padding-right: 0; margin-top: 8px; }
             #result-section > div { padding: 22px 14px; }
             /* nút đóng cửa sổ: đủ lớn và không đè lên tiêu đề */
@@ -1276,6 +1276,9 @@
         }
 
         /* ===== Thi thử kiểu LMS (danh sách đề, làm bài, kết quả) ===== */
+        /* đang ôn: khung ủng hộ và nút trợ giảng không che nút trả lời */
+        body:has(#onthi-section:not(.hidden)) :is(#support-widget, #support-mini-btn) { display: none !important; }
+        @media (max-width: 640px) { body:has(#onthi-section:not(.hidden)) #ai-fab { display: none !important; } }
         .lms-card { position: relative; overflow: hidden; }
         .lms-topline { position: absolute; left: 0; right: 0; top: 0; height: 4px; background: #f26f21; }
         .lms-crumb { font-size: 13px; color: #64748b; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; }
@@ -2219,6 +2222,20 @@
             </div>
         </div>
 
+        <!-- Vá lỗ hổng: hai lối vào chính. Phải có id để K.renderHub không nhầm với lưới 3 phân hệ bên dưới -->
+        <div id="hub-va" class="grid grid-cols-1 md:grid-cols-2 gap-5 w-full mb-5">
+            <button type="button" onclick="window.openVa('onthi')" class="p-6 rounded-2xl text-left bg-[#005f69] hover:bg-[#004850] text-white ueh-keep-white transition-colors">
+                <span class="block text-sm font-semibold opacity-90">Ôn thi</span>
+                <span class="block text-xl font-bold mt-1 mb-1.5" id="hub-va-title">Còn mấy ngày, học gì trước?</span>
+                <span class="block text-sm leading-relaxed opacity-90">Tìm chỗ yếu trong vài câu, rồi mỗi ngày nhận một gói ôn vừa thời gian rảnh.</span>
+            </button>
+            <button type="button" onclick="window.openVa('giang')" class="p-6 rounded-2xl text-left ueh-card-interactive">
+                <span class="block text-sm font-semibold text-[#c2410c] dark:text-orange-300">Ôn tập</span>
+                <span class="block text-xl font-bold mt-1 mb-1.5 text-slate-900 dark:text-white">Giảng lại cho linh vật</span>
+                <span class="block text-sm leading-relaxed text-slate-600 dark:text-slate-300">Bạn giảng bài, linh vật hỏi vặn đúng chỗ còn hụt rồi kiểm tra lại bằng câu đã duyệt.</span>
+            </button>
+        </div>
+
         <!-- Lưới 3 phân hệ chính chuẩn LMS Bento (24px radius, 1px hairline, spring physics) -->
         <div class="grid grid-cols-1 md:grid-cols-3 gap-5 w-full">
             <button onclick="window.openQuizDashboard()"
@@ -2277,6 +2294,21 @@
             class="mt-4 px-5 py-2.5 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40 dark:hover:text-rose-400 rounded-xl transition-colors flex items-center text-sm font-semibold">
             <i class="fa-solid fa-arrow-right-from-bracket mr-2"></i> Đăng xuất tài khoản
         </button>
+    </div>
+
+    <!-- ÔN THI + GIẢNG LẠI: nội dung do giasuai/onthiview.js và giasuai/giangview.js dựng -->
+    <div id="onthi-section" class="hidden w-full max-w-4xl px-2 sm:px-4 mt-4 flex-col pb-24">
+        <div class="flex items-center justify-between gap-3 mb-5">
+            <button type="button" onclick="window.closeVa()"
+                class="text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors flex items-center text-sm font-semibold bg-white dark:bg-slate-800 px-3.5 min-h-[44px] rounded-lg shrink-0 border border-slate-200 dark:border-slate-700">
+                <i class="fa-solid fa-arrow-left mr-2"></i> Trang chủ
+            </button>
+            <div class="flex gap-2" role="group" aria-label="Chọn cách ôn">
+                <button type="button" data-va="onthi" onclick="window.openVa('onthi')" class="px-3.5 min-h-[44px] rounded-lg text-sm font-semibold">Ôn thi</button>
+                <button type="button" data-va="giang" onclick="window.openVa('giang')" class="px-3.5 min-h-[44px] rounded-lg text-sm font-semibold">Giảng lại</button>
+            </div>
+        </div>
+        <div id="onthi-root" class="w-full"></div>
     </div>
 
     <!-- KHO TÀI LIỆU -->
@@ -2588,9 +2620,35 @@
                     class="lms-btn shrink-0 inline-flex items-center gap-2"><i class="fa-solid fa-comments text-[#0056d2] dark:text-blue-400"></i><span class="hidden sm:inline">Thảo luận học phần</span></button>
             </div>
             <div class="lms-bar" aria-hidden="true"></div>
-            <p class="lms-lead">Luyện thi kết thúc học phần trong môi trường mô phỏng: có đồng hồ, bảng câu hỏi, đặt cờ và xem lại bài sau khi nộp.</p>
+            <p class="lms-lead">Tìm chỗ yếu, vá đúng chỗ đó, rồi đo lại bằng đề thi thử có đồng hồ.</p>
 
-            <div class="lms-sec">Thi thử</div>
+            <div class="lms-sec">Vá lỗ hổng</div>
+            <div class="lms-row" onclick="window.openVa('onthi', window.kdCurrentSubject())">
+                <i class="lms-ic fa-solid fa-route" style="color:#005f69" aria-hidden="true"></i>
+                <div class="b">
+                    <button type="button" class="lms-link">Ôn thi theo số ngày còn lại</button>
+                    <div class="lms-meta">Chẩn đoán chỗ yếu, nhận gói ôn mỗi ngày, vá câu sai</div>
+                </div>
+                <div class="lms-acts"><button type="button" class="lms-btn pri ueh-keep-white">Bắt đầu</button></div>
+            </div>
+            <div class="lms-row" onclick="window.openVa('giang', window.kdCurrentSubject())">
+                <i class="lms-ic fa-solid fa-comments" style="color:#f26f21" aria-hidden="true"></i>
+                <div class="b">
+                    <button type="button" class="lms-link">Giảng lại cho linh vật</button>
+                    <div class="lms-meta">Bạn giảng, linh vật hỏi vặn chỗ còn hụt</div>
+                </div>
+                <div class="lms-acts"><button type="button" class="lms-btn">Giảng</button></div>
+            </div>
+            <div class="lms-row" onclick="window.startMistakesRoom()">
+                <i class="lms-ic fa-solid fa-rotate-left" style="color:#e11d48" aria-hidden="true"></i>
+                <div class="b">
+                    <button type="button" class="lms-link" onclick="event.stopPropagation(); window.startMistakesRoom()">Ôn lại câu hay sai</button>
+                    <div class="lms-meta"><span id="mistake-count">0</span> câu bạn từng làm sai đang chờ ôn lại</div>
+                </div>
+                <div class="lms-acts"><button type="button" class="lms-btn" onclick="event.stopPropagation(); window.startMistakesRoom()">Ôn lại</button></div>
+            </div>
+
+            <div class="lms-sec">Thi thử <small>Đo lại khi đã ôn xong</small></div>
             <p class="lms-note"><i class="fa-solid fa-circle-info mr-1"></i>Học phần chưa có đề gốc. Đề thi thử được trộn ngẫu nhiên từ ngân hàng câu hỏi, mỗi lần làm là một đề mới.</p>
             <div class="lms-row" onclick="window.openFormatSelectionModal()">
                 <i class="lms-ic fa-regular fa-file-lines" aria-hidden="true"></i>
@@ -2599,16 +2657,6 @@
                     <div class="lms-meta" id="lms-random-meta">Trộn từ toàn bộ chương · có đồng hồ đếm ngược</div>
                 </div>
                 <div class="lms-acts"><button type="button" class="lms-btn pri ueh-keep-white" onclick="event.stopPropagation(); window.openFormatSelectionModal()"><i class="fa-solid fa-play mr-1.5 text-xs"></i>Bắt đầu</button></div>
-            </div>
-
-            <div class="lms-sec">Ôn tập</div>
-            <div class="lms-row" onclick="window.startMistakesRoom()">
-                <i class="lms-ic fa-solid fa-rotate-left" style="color:#e11d48" aria-hidden="true"></i>
-                <div class="b">
-                    <button type="button" class="lms-link" onclick="event.stopPropagation(); window.startMistakesRoom()">Ôn lại câu hay sai</button>
-                    <div class="lms-meta"><span id="mistake-count">0</span> câu bạn từng làm sai đang chờ ôn lại</div>
-                </div>
-                <div class="lms-acts"><button type="button" class="lms-btn" onclick="event.stopPropagation(); window.startMistakesRoom()">Ôn lại</button></div>
             </div>
 
             <div class="lms-sec">Luyện tập theo chương <small>Có giải thích sau mỗi câu, không tính giờ</small></div>
@@ -3777,7 +3825,7 @@
             if (auth) await signOut(auth);
             userRole = 'user'; isAdmin = false; isMainAdmin = false; window.isInitialRoleCheckDone = false; stopAdminTimer(); window.closeBigQR();
             document.getElementById('support-widget').classList.add('hidden'); document.getElementById('support-widget').classList.remove('morph-corner', 'morph-center');
-            window.toggleVisibility(['main-hub-section', 'document-section', 'dashboard-section', 'quiz-section', 'result-section', 'level-selection-section', 'admin-tool-section'], ['intro-section', 'auth-section']);
+            window.toggleVisibility(['main-hub-section', 'onthi-section', 'document-section', 'dashboard-section', 'quiz-section', 'result-section', 'level-selection-section', 'admin-tool-section'], ['intro-section', 'auth-section']);
             document.getElementById('username').value = ''; document.getElementById('password').value = ''; document.getElementById('fullname').value = '';
         }
 
@@ -5573,7 +5621,63 @@
         function resetGiaSu() {
             Object.keys(giaSu).forEach(k => { giaSu[k]?.view?.destroy(); giaSu[k] = null; });
             document.getElementById('ueh-ai-modal').classList.add('hidden');
+            closeVaView();
+            document.getElementById('hub-va-title').textContent = 'Còn mấy ngày, học gì trước?';
         }
+        // Ôn thi + Giảng lại (giasuai/onthiview.js, giasuai/giangview.js): chỉ tải khi mở.
+        let va = null;
+        window.kdCurrentSubject = () => currentSubject;
+        // Ngày thi gần nhất của một môn trong Lịch trình ('' nếu chưa có).
+        function examDateOf(subject) {
+            const K = window.KDX; if (!K) return '';
+            const name = K.norm(subject), today = K.today(), others = Object.keys(questionDatabase).map(K.norm);
+            return (K.schedules || []).filter(s => {
+                if (s.type !== 'exam' || s.isDone || !s.date || s.date < today) return false;
+                const t = ' ' + K.norm(s.title) + ' ';
+                // "Thi Kế toán tài chính" thuộc môn Kế toán tài chính, không thuộc môn Kế toán.
+                return name && t.includes(' ' + name + ' ') && !others.some(o => o.length > name.length && (' ' + o + ' ').includes(' ' + name + ' ') && t.includes(' ' + o + ' '));
+            }).map(s => s.date).sort()[0] || '';
+        }
+        window.openVa = async function (kind, subject = '', chapter) {
+            const user = currentUser; if (!user) return;
+            window.KDX?.closeAll();
+            closeVaView();
+            window.toggleVisibility(['main-hub-section', 'document-section', 'schedule-section', 'dashboard-section', 'level-selection-section', 'admin-tool-section'], ['onthi-section']);
+            document.getElementById('onthi-section').classList.add('flex');
+            document.querySelectorAll('[data-va]').forEach(b => {
+                const on = b.dataset.va === kind;
+                b.setAttribute('aria-pressed', String(on));
+                ['bg-[#005f69]', 'text-white', 'ueh-keep-white'].forEach(c => b.classList.toggle(c, on));
+                ['bg-white', 'dark:bg-slate-800', 'text-slate-700', 'dark:text-slate-200', 'border', 'border-slate-200', 'dark:border-slate-700'].forEach(c => b.classList.toggle(c, !on));
+            });
+            window.scrollTo({ top: 0 });
+            const root = document.getElementById('onthi-root'), slot = va = { view: null };
+            root.textContent = 'Đang tải…';
+            try {
+                const m = await import(kind === 'giang' ? '/giasuai/giangview.js' : '/giasuai/onthiview.js');
+                if (va !== slot) return;
+                slot.view = m[kind === 'giang' ? 'mountGiang' : 'mountOnThi'](root, {
+                    user, db, appId, subject, chapter, F: { doc, getDoc, setDoc },
+                    subjects: () => questionDatabase, examDate: examDateOf,
+                    addExam: (name, date) => setDoc(doc(db, 'artifacts', appId, 'users', user.uid, 'schedules', 'sch_onthi_' + name), {
+                        id: 'sch_onthi_' + name, title: 'Thi ' + name, date, time: '', type: 'exam', isDone: false, updatedAt: serverTimestamp()
+                    }, { merge: true }).catch(e => { console.warn('[Ôn thi] lịch:', e); window.KDX?.toast('Chưa thêm được ngày thi vào Lịch trình.', 'warn'); }),
+                    rich: renderRichQuestionHTML,
+                    typeset: el => { if (window.MathJax?.typesetPromise) window.MathJax.typesetPromise([el]).catch(() => { }); },
+                    toast: (t, k) => window.KDX?.toast(t, k),
+                    getKey: () => window.ensureUserApiKey(), openKey: () => window.openAIConfigModal(),
+                    openTeach: (name, ch) => window.openVa('giang', name, ch), openPlan: name => window.openVa('onthi', name),
+                    openMock: name => { closeVaView(); window.toggleVisibility(['onthi-section'], []); window.openModule(name); window.scrollTo({ top: 0 }); window.openFormatSelectionModal(); }
+                });
+            } catch (e) {
+                if (va !== slot) return;
+                va = null; console.error('[Ôn thi]', e);
+                root.textContent = 'Không tải được phần này. Hãy kiểm tra mạng, tải lại trang rồi thử lại.';
+            }
+        };
+        function closeVaView() { va?.view?.destroy(); va = null; }
+        window.closeVa = function () { closeVaView(); window.toggleVisibility(['onthi-section'], ['main-hub-section']); window.scrollTo({ top: 0 }); };
+
         // Bể ngân hàng đề: đúng một tài khoản admin chính, không tính phó tướng, CTV hay tài khoản có claim admin.
         const isPoolOwner = () => String(currentUser?.email || '').toLowerCase() === MAIN_ADMIN + '@khaidayyhub.com';
 
@@ -6297,7 +6401,8 @@
                     .sort((a, b) => a.date.localeCompare(b.date) || (a.time || '').localeCompare(b.time || ''))[0] || null;
             }
             function renderAlert() {
-                const ex = nextExam();
+                const ex = nextExam(), hubTitle = document.getElementById('hub-va-title');
+                if (hubTitle) hubTitle.textContent = ex ? 'Còn ' + dayDiff(ex.date) + ' ngày, học gì trước?' : 'Còn mấy ngày, học gì trước?';
                 if (!ex) { K.setTop('exam', ''); return; }
                 const left = dayDiff(ex.date), subj = matchSubject(ex.title);
                 const ready = subj ? subjectStats(subj).readiness : overall();
@@ -6309,13 +6414,16 @@
                         '<div class="flex-1 min-w-0"><div class="text-[11px] font-black tracking-widest text-red-300 uppercase">Chế độ nước rút</div>' +
                         '<div class="font-black text-white text-lg leading-tight">' + (left === 0 ? 'HÔM NAY thi' : 'Còn ' + left + ' ngày') + ' • ' + title + '</div>' +
                         '<div class="text-sm text-red-100/80 mt-1">Độ sẵn sàng hiện tại: <b>' + ready + '%</b> (' + lab + '). Tập trung vào những câu hay sai nhất!</div></div>' +
-                        '<div class="flex flex-wrap gap-2 shrink-0"><button data-kdx-x="panic" class="px-5 py-3 bg-red-500 hover:bg-red-400 text-white font-black rounded-xl shadow-lg"><i class="fa-solid fa-bolt mr-2"></i>Làm ngay 50 câu hay sai</button>' +
+                        '<div class="flex flex-wrap gap-2 shrink-0">' +
+                        (subj ? '<button data-kdx-x="onthi" data-subject="' + K.esc(subj) + '" class="px-5 py-3 bg-red-500 hover:bg-red-400 text-white font-black rounded-xl shadow-lg">Gói ôn hôm nay</button>' : '') +
+                        '<button data-kdx-x="panic" class="' + (subj ? 'px-4 py-3 bg-slate-800/80 hover:bg-slate-700 text-white font-bold rounded-xl border border-slate-600' : 'px-5 py-3 bg-red-500 hover:bg-red-400 text-white font-black rounded-xl shadow-lg') + '"><i class="fa-solid fa-bolt mr-2"></i>Làm ngay 50 câu hay sai</button>' +
                         '<button data-kdx-x="progress" class="px-4 py-3 bg-slate-800/80 hover:bg-slate-700 text-white font-bold rounded-xl border border-slate-600">Xem tiến độ</button></div></div>');
                 } else if (left <= 21) {
                     K.setTop('exam',
                         '<div class="rounded-2xl border border-amber-500/50 bg-amber-900/20 p-4 flex flex-col sm:flex-row sm:items-center gap-3 text-left">' +
                         '<i class="fa-solid fa-hourglass-half text-3xl text-amber-300 shrink-0"></i>' +
                         '<div class="flex-1 min-w-0"><div class="font-bold text-white">Còn ' + left + ' ngày đến kỳ thi: ' + title + '</div><div class="text-sm text-amber-100/80">Độ sẵn sàng hiện tại: <b>' + ready + '%</b> (' + lab + ').</div></div>' +
+                        (subj ? '<button data-kdx-x="onthi" data-subject="' + K.esc(subj) + '" class="px-4 py-2 bg-[#005f69] text-white ueh-keep-white font-bold rounded-xl text-sm">Gói ôn hôm nay</button>' : '') +
                         '<button data-kdx-x="progress" class="px-4 py-2 bg-amber-500 hover:bg-amber-400 text-slate-900 font-black rounded-xl text-sm">Xem tiến độ</button></div>');
                 } else K.setTop('exam', '');
             }
@@ -6323,6 +6431,7 @@
                 const b = e.target.closest('[data-kdx-x]'); if (!b) return;
                 if (b.dataset.kdxX === 'panic') window.kdxPanicStart();
                 else if (b.dataset.kdxX === 'progress') openProgress();
+                else if (b.dataset.kdxX === 'onthi') window.openVa('onthi', b.dataset.subject);
                 else if (b.dataset.kdxX === 'study') { K.close('kdx-progress-modal'); window.kdxGoStudy(b.dataset.subject); }
                 else if (b.dataset.kdxX === 'mistakes') window.kdxPanicStart(b.dataset.subject);
             });

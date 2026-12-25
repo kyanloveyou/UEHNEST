@@ -33,6 +33,7 @@ test('bể: rules hiện trên trang giống rules trong repo', () => {
 test('middleware: Gia sư AI chỉ mở app.js và lib', async () => {
     const go = p => onRequest({ request: new Request('https://x.test' + p), env: { ASSETS: { fetch: async r => new Response(new URL(r.url).pathname, { headers: { 'content-type': 'application/javascript' } }) } }, next: async () => new Response('NEXT') });
     assert.equal(await (await go('/giasuai/app.js')).text(), '/giasuai/app.js');
+    for (const f of ['onthi', 'onthiview', 'giang', 'giangview', 'khung']) assert.equal(await (await go('/giasuai/' + f + '.js')).text(), '/giasuai/' + f + '.js');
     const lib = await go('/giasuai/lib/ai.js');
     assert.equal(await lib.text(), '/baocaomentor/lib/ai.js');
     assert.equal(lib.headers.get('cache-control'), 'no-store');
