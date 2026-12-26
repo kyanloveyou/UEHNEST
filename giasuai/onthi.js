@@ -84,17 +84,47 @@ export function sameAnswer(user, exact) {
 /* ---------- tiến độ ---------- */
 export const newPlan = (subject, now = Date.now()) => ({ v: 1, subject, exam: '', minutes: 20, createdAt: now, upd: now, diag: null, tests: [], pack: null, q: {} });
 
-export function record(plan, id, ok, day, now = Date.now()) {
-    const p = { ...(plan.q[id] || {}) };
+/* Độ chắc người học tự chọn trước khi xem đáp án. */
+export const SURE = 2, UNSURE = 1, GUESS = 0;
+/*
+ * Một câu trong tiến độ: l ngày làm gần nhất, ok đúng hay sai, w ngày sai đang chờ vá, f ngày đã vá, due ngày nên hỏi lại,
+ * c độ chắc, t từng "chắc mà sai", x đáp án sai đã chọn, g ngày đã giảng lại.
+ * Đúng nhờ đoán thì không tính là đã vá; đúng mà chưa chắc thì mai hỏi lại.
+ */
+export function record(plan, id, ok, day, now = Date.now(), { sure, chosen } = {}) {
+    const p = { ...(plan.q[id] || {}) }, firm = sure === undefined || sure === SURE;
+    if (sure !== undefined) p.c = sure;
     if (ok) {
-        if (p.w && day > p.w) { delete p.w; delete p.r; p.f = day; p.due = addDays(day, 3); }
+        if (p.w && day > p.w && sure !== GUESS) { delete p.w; delete p.r; delete p.x; p.f = day; p.due = addDays(day, firm ? 3 : 1); }
         else if (p.w) p.r = day;
-        else p.due = addDays(day, p.f ? 7 : 5);
-    } else { p.w = day; delete p.f; delete p.r; delete p.due; }
+        else p.due = addDays(day, firm ? (p.f ? 7 : 5) : 1);
+    } else {
+        p.w = day; delete p.f; delete p.r; delete p.due; delete p.x;
+        if (sure === SURE) p.t = 1;
+        if (typeof chosen === 'number') p.x = chosen; else if (chosen) p.x = String(chosen).slice(0, MAX_FILL);
+    }
     delete p.old;
     p.l = day; p.ok = ok ? 1 : 0; p.at = now;
     plan.q[id] = p; plan.upd = now;
     return p;
+}
+
+export function markTaught(plan, id, day, now = Date.now()) {
+    const p = plan.q[id]; if (!p) return;
+    plan.q[id] = { ...p, g: day, at: now }; plan.upd = now;
+}
+/* Bản đồ bốn ô: trap chắc mà sai, gap sai khi chưa chắc, lucky đúng mà chưa chắc, solid chắc và đúng. */
+export const quadrant = p => !p ? '' : p.w ? (p.t ? 'trap' : 'gap') : !p.ok || p.c === undefined ? '' : p.c === SURE ? 'solid' : 'lucky';
+export function quadrants(plan, bank) {
+    const out = { trap: [], gap: [], lucky: [], solid: [] };
+    for (const [id, p] of Object.entries(plan.q)) { const k = bank.q.has(id) && quadrant(p); if (k) out[k].push(id); }
+    for (const k in out) out[k].sort((a, b) => (plan.q[b].at || 0) - (plan.q[a].at || 0));
+    return out;
+}
+/* Đáp án sai người học đã chọn, dạng chữ. Trống nếu không rõ hoặc câu đã bị sửa đáp án sau đó. */
+export function wrongPick(q, x) {
+    if (q.kind === 'mcq') return Number.isInteger(x) && x !== q.correct ? q.options[x] || '' : '';
+    return typeof x === 'string' && !sameAnswer(x, q.answer) ? x : '';
 }
 
 /* Câu từng sai ở phần luyện tập cũ: đưa vào danh sách cần vá. Chỉ thêm câu chưa có trong tiến độ. */
@@ -122,27 +152,27 @@ export function mergePlans(a, b) {
 /* Màu của chương. Xanh cần đủ bằng chứng: từ 5 câu (hoặc cả chương nếu ít hơn), đúng từ 80% và không còn câu hở. */
 export function chapterStats(plan, bank) {
     return bank.chapters.map(c => {
-        let seen = 0, right = 0, open = 0, fixed = 0;
+        let seen = 0, right = 0, open = 0, fixed = 0, guess = 0, trap = 0;
         for (const id of c.ids) {
             const p = plan.q[id]; if (!p) continue;
-            seen++; if (p.ok) right++; if (p.w) open++; if (p.f) fixed++;
+            seen++; if (p.ok) right++; if (p.ok && p.c === GUESS) guess++; if (p.w && p.t) trap++; if (p.w) open++; if (p.f) fixed++;
         }
-        const rate = seen ? right / seen : null, need = Math.min(5, c.ids.length);
+        const rate = seen ? (right - guess) / seen : null, /* đoán trúng không tính là vững */ need = Math.min(5, c.ids.length);
         const level = !c.ids.length ? 'none' : !seen ? 'new' : rate < 0.5 ? 'red' : rate >= 0.8 && !open && seen >= need ? 'green' : 'yellow';
-        return { i: c.i, name: c.name, total: c.ids.length, seen, right, open, fixed, rate, level };
+        return { i: c.i, name: c.name, total: c.ids.length, seen, right, open, fixed, trap, rate, level };
     });
 }
 export function summary(plan, bank) {
-    let open = 0, fixed = 0, seen = 0;
-    for (const [id, p] of Object.entries(plan.q)) { if (!bank.q.has(id)) continue; seen++; if (p.w) open++; if (p.f) fixed++; }
-    return { open, fixed, seen, total: bank.q.size };
+    let open = 0, fixed = 0, seen = 0, trap = 0, trapFixed = 0;
+    for (const [id, p] of Object.entries(plan.q)) { if (!bank.q.has(id)) continue; seen++; if (p.w) open++; if (p.f) fixed++; if (p.t) { trap++; if (p.f) trapFixed++; } }
+    return { open, fixed, seen, trap, trapFixed, total: bank.q.size };
 }
 
 /* Học gì trước: chương yếu và chương chiếm nhiều câu trong ngân hàng đề được đẩy lên. */
 const WEIGHT = { red: 3, new: 2.4, yellow: 1.5, green: 0.3, none: 0 };
 export function priorities(plan, bank) {
     const st = chapterStats(plan, bank).filter(c => c.total), avg = bank.q.size / Math.max(1, st.length);
-    return st.map(c => ({ ...c, score: WEIGHT[c.level] * Math.min(2, 0.5 + 0.5 * c.total / avg) })).sort((a, b) => b.score - a.score || a.i - b.i);
+    return st.map(c => ({ ...c, score: WEIGHT[c.level] * Math.min(2, 0.5 + 0.5 * c.total / avg) * (1 + 0.25 * Math.min(4, c.trap)) })).sort((a, b) => b.score - a.score || a.i - b.i);
 }
 
 export function shuffle(list, rand = Math.random) {
@@ -174,12 +204,13 @@ export function buildPack(plan, bank, day, rand = Math.random) {
     const known = Object.entries(plan.q).filter(([id, p]) => bank.q.has(id) && p.l !== day);
     // Câu sai mới nhập từ phần luyện tập cũ hôm nay cũng được đưa vào gói, để không phải chờ sang ngày mai mới gặp.
     const old = Object.entries(plan.q).filter(([id, p]) => bank.q.has(id) && p.old && p.w === day && p.l === day && !p.r).map(([id]) => id);
-    const gaps = [...shuffle(known.filter(([, p]) => p.w).map(([id]) => id), rand).sort((a, b) => plan.q[a].w.localeCompare(plan.q[b].w) || byRank(a, b)), ...shuffle(old, rand)];
-    const revs = known.filter(([, p]) => !p.w && p.due && p.due <= day).sort((a, b) => a[1].due.localeCompare(b[1].due)).map(([id]) => id);
+    const gaps = [...shuffle(known.filter(([, p]) => p.w).map(([id]) => id), rand).sort((a, b) => (plan.q[b].t || 0) - (plan.q[a].t || 0) || plan.q[a].w.localeCompare(plan.q[b].w) || byRank(a, b)), ...shuffle(old, rand)];
+    const shaky = p => p.c !== undefined && p.c !== SURE ? 0 : 1; // đúng mà chưa chắc thì hỏi lại trước
+    const revs = known.filter(([, p]) => !p.w && p.due && p.due <= day).sort((a, b) => shaky(a[1]) - shaky(b[1]) || a[1].due.localeCompare(b[1].due)).map(([id]) => id);
     const unseen = prio.map(c => ({ i: c.i, ids: shuffle(bank.chapters[c.i].ids.filter(id => !plan.q[id]), rand) })).filter(c => c.ids.length);
     const picked = new Set(), take = (ids, k) => { for (const id of ids) { if (k <= 0 || picked.size >= n) break; if (!picked.has(id)) { picked.add(id); k--; } } };
     take(gaps, Math.ceil(n * (near ? 0.7 : 0.5)));
-    take(revs, Math.floor(n * 0.2));
+    take(revs, Math.floor(n * 0.3));
     const focus = unseen.slice(0, n >= 18 ? 3 : 2);
     take(roundRobin(focus.map(c => c.ids), n), n);
     take(gaps, n); take(revs, n);
@@ -187,7 +218,7 @@ export function buildPack(plan, bank, day, rand = Math.random) {
     take(known.filter(([, p]) => !p.w).sort((a, b) => a[1].l.localeCompare(b[1].l)).map(([id]) => id), n);
     const ids = shuffle(picked, rand);
     const count = f => ids.filter(f).length;
-    return { day, ids, pos: 0, right: 0, retry: [], fixed: 0, gaps: count(id => plan.q[id]?.w), fresh: count(id => !plan.q[id]) };
+    return { day, ids, pos: 0, right: 0, retry: [], fixed: 0, gaps: count(id => plan.q[id]?.w), traps: count(id => plan.q[id]?.w && plan.q[id].t), fresh: count(id => !plan.q[id]) };
 }
 /* Chương đang được học trong gói: nhiều câu nhất trước. */
 export function packChapters(pack, bank) {

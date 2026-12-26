@@ -2227,12 +2227,12 @@
             <button type="button" onclick="window.openVa('onthi')" class="p-6 rounded-2xl text-left bg-[#005f69] hover:bg-[#004850] text-white ueh-keep-white transition-colors">
                 <span class="block text-sm font-semibold opacity-90">Ôn thi</span>
                 <span class="block text-xl font-bold mt-1 mb-1.5" id="hub-va-title">Còn mấy ngày, học gì trước?</span>
-                <span class="block text-sm leading-relaxed opacity-90">Tìm chỗ yếu trong vài câu, rồi mỗi ngày nhận một gói ôn vừa thời gian rảnh.</span>
+                <span class="block text-sm leading-relaxed opacity-90">Tìm ra chỗ bạn tưởng là biết, vá từng chỗ, rồi hỏi lại vào ngày khác cho chắc.</span>
             </button>
             <button type="button" onclick="window.openVa('giang')" class="p-6 rounded-2xl text-left ueh-card-interactive">
                 <span class="block text-sm font-semibold text-[#c2410c] dark:text-orange-300">Ôn tập</span>
                 <span class="block text-xl font-bold mt-1 mb-1.5 text-slate-900 dark:text-white">Giảng lại cho linh vật</span>
-                <span class="block text-sm leading-relaxed text-slate-600 dark:text-slate-300">Bạn giảng bài, linh vật hỏi vặn đúng chỗ còn hụt rồi kiểm tra lại bằng câu đã duyệt.</span>
+                <span class="block text-sm leading-relaxed text-slate-600 dark:text-slate-300">Linh vật mắc đúng lỗi của bạn. Bạn giảng cho nó hiểu là tự vá được chỗ đó.</span>
             </button>
         </div>
 
@@ -2620,14 +2620,14 @@
                     class="lms-btn shrink-0 inline-flex items-center gap-2"><i class="fa-solid fa-comments text-[#0056d2] dark:text-blue-400"></i><span class="hidden sm:inline">Thảo luận học phần</span></button>
             </div>
             <div class="lms-bar" aria-hidden="true"></div>
-            <p class="lms-lead">Tìm chỗ yếu, vá đúng chỗ đó, rồi đo lại bằng đề thi thử có đồng hồ.</p>
+            <p class="lms-lead">Tìm chỗ bạn tưởng là biết, vá đúng chỗ đó, rồi đo lại bằng đề thi thử có đồng hồ.</p>
 
             <div class="lms-sec">Vá lỗ hổng</div>
             <div class="lms-row" onclick="window.openVa('onthi', window.kdCurrentSubject())">
                 <i class="lms-ic fa-solid fa-route" style="color:#005f69" aria-hidden="true"></i>
                 <div class="b">
                     <button type="button" class="lms-link">Ôn thi theo số ngày còn lại</button>
-                    <div class="lms-meta">Chẩn đoán chỗ yếu, nhận gói ôn mỗi ngày, vá câu sai</div>
+                    <div class="lms-meta">Tìm câu bạn chắc mà sai, nhận gói ôn mỗi ngày</div>
                 </div>
                 <div class="lms-acts"><button type="button" class="lms-btn pri ueh-keep-white">Bắt đầu</button></div>
             </div>
@@ -2635,7 +2635,7 @@
                 <i class="lms-ic fa-solid fa-comments" style="color:#f26f21" aria-hidden="true"></i>
                 <div class="b">
                     <button type="button" class="lms-link">Giảng lại cho linh vật</button>
-                    <div class="lms-meta">Bạn giảng, linh vật hỏi vặn chỗ còn hụt</div>
+                    <div class="lms-meta">Linh vật mắc đúng lỗi của bạn, bạn sửa cho nó</div>
                 </div>
                 <div class="lms-acts"><button type="button" class="lms-btn">Giảng</button></div>
             </div>
@@ -5638,7 +5638,7 @@
                 return name && t.includes(' ' + name + ' ') && !others.some(o => o.length > name.length && (' ' + o + ' ').includes(' ' + name + ' ') && t.includes(' ' + o + ' '));
             }).map(s => s.date).sort()[0] || '';
         }
-        window.openVa = async function (kind, subject = '', chapter) {
+        window.openVa = async function (kind, subject = '', chapter, focus = '') {
             const user = currentUser; if (!user) return;
             window.KDX?.closeAll();
             closeVaView();
@@ -5657,7 +5657,7 @@
                 const m = await import(kind === 'giang' ? '/giasuai/giangview.js' : '/giasuai/onthiview.js');
                 if (va !== slot) return;
                 slot.view = m[kind === 'giang' ? 'mountGiang' : 'mountOnThi'](root, {
-                    user, db, appId, subject, chapter, F: { doc, getDoc, setDoc },
+                    user, db, appId, subject, chapter, focus, F: { doc, getDoc, setDoc },
                     subjects: () => questionDatabase, examDate: examDateOf,
                     addExam: (name, date) => setDoc(doc(db, 'artifacts', appId, 'users', user.uid, 'schedules', 'sch_onthi_' + name), {
                         id: 'sch_onthi_' + name, title: 'Thi ' + name, date, time: '', type: 'exam', isDone: false, updatedAt: serverTimestamp()
@@ -5666,7 +5666,7 @@
                     typeset: el => { if (window.MathJax?.typesetPromise) window.MathJax.typesetPromise([el]).catch(() => { }); },
                     toast: (t, k) => window.KDX?.toast(t, k),
                     getKey: () => window.ensureUserApiKey(), openKey: () => window.openAIConfigModal(),
-                    openTeach: (name, ch) => window.openVa('giang', name, ch), openPlan: name => window.openVa('onthi', name),
+                    openTeach: (name, ch, id) => window.openVa('giang', name, ch, id), openPlan: name => window.openVa('onthi', name),
                     openMock: name => { closeVaView(); window.toggleVisibility(['onthi-section'], []); window.openModule(name); window.scrollTo({ top: 0 }); window.openFormatSelectionModal(); }
                 });
             } catch (e) {

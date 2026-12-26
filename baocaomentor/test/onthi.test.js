@@ -135,3 +135,47 @@ test('Giảng lại không AI và câu kiểm tra: không hỏi lại câu đã 
     const data = subject(); data.chapters[0].questions[7].question = 'Thặng dư tiêu dùng đo bằng gì?';
     const b2 = T.buildBank(data); assert.equal(G.pickChecks(b2, 0, new Set(), ['mình chưa rõ thặng dư tiêu dùng'], 1, rand)[0], b2.chapters[0].ids[7]);
 });
+
+/* ---- Tưởng là biết: độ chắc ---- */
+test('Độ chắc: bốn ô bản đồ, câu làm từ bản cũ không bị xếp bừa', () => {
+    const p = T.newPlan('M'), ids = [...bank.q.keys()], r = (i, ok, sure, chosen) => T.record(p, ids[i], ok, D, i + 1, { sure, chosen });
+    r(0, false, T.SURE, 1); r(1, false, T.GUESS, 2); r(2, true, T.UNSURE, 0); r(3, true, T.SURE, 0); T.record(p, ids[4], true, D);
+    const b = T.quadrants(p, bank);
+    assert.deepEqual([b.trap, b.gap, b.lucky, b.solid], [[ids[0]], [ids[1]], [ids[2]], [ids[3]]]);
+    assert.equal(T.wrongPick(bank.q.get(ids[0]), p.q[ids[0]].x), bank.q.get(ids[0]).options[1]);
+    assert.equal(T.wrongPick(bank.q.get(ids[0]), 0), ''); assert.equal(T.wrongPick(bank.q.get(ids[0]), undefined), '');
+    assert.ok(!JSON.stringify(p).includes('undefined') && Object.values(p.q).every(x => Object.values(x).every(v => v !== undefined))); // Firestore từ chối undefined
+});
+
+test('Độ chắc: đúng nhờ đoán ở ngày khác chưa tính là vá, mai hỏi lại', () => {
+    const p = T.newPlan('M'), id = [...bank.q.keys()][0], n = k => T.addDays(D, k), s = () => T.summary(p, bank);
+    T.record(p, id, false, D, 1, { sure: T.SURE, chosen: 1 }); assert.deepEqual([s().trap, s().trapFixed], [1, 0]);
+    T.record(p, id, true, n(1), 2, { sure: T.GUESS }); assert.equal(s().open, 1); assert.ok(T.buildPack(p, bank, n(2), rand).ids.includes(id));
+    T.record(p, id, true, n(2), 3, { sure: T.UNSURE }); assert.deepEqual([s().open, s().trapFixed, p.q[id].due], [0, 1, n(3)]); assert.equal(T.quadrant(p.q[id]), 'lucky');
+    T.record(p, id, true, n(3), 4, { sure: T.SURE }); assert.equal(T.quadrant(p.q[id]), 'solid');
+});
+
+test('Độ chắc: câu chắc mà sai vào gói trước, đoán trúng không làm chương xanh', () => {
+    const p = T.newPlan('M'); p.minutes = 10; p.exam = T.addDays(D, 20); const ids = bank.chapters[1].ids;
+    ids.slice(0, 10).forEach((id, i) => T.record(p, id, false, D, i, { sure: i >= 7 ? T.SURE : T.GUESS, chosen: 1 }));
+    const k = T.buildPack(p, bank, T.addDays(D, 1), rand); assert.equal(k.traps, 3); assert.ok(ids.slice(7, 10).every(id => k.ids.includes(id)));
+    const g = T.newPlan('M'); bank.chapters[0].ids.forEach((id, i) => T.record(g, id, true, D, i, { sure: T.GUESS })); assert.notEqual(T.chapterStats(g, bank)[0].level, 'green');
+    const m = T.newPlan('M'); T.record(m, ids[0], false, D, 5, { sure: T.SURE, chosen: 2 }); T.markTaught(m, ids[0], D, 9); T.markTaught(m, 'khong-co', D);
+    assert.deepEqual([m.q[ids[0]].g, m.q[ids[0]].x, m.q[ids[0]].at], [D, 2, 9]); assert.equal(Object.keys(m.q).length, 1);
+});
+
+test('Giảng lại một câu: linh vật giữ đáp án sai của người học, câu mở đầu không gọi AI', async () => {
+    const id = bank.chapters[0].ids[3], q = bank.q.get(id), src = G.chapterSources(bank, 0, rand, id), f = { id, q, wrong: q.options[1], whyWrong: q.why[1] }, sent = [];
+    assert.equal(src[0].id, id); assert.equal(src.filter(s => s.id === id).length, 1);
+    const gen = async b => { sent.push(b); return { candidates: [{ content: { parts: [{ text: JSON.stringify({ nhan_xet: 'thieu', phan_hoi: 'ừ', trich: ['S1'], hoi_tiep: 'Sao?', xong: false }) }] } }] }; };
+    const b = G.createAiBrain({ gen, subject: 'M', chapter: 'C', sources: src, focus: f });
+    assert.ok((await b.start()).ask.includes(q.options[1])); await b.start(); assert.equal(sent.length, 0);
+    await b.reply('vì sai'); assert.deepEqual(sent[0].contents.map(c => c.role), ['user', 'model', 'user']);
+    const sys = sent[0].systemInstruction.parts[0].text; assert.ok(sys.includes(`"${q.options[1]}"`) && sys.includes('Sai vì nhầm') && sys.includes('[S1]'));
+    const s = G.createSelfBrain({ sources: src, focus: f }); assert.ok((await s.start()).ask.includes(q.options[1])); const r = await s.reply('x'); assert.ok(r.done); assert.equal(r.cites[0].id, id);
+});
+
+test('Các file giao diện không sai cú pháp', async () => {
+    // node --check bỏ sót lỗi của module .js, nên nạp thật; giangview cần ./lib/ chỉ có trên web nên lỗi thiếu file là bình thường.
+    for (const f of ['onthiview', 'khung', 'giangview']) await import(`../../giasuai/${f}.js`).catch(e => { if (e.code !== 'ERR_MODULE_NOT_FOUND') throw e; });
+});

@@ -1,5 +1,5 @@
 /* Phần giao diện dùng chung của "Ôn thi" và "Giảng lại": khung, màu, thẻ câu hỏi có chấm và giải thích. */
-import { sameAnswer, answerOf, whyOf } from './onthi.js';
+import { sameAnswer, answerOf, whyOf, SURE } from './onthi.js';
 
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const CSS = `
@@ -27,6 +27,10 @@ html.dark .va{--l:#334155;--s:#0f172a;--c:#1e293b;--i:#e2e8f0;--m:#a3b1c6;--t:#5
 .va .qt{font-size:17px;font-weight:600;line-height:1.55;overflow-wrap:anywhere;margin:14px 0}.va .opts{display:grid;gap:9px}
 .va .opt{display:grid;grid-template-columns:26px minmax(0,1fr);gap:6px;text-align:left;width:100%;min-height:48px;padding:12px 14px;border:1px solid var(--l);border-radius:12px;background:var(--s);color:var(--i);font:inherit;cursor:pointer;overflow-wrap:anywhere}
 .va .opt b{color:var(--t)}.va .opt:not(:disabled):hover{border-color:var(--t)}.va .opt:disabled{cursor:default}.va .opt.ok{border-color:#10b981;background:var(--gs)}.va .opt.no{border-color:#e11d48;background:var(--rs)}
+.va .opt.sel{border-color:var(--t);background:var(--ts);box-shadow:inset 0 0 0 1px var(--t)}
+.va .sure{margin-top:14px}.va .sure>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}.va .sure .btn{padding:0 8px;min-height:48px}
+.va .map{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.va .map button{display:flex;flex-direction:column;justify-content:flex-start;min-width:0;text-align:left;font:inherit;color:var(--i);border:1px solid var(--l);border-radius:12px;padding:12px 14px;background:var(--s);cursor:pointer}.va .map button:not(:disabled):hover{border-color:var(--t)}.va .map button:disabled{cursor:default}
+.va .map b{display:block;font-size:26px;line-height:1.2;font-variant-numeric:tabular-nums}.va .map .nm{display:block}.va .map .trap{background:var(--rs);border-color:#e11d48}.va .map .trap b{color:var(--r)}.va .map .solid b{color:var(--g)}.va .map .lucky b{color:var(--y)}
 .va .note{border-radius:12px;padding:12px 14px;margin-top:12px;overflow-wrap:anywhere}.va .note.ok{background:var(--gs)}.va .note.no{background:var(--rs)}.va .note.warn{background:var(--ys)}.va .note.info{background:var(--ts)}.va .note b.h{display:block;margin-bottom:3px}.va .note.ok b.h{color:var(--g)}.va .note.no b.h{color:var(--r)}
 .va .plan{list-style:none;margin:0;padding:0}.va .plan li{display:grid;grid-template-columns:78px minmax(0,1fr);gap:10px;padding:8px 0;border-top:1px solid var(--l)}.va .plan li:first-child{border-top:0}.va .plan b{font-variant-numeric:tabular-nums}
 .va details summary{cursor:pointer;font-weight:600;padding:6px 0}
@@ -50,40 +54,59 @@ const LETTERS = 'ABCDEF';
  * Vẽ một câu vào el, chấm và gọi onDone(đúng?) đúng một lần khi người dùng bấm tiếp.
  * onGraded(đúng?) chạy ngay lúc chấm, để tiến độ được lưu dù người dùng đóng trang trước khi bấm tiếp.
  * quiet: đề đo, không hiện đáp án ngay.
+ * askSure: chọn đáp án xong còn chọn độ chắc rồi mới chấm; độ chắc là tham số thứ ba của onGraded.
  * Phương án giữ nguyên thứ tự gốc vì lời giải thích trong ngân hàng đề hay nhắc tới chữ A, B, C, D.
  */
-export function questionCard(el, q, { rich, typeset, quiet = false, nextLabel = 'Câu tiếp', onGraded, onDone }) {
+export function questionCard(el, q, { rich, typeset, quiet = false, askSure = false, nextLabel = 'Câu tiếp', onGraded, onDone }) {
     el.innerHTML = `<div class="qt">${rich(q.text)}</div>` + (q.kind === 'mcq'
         ? `<div class="opts">${q.options.map((o, i) => o ? `<button type="button" class="opt" data-o="${i}"><b>${LETTERS[i] || i + 1}.</b><span>${esc(o)}</span></button>` : '').join('')}</div>`
-        : `<form class="row" data-x="fill"><input type="text" data-x="val" aria-label="Đáp án của bạn" placeholder="Nhập đáp án" autocomplete="off" style="flex:1 1 200px;width:auto"><button class="btn pri">Trả lời</button></form>`) + '<div data-x="fb" aria-live="polite"></div>';
+        : `<form class="row" data-x="fill"><input type="text" data-x="val" aria-label="Đáp án của bạn" placeholder="Nhập đáp án" autocomplete="off" style="flex:1 1 200px;width:auto">${askSure ? '' : '<button class="btn pri">Trả lời</button>'}</form>`)
+        + (askSure ? `<div class="sure" data-x="sure" hidden role="group" aria-label="Bạn chắc tới đâu?"><b>Bạn chắc tới đâu?</b><div><button type="button" class="btn" data-s="2">Chắc</button><button type="button" class="btn" data-s="1">Hơi ngờ</button><button type="button" class="btn" data-s="0">Đoán</button></div></div>` : '') + '<div data-x="fb" aria-live="polite"></div>';
     typeset(el);
-    let graded = false, left = false;
+    let graded = false, left = false, sure;
     const leave = ok => { if (!left) { left = true; onDone(ok); } };
     const box = (cls, head, body) => `<div class="note ${cls}">${head ? `<b class="h">${head}</b>` : ''}${body}</div>`;
     function finish(ok, chosen) {
-        if (quiet) { onGraded(ok, chosen); return leave(ok); }
+        if (quiet) { onGraded(ok, chosen, sure); return leave(ok); }
         const why = whyOf(q), mine = q.kind === 'mcq' && !ok ? q.why[chosen] : '';
         const fb = at(el, 'fb');
-        fb.innerHTML = (ok ? box('ok', 'Đúng rồi', why ? rich(why) : '') : box('no', 'Chưa đúng', mine ? rich(mine) : '') + box('ok', `Đáp án đúng: ${q.kind === 'mcq' ? `${LETTERS[q.correct]}. ` : ''}${esc(answerOf(q))}`, why ? rich(why) : '<span class="mut">Câu này chưa có lời giải thích.</span>'))
+        fb.innerHTML = (ok ? box('ok', sure !== undefined && sure !== SURE ? 'Đúng, nhưng bạn chưa chắc' : 'Đúng rồi', why ? rich(why) : '') : box('no', sure === SURE ? 'Bạn chắc, mà sai' : 'Chưa đúng', mine ? rich(mine) : '') + box('ok', `Đáp án đúng: ${q.kind === 'mcq' ? `${LETTERS[q.correct]}. ` : ''}${esc(answerOf(q))}`, why ? rich(why) : '<span class="mut">Câu này chưa có lời giải thích.</span>'))
             + `<div class="row" style="margin-top:14px"><button type="button" class="btn pri wide" data-x="next">${nextLabel}</button>${!ok && q.kind === 'fill' ? '<button type="button" class="btn wide" data-x="same">Mình đúng, chỉ khác cách ghi</button>' : ''}</div>`;
         typeset(fb);
         let result = ok;
         // Câu điền số: người học được sửa kết quả chấm trước khi đi tiếp, nên chỉ ghi nhận câu sai lúc rời câu.
         const pending = !ok && q.kind === 'fill';
-        if (!pending) onGraded(ok, chosen);
-        at(fb, 'next').onclick = () => { if (pending && !left) onGraded(result, chosen); leave(result); };
+        if (!pending) onGraded(ok, chosen, sure);
+        at(fb, 'next').onclick = () => { if (pending && !left) onGraded(result, chosen, sure); leave(result); };
         const same = at(fb, 'same'); if (same) same.onclick = () => { result = true; at(fb, 'next').click(); };
         at(fb, 'next').focus({ preventScroll: true }); fb.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     }
-    if (q.kind === 'mcq') el.querySelector('.opts').onclick = e => {
-        const b = e.target.closest('[data-o]'); if (!b || graded) return; graded = true;
+    let picked = null;
+    const pick = b => {
+        graded = true;
         const i = Number(b.dataset.o), ok = i === q.correct;
         el.querySelectorAll('[data-o]').forEach(x => { x.disabled = true; if (!quiet) { if (Number(x.dataset.o) === q.correct) x.classList.add('ok'); else if (x === b) x.classList.add('no'); } });
         finish(ok, i);
     };
-    else at(el, 'fill').onsubmit = e => {
-        e.preventDefault(); const v = at(el, 'val').value.trim(); if (graded || !v) return; graded = true;
-        at(el, 'val').disabled = true; e.submitter && (e.submitter.disabled = true);
+    const fill = () => {
+        const v = at(el, 'val').value.trim(); if (graded || !v) return; graded = true;
+        el.querySelectorAll('[data-x=fill] :is(input,button)').forEach(x => { x.disabled = true; });
         finish(sameAnswer(v, q.answer), v);
+    };
+    const row = at(el, 'sure'), showSure = () => { if (row.hidden) { row.hidden = false; row.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } };
+    if (q.kind === 'mcq') el.querySelector('.opts').onclick = e => {
+        const b = e.target.closest('[data-o]'); if (!b || graded) return;
+        if (!askSure) return pick(b);
+        picked = b; el.querySelectorAll('[data-o]').forEach(x => { x.classList.toggle('sel', x === b); x.setAttribute('aria-pressed', String(x === b)); });
+        showSure();
+    };
+    else {
+        at(el, 'fill').onsubmit = e => { e.preventDefault(); if (!askSure) fill(); else if (at(el, 'val').value.trim()) row.querySelector('button').focus(); };
+        if (askSure) at(el, 'val').oninput = e => { if (e.target.value.trim()) showSure(); else row.hidden = true; };
+    }
+    if (row) row.onclick = e => {
+        const s = e.target.closest('[data-s]'); if (!s || graded || (q.kind === 'mcq' && !picked)) return;
+        sure = Number(s.dataset.s); row.hidden = true; picked?.classList.remove('sel');
+        q.kind === 'mcq' ? pick(picked) : fill();
     };
 }

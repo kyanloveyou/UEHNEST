@@ -4,6 +4,13 @@ import { frame, at, esc, LEVEL, questionCard } from './khung.js';
 
 const pct = r => Math.round(r * 100) + '%';
 const MINUTES = [10, 20, 30, 45, 60];
+const BOX = {
+    trap: ['Chắc mà sai', 'Nguy hiểm nhất, vá trước', 'Bạn tin là đúng nên vào phòng thi sẽ lại chọn y như vậy. Giảng lại từng câu cho linh vật để gỡ chỗ hiểu nhầm.'],
+    gap: ['Chưa nắm', 'Sai khi chưa chắc', 'Bạn biết mình chưa nắm mấy câu này. Đọc lời giải rồi chờ gói ôn hỏi lại.'],
+    lucky: ['Đúng mà chưa chắc', 'Có thể là may', 'Đúng rồi nhưng bạn còn ngờ. Gói ôn sẽ hỏi lại sớm.'],
+    solid: ['Chắc và đúng', 'Đỡ phải ôn lại', 'Mấy câu này bạn nắm rồi, gói ôn chỉ thỉnh thoảng hỏi lại.'],
+};
+const sureLine = r => r.sure === undefined ? '' : !r.sure ? 'Bạn chưa chắc câu nào.' : r.trap ? `Bạn chắc ${r.sure} câu, trong đó <b style="color:var(--r)">${r.trap} câu sai</b>.` : `Bạn chắc ${r.sure} câu và đúng cả ${r.sure}.`;
 
 export function mountOnThi(root, ctx) {
     const el = frame(root), LAST = `uehnest_onthi_last_${ctx.appId}_${ctx.user.uid}`;
@@ -47,7 +54,7 @@ export function mountOnThi(root, ctx) {
     function setup() {
         const again = !!plan.diag, first = plan.exam || examOf(subject), size = T.diagSize(bank);
         el.innerHTML = `<h2>Còn mấy ngày, học gì trước?</h2>
-          <p class="mut" style="margin-top:6px">Trả lời ${size || 'vài'} câu để tìm chỗ yếu. Mỗi ngày sau đó bạn nhận một gói ôn vừa đủ thời gian rảnh.</p>
+          <p class="mut" style="margin-top:6px">Trả lời ${size || 'vài'} câu và cho biết bạn chắc tới đâu, để lộ ra chỗ bạn tưởng là biết. Mỗi ngày sau đó bạn nhận một gói ôn vừa đủ thời gian rảnh.</p>
           <form class="card" data-x="form"><div class="grid2" style="gap:16px">
             ${picker()}
             <label class="f">Ngày thi<input type="date" data-x="exam" min="${today()}" value="${first && first >= today() ? first : ''}" required></label>
@@ -78,47 +85,59 @@ export function mountOnThi(root, ctx) {
     /* ---- đề chẩn đoán và đề đo: không hiện đáp án giữa chừng ---- */
     function exam_(kind) {
         const day = today(), ids = T.pickExam(plan, bank, kind === 'diag' ? T.diagSize(bank) : T.TEST_SIZE), wrong = [], by = {};
-        let i = 0, right = 0;
+        let i = 0, right = 0, sures = 0, traps = 0;
         const step = () => {
             if (i >= ids.length) return done();
             const q = bank.q.get(ids[i]);
             el.innerHTML = `<div class="row sp"><h2>${kind === 'diag' ? 'Chẩn đoán' : 'Đề đo'}</h2><button type="button" class="link" data-x="quit">Dừng</button></div>
               <div class="bar" style="margin-top:12px"><i style="width:${pct(i / ids.length)}"></i></div>
               <div class="card"><div class="row sp mut"><span>Câu ${i + 1}/${ids.length}</span><span>${esc(bank.chapters[q.ch].name)}</span></div><div data-x="q"></div></div>
-              <p class="mut" style="margin-top:10px">Không biết thì chọn đại một đáp án, xong bài sẽ có giải thích.</p>`;
+              <p class="mut" style="margin-top:10px">Không biết thì chọn đại rồi bấm “Đoán”. Xong bài sẽ có giải thích.</p>`;
             at(el, 'quit').onclick = () => { if (confirm('Dừng bài này? Các câu đã trả lời vẫn được ghi nhận, nhưng chưa có điểm.')) plan.diag ? home() : setup(); };
             questionCard(at(el, 'q'), q, {
-                rich: ctx.rich, typeset: ctx.typeset, quiet: true,
-                onGraded: (ok, chosen) => {
-                    T.record(plan, q.id, ok, day); save();
+                rich: ctx.rich, typeset: ctx.typeset, quiet: true, askSure: true,
+                onGraded: (ok, chosen, sure) => {
+                    T.record(plan, q.id, ok, day, Date.now(), { sure, chosen }); save();
+                    if (sure === T.SURE) { sures++; if (!ok) traps++; }
                     const c = by[q.ch] = by[q.ch] || [0, 0]; c[1]++;
-                    if (ok) { right++; c[0]++; } else wrong.push([q, chosen]);
+                    if (ok) { right++; c[0]++; } else wrong.push([q, chosen, sure === T.SURE]);
                 }, onDone: () => { i++; step(); top(); }
             });
         };
         const done = () => {
-            const r = { at: Date.now(), day, right, total: ids.length };
+            const r = { at: Date.now(), day, right, total: ids.length, sure: sures, trap: traps };
             if (kind === 'diag') plan.diag = r; else plan.tests.push(r);
             plan.upd = Date.now(); if (kind === 'diag') plan.pack = null;
             save();
-            const before = kind === 'test' ? plan.diag : null;
-            el.innerHTML = `<h2>${kind === 'diag' ? 'Đã tìm ra chỗ cần vá' : 'Kết quả đo lại'}</h2>
+            const before = kind === 'test' ? plan.diag : null, trapped = wrong.filter(w => w[2]), rest = wrong.filter(w => !w[2]);
+            el.innerHTML = `<h2>${kind === 'test' ? 'Kết quả đo lại' : traps ? `Có ${traps} câu bạn tưởng là biết` : 'Đã tìm ra chỗ cần vá'}</h2>
               <div class="card"><div class="row sp"><div><div class="big">${right}/${ids.length}</div><div class="mut">câu đúng (${pct(right / ids.length)})</div></div>
               ${before ? `<div><div class="big">${before.right}/${before.total}</div><div class="mut">lúc chẩn đoán, ${T.dayVN(before.day)}</div></div>` : ''}</div>
+              <p style="margin-top:12px">${sureLine(r)}</p>
               <ul class="chs" style="margin-top:14px">${Object.entries(by).map(([c, [a, b]]) => `<li><span class="dot ${a === b ? 'green' : a / b < .5 ? 'red' : 'yellow'}"></span><span class="nm">${esc(bank.chapters[c].name)}</span><span class="tag">${a}/${b}</span></li>`).join('')}</ul></div>
-              ${wrong.length ? `<div class="card"><h3>Xem lại ${wrong.length} câu sai</h3>${wrong.map(([q, chosen]) => review(q, chosen)).join('')}</div>` : ''}
+              ${trapped.length ? `<div class="card"><h3>Chắc mà sai (${trapped.length})</h3>${trapped.map(([q, chosen]) => review(q, chosen, true)).join('')}</div>` : ''}
+              ${rest.length ? `<div class="card"><h3>Sai khi chưa chắc (${rest.length})</h3>${rest.map(([q, chosen]) => review(q, chosen)).join('')}</div>` : ''}
               <div class="row" style="margin-top:16px"><button type="button" class="btn pri wide" data-x="go">Xem kế hoạch của tôi</button></div>`;
-            ctx.typeset(el); at(el, 'go').onclick = () => { home(); top(); };
+            ctx.typeset(el); bindTeach(); at(el, 'go').onclick = () => { home(); top(); };
         };
         step(); top();
     }
-    const review = (q, chosen) => `<details><summary>${esc(q.text.length > 110 ? q.text.slice(0, 110) + '…' : q.text)}</summary>${q.text.length > 110 ? ctx.rich(q.text) : ''}
-      <div class="note no"><b class="h">Bạn chọn: ${esc(q.kind === 'mcq' ? q.options[chosen] : chosen)}</b>${q.kind === 'mcq' && q.why[chosen] ? ctx.rich(q.why[chosen]) : ''}</div>
-      <div class="note ok" style="margin-bottom:12px"><b class="h">Đáp án đúng: ${esc(T.answerOf(q))}</b>${T.whyOf(q) ? ctx.rich(T.whyOf(q)) : ''}</div></details>`;
+    const teachBtn = id => T.whyOf(bank.q.get(id)) ? `<button type="button" class="btn wide" data-tq="${esc(id)}" style="margin-bottom:12px">Giảng lại câu này</button>` : '';
+    const bindTeach = () => el.querySelectorAll('[data-tq]').forEach(b => { b.onclick = () => ctx.openTeach(subject, bank.q.get(b.dataset.tq).ch, b.dataset.tq); });
+    /* Danh sách câu của một ô trên bản đồ. */
+    function list(kind) {
+        const ids = T.quadrants(plan, bank)[kind], [name, , tip] = BOX[kind];
+        el.innerHTML = `<div class="row sp"><h2>${name} (${ids.length})</h2><button type="button" class="link" data-x="back">Quay lại</button></div><p class="mut" style="margin-top:6px">${tip}</p>
+          <div class="card">${ids.map(id => { const p = plan.q[id], q = bank.q.get(id); return review(q, p.x, kind === 'trap' || kind === 'gap', p.g ? `Đã giảng lại ${T.dayVN(p.g)}, chờ hỏi lại ngày khác. ` : ''); }).join('')}</div>`;
+        ctx.typeset(el); bindTeach(); at(el, 'back').onclick = () => { home(); top(); }; top();
+    }
+    const review = (q, chosen, teach = false, note = '') => `<details><summary>${esc(q.text.length > 110 ? q.text.slice(0, 110) + '…' : q.text)}</summary>${q.text.length > 110 ? ctx.rich(q.text) : ''}
+      ${note ? `<p class="mut">${note}</p>` : ''}${T.wrongPick(q, chosen) ? `<div class="note no"><b class="h">Bạn chọn: ${esc(T.wrongPick(q, chosen))}</b>${q.kind === 'mcq' && q.why[chosen] ? ctx.rich(q.why[chosen]) : ''}</div>` : ''}
+      <div class="note ok" style="margin-bottom:12px"><b class="h">Đáp án đúng: ${esc(T.answerOf(q))}</b>${T.whyOf(q) ? ctx.rich(T.whyOf(q)) : ''}</div>${teach ? teachBtn(q.id) : ''}</details>`;
 
     /* ---- màn chính: hôm nay làm gì, bản đồ chương, các ngày tới ---- */
     function home() {
-        const day = today(), left = T.daysLeft(plan, day), s = T.summary(plan, bank), chs = T.priorities(plan, bank), last = plan.tests[plan.tests.length - 1];
+        const day = today(), left = T.daysLeft(plan, day), s = T.summary(plan, bank), chs = T.priorities(plan, bank), last = plan.tests[plan.tests.length - 1], box = T.quadrants(plan, bank);
         const p = plan.pack?.day === day ? plan.pack : null, finished = p && p.pos >= p.ids.length && !p.retry.length, started = p && !finished && p.pos > 0;
         const over = left < 0, evr = s.open + s.fixed;
         const headline = over ? 'Kỳ thi đã qua' : left === 0 ? 'Hôm nay thi' : `Còn ${left} ngày`;
@@ -131,12 +150,15 @@ export function mountOnThi(root, ctx) {
             <div class="card"><h3>${over ? 'Đặt ngày thi mới để ôn tiếp' : finished ? 'Xong gói hôm nay' : 'Gói ôn hôm nay'}</h3>
               ${over ? '<button type="button" class="btn pri wide" data-x="edit2">Đặt ngày thi</button>' : finished
                 ? `<p>Đúng ${p.right}/${p.ids.length} câu${p.fixed ? `, vá xong ${p.fixed} câu` : ''}.${wait ? ` ${wait} câu sai hôm nay sẽ được hỏi lại từ ngày mai để chắc là bạn nhớ thật.` : ''}</p><div class="row" style="margin-top:14px"><button type="button" class="btn wide" data-x="more">Học thêm một gói</button></div>`
-                : `<p>${next.ids.length} câu, khoảng ${plan.minutes} phút${next.gaps ? `. Có ${next.gaps} câu bạn từng sai` : ''}.</p><p class="mut" style="margin-top:4px">${T.packChapters(next, bank).slice(0, 3).map(c => esc(c.name)).join(' · ')}</p>
+                : `<p>${next.ids.length} câu, khoảng ${plan.minutes} phút${next.gaps ? `. Có ${next.gaps} câu bạn từng sai${next.traps ? `, ${next.traps} câu chắc mà sai` : ''}` : ''}.</p><p class="mut" style="margin-top:4px">${T.packChapters(next, bank).slice(0, 3).map(c => esc(c.name)).join(' · ')}</p>
                    <div class="row" style="margin-top:14px"><button type="button" class="btn pri wide" data-x="start">${started ? `Làm tiếp (${p.pos}/${p.ids.length})` : 'Bắt đầu'}</button></div>`}
             </div>
             <div class="card"><h3>Lỗ hổng của bạn</h3><div class="stats"><div><b style="color:var(--r)">${s.open}</b><span class="mut">đang hở</span></div><div><b style="color:var(--g)">${s.fixed}</b><span class="mut">đã vá</span></div><div><b>${evr ? pct(s.fixed / evr) : '–'}</b><span class="mut">tỷ lệ vá</span></div></div>
-              <p class="mut" style="margin-top:12px">Một câu sai chỉ được tính “đã vá” khi bạn làm đúng lại vào một ngày khác.</p></div>
+              <p class="mut" style="margin-top:12px">Một câu sai chỉ được tính “đã vá” khi bạn làm đúng lại vào một ngày khác, không phải nhờ đoán.</p></div>
           </div>
+          <div class="card"><h3 style="margin:0">Bạn biết thật tới đâu</h3>
+            <div class="map">${Object.entries(BOX).map(([k, [name, sub]]) => `<button type="button" class="${box[k].length ? k : ''}" data-box="${k}" ${box[k].length ? '' : 'disabled'}><b>${box[k].length}</b><span class="nm">${name}</span><span class="mut">${sub}</span></button>`).join('')}</div>
+            <p class="mut" style="margin-top:12px">${s.trap ? `Từ đầu tới giờ có ${s.trap} câu bạn chắc mà sai, đã vá ${s.trapFixed}.` : 'Chọn độ chắc ở mỗi câu để thấy chỗ mình tưởng là biết.'}</p></div>
           <div class="card"><div class="row sp"><h3 style="margin:0">Học gì trước</h3><span class="mut">Đã thử ${s.seen}/${s.total} câu</span></div>
             <ul class="chs" style="margin-top:8px">${chs.map((c, k) => `<li ${k >= 6 ? 'hidden data-more' : ''}><span class="dot ${c.level}"></span><div style="min-width:0"><div class="nm">${esc(c.name)}</div><div class="mut">${c.seen ? `Đúng ${c.right}/${c.seen} câu đã thử${c.open ? `, còn hở ${c.open}` : ''}` : `${c.total} câu`}</div><button type="button" class="link" data-teach="${c.i}">Giảng lại chương này</button></div><span class="tag ${c.level}">${LEVEL[c.level]}</span></li>`).join('')}</ul>
             ${chs.length > 6 ? `<button type="button" class="link" data-x="all">Xem cả ${chs.length} chương</button>` : ''}</div>
@@ -154,9 +176,10 @@ export function mountOnThi(root, ctx) {
         on('test', () => exam_('test')); on('mock', () => ctx.openMock(subject));
         on('all', e => { el.querySelectorAll('[data-more]').forEach(x => { x.hidden = false; }); e.target.remove(); });
         on('copy', async () => {
-            const t = `Ôn thi ${subject} trên UEHNEST\nChẩn đoán ${T.dayVN(plan.diag.day)}: ${plan.diag.right}/${plan.diag.total}${last ? `\nĐo lại ${T.dayVN(last.day)}: ${last.right}/${last.total}` : ''}\nLỗ hổng đã vá: ${s.fixed}/${evr}`;
+            const t = `Ôn thi ${subject} trên UEHNEST\nChẩn đoán ${T.dayVN(plan.diag.day)}: ${plan.diag.right}/${plan.diag.total}${last ? `\nĐo lại ${T.dayVN(last.day)}: ${last.right}/${last.total}` : ''}\nChắc mà sai: ${s.trap} câu, đã vá ${s.trapFixed}\nLỗ hổng đã vá: ${s.fixed}/${evr}`;
             try { await navigator.clipboard.writeText(t); ctx.toast('Đã chép kết quả.', 'ok'); } catch { prompt('Chép kết quả:', t); }
         });
+        el.querySelectorAll('[data-box]').forEach(b => { b.onclick = () => list(b.dataset.box); });
         el.querySelectorAll('[data-teach]').forEach(b => { b.onclick = () => ctx.openTeach(subject, Number(b.dataset.teach)); });
         if (next && !next.ids.length) { at(el, 'start').disabled = true; }
     }
@@ -179,16 +202,19 @@ export function mountOnThi(root, ctx) {
         const q = bank.q.get(again ? k.retry[0] : k.ids[k.pos]), was = plan.q[q.id], day = k.day;
         el.innerHTML = `<div class="row sp"><h2>${again ? 'Làm lại câu vừa sai' : 'Gói ôn hôm nay'}</h2><button type="button" class="link" data-x="quit">Để sau</button></div>
           <div class="bar" style="margin-top:12px"><i style="width:${pct(k.pos / k.ids.length)}"></i></div>
-          <div class="card"><div class="row sp mut"><span>${again ? `Còn ${k.retry.length} câu` : `Câu ${k.pos + 1}/${k.ids.length}`}</span><span>${esc(bank.chapters[q.ch].name)}</span></div>${!again && was?.w ? `<p class="tag red" style="margin-top:8px">Bạn từng sai câu này</p>` : ''}<div data-x="q"></div></div>`;
+          <div class="card"><div class="row sp mut"><span>${again ? `Còn ${k.retry.length} câu` : `Câu ${k.pos + 1}/${k.ids.length}`}</span><span>${esc(bank.chapters[q.ch].name)}</span></div>${!again && was?.w ? `<p class="tag red" style="margin-top:8px">${was.t ? 'Bạn từng chắc mà sai câu này' : 'Bạn từng sai câu này'}</p>` : ''}<div data-x="q"></div></div>`;
         at(el, 'quit').onclick = () => { home(); top(); };
         questionCard(at(el, 'q'), q, {
-            rich: ctx.rich, typeset: ctx.typeset, nextLabel: !again && k.pos === k.ids.length - 1 || again && k.retry.length === 1 ? 'Tiếp tục' : 'Câu tiếp',
-            onGraded: ok => {
+            rich: ctx.rich, typeset: ctx.typeset, askSure: !again, nextLabel: !again && k.pos === k.ids.length - 1 || again && k.retry.length === 1 ? 'Tiếp tục' : 'Câu tiếp',
+            onGraded: (ok, chosen, sure) => {
                 // Qua nửa đêm khi đang làm dở: vẫn tính theo ngày của gói, để "đúng lại ngày khác" không bị tính nhầm.
-                const before = plan.q[q.id]?.w, now = T.record(plan, q.id, ok, day);
+                const before = plan.q[q.id]?.w, now = T.record(plan, q.id, ok, day, Date.now(), { sure, chosen });
                 if (again) { k.retry.shift(); if (!ok) k.retry.push(q.id); }
-                else { k.pos++; if (ok) k.right++; else k.retry.push(q.id); if (before && now.f) { k.fixed++; at(el, 'fb').insertAdjacentHTML('afterbegin', '<div class="note info"><b class="h">Đã vá xong lỗ hổng này</b>Bạn từng sai, hôm nay làm đúng lại.</div>'); } }
+                else { k.pos++; if (ok) k.right++; else k.retry.push(q.id); if (before && now.f) { k.fixed++; at(el, 'fb').insertAdjacentHTML('afterbegin', '<div class="note info"><b class="h">Đã vá xong lỗ hổng này</b>Bạn từng sai, hôm nay làm đúng lại.</div>'); }
+                    else if (ok && before) at(el, 'fb').insertAdjacentHTML('afterbegin', '<div class="note warn"><b class="h">Chưa tính là đã vá</b>Đúng nhờ đoán thì ngày khác hỏi lại cho chắc.</div>'); }
                 save();
+                const next = at(el, 'next');
+                if (!ok && sure === T.SURE && next && plan.q[q.id].w) { next.insertAdjacentHTML('afterend', teachBtn(q.id)); const b = el.querySelector('[data-tq]'); if (b) b.style.marginBottom = 0; bindTeach(); }
             }, onDone: () => { step(); top(); }
         });
     }

@@ -9,7 +9,7 @@ const say = e => String(e?.message || e).replace(/“Cài đặt AI”( ở đ�
 
 export function mountGiang(root, ctx) {
     const el = frame(root), abort = new AbortController();
-    let alive = true, pet = null, run = 0, subject = '', bank = null;
+    let alive = true, pet = null, run = 0, subject = '', bank = null, plan0 = null, focusId = ctx.focus || '';
     const store = T.createPlanStore({ F: ctx.F, db: ctx.db, appId: ctx.appId, uid: ctx.user.uid, storage: localStorage, onError: e => console.warn('[Giảng lại]', e) });
     const top = () => { window.scrollTo({ top: 0 }); };
     const names = () => Object.keys(ctx.subjects()).filter(n => (ctx.subjects()[n]?.chapters || []).length).sort((a, b) => a.localeCompare(b, 'vi'));
@@ -28,37 +28,66 @@ export function mountGiang(root, ctx) {
         const list = names();
         if (!list.length) { el.innerHTML = '<div class="card">Chưa tải được môn nào. Hãy kiểm tra mạng rồi mở lại trang này.</div>'; return; }
         subject = list.includes(ctx.subject) ? ctx.subject : list[0];
-        choose(ctx.chapter);
+        await choose(ctx.chapter);
     }
-    function choose(ch) {
-        run++; bank = T.buildBank(ctx.subjects()[subject]);
+    /* Câu đang giảng lại: đáp án sai lấy từ lần làm gần nhất. */
+    function focusOf(id) {
+        const q = bank.q.get(id); if (!q) return null;
+        const x = plan0?.q[id]?.x, wrong = T.wrongPick(q, x);
+        return { id, q, wrong, whyWrong: wrong && q.kind === 'mcq' ? q.why[x] || '' : '' };
+    }
+    async function choose(ch) {
+        const mine = ++run; bank = T.buildBank(ctx.subjects()[subject]);
+        const p = await store.load(subject);
+        if (!alive || mine !== run) return;
+        plan0 = p;
+        const f = focusId ? focusOf(focusId) : null; focusId = '';
+        if (f) return one(f);
+        const traps = plan0 ? T.quadrants(plan0, bank).trap.filter(id => T.whyOf(bank.q.get(id))).slice(0, 5) : [];
         const ok = bank.chapters.filter(c => c.ids.some(id => T.whyOf(bank.q.get(id)).length >= 20));
-        el.innerHTML = `${petHtml('<h2>Giảng lại cho mình nghe với</h2><p class="mut" style="margin-top:6px">AI khác giảng cho bạn. Ở đây bạn giảng, mình hỏi vặn chỗ còn hụt. Giảng được thành lời là hiểu thật.</p>')}
-          <form class="card" data-x="form"><div class="grid2" style="gap:16px">
+        el.innerHTML = `${petHtml('<h2>Giảng lại cho mình nghe với</h2><p class="mut" style="margin-top:6px">Bạn giảng, mình hỏi vặn chỗ còn hụt. Giảng được thành lời là hiểu thật.</p>')}
+          ${traps.length ? `<div class="card"><h3>Câu bạn chắc mà sai</h3><p class="mut">Mình cũng nhầm y như bạn. Sửa giúp mình một câu nhé?</p><ul class="chs">${traps.map(id => `<li style="grid-template-columns:minmax(0,1fr) auto"><span class="nm">${esc(bank.q.get(id).text.slice(0, 90))}${bank.q.get(id).text.length > 90 ? '…' : ''}</span><button type="button" class="btn" data-one="${esc(id)}">Giảng</button></li>`).join('')}</ul></div>` : ''}
+          <form class="card" data-x="form">${traps.length ? '<h3>Hoặc giảng cả chương</h3>' : ''}<div class="grid2" style="gap:16px">
             <label class="f">Môn<select data-x="subject">${names().map(n => `<option ${n === subject ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
             <label class="f">Chương<select data-x="ch">${ok.map(c => `<option value="${c.i}" ${c.i === ch ? 'selected' : ''}>${esc(c.name)}</option>`).join('') || '<option value="">(chưa có chương đủ lời giải)</option>'}</select></label>
           </div>
           <p class="err" data-x="msg" role="alert" style="margin-top:10px"></p>
           <div class="row" style="margin-top:12px"><button class="btn pri wide" data-x="ai" ${ok.length ? '' : 'disabled'}>Bắt đầu giảng</button><button type="button" class="btn wide" data-x="self" ${ok.length ? '' : 'disabled'}>Không dùng AI</button></div>
           <p class="mut" style="margin-top:12px">“Bắt đầu giảng” dùng Gemini API key của bạn, lời giảng và câu hỏi của chương được gửi tới Gemini. “Không dùng AI” thì bạn tự so lời giảng với giải thích gốc.</p></form>`;
-        mountPet();
+        mountPet(); ctx.typeset(el);
+        el.querySelectorAll('[data-one]').forEach(b => { b.onclick = () => one(focusOf(b.dataset.one)); });
         at(el, 'subject').onchange = e => { subject = e.target.value; choose(); };
+        begins(() => Number(at(el, 'ch').value));
+    }
+    function begins(chapter, focus = null) {
         at(el, 'form').onsubmit = async e => {
             e.preventDefault(); const mine = run;
             const key = await ctx.getKey();
             if (!alive || mine !== run) return;
             if (!key) { at(el, 'msg').textContent = 'Bạn cần gắn Gemini API key, hoặc chọn “Không dùng AI”.'; ctx.openKey(); return; }
-            talk(Number(at(el, 'ch').value), key);
+            talk(chapter(), key, focus);
         };
-        at(el, 'self').onclick = () => talk(Number(at(el, 'ch').value), '');
+        at(el, 'self').onclick = () => talk(chapter(), '', focus);
+    }
+    /* Giảng lại đúng một câu: linh vật mắc cùng lỗi với người học. */
+    function one(f) {
+        run++;
+        el.innerHTML = `${petHtml(`<h2>${f.wrong ? 'Mình cũng nhầm y như bạn' : 'Câu này mình cũng chưa ra'}</h2><p class="mut" style="margin-top:6px">${f.wrong ? 'Mình sẽ giữ đáp án sai đó, tới khi bạn chỉ ra được vì sao nó sai.' : 'Bạn giảng cách nghĩ, mình hỏi lại chỗ chưa rõ.'}</p>`)}
+          <form class="card" data-x="form"><div class="mut">${esc(subject)} · ${esc(bank.chapters[f.q.ch].name)}</div><div class="qt" style="margin:8px 0">${ctx.rich(f.q.text)}</div>
+            ${f.wrong ? `<div class="note no"><b class="h">Bạn và mình cùng chọn: ${esc(f.wrong)}</b></div>` : ''}
+            <p class="err" data-x="msg" role="alert" style="margin-top:10px"></p>
+            <div class="row" style="margin-top:12px"><button class="btn pri wide" data-x="ai">Bắt đầu giảng</button><button type="button" class="btn wide" data-x="self">Không dùng AI</button><button type="button" class="link" data-x="other">Chọn câu khác</button></div>
+            <p class="mut" style="margin-top:12px">“Bắt đầu giảng” dùng Gemini API key của bạn, lời giảng và câu hỏi của chương được gửi tới Gemini. “Không dùng AI” thì bạn tự so lời giảng với giải thích gốc.</p></form>`;
+        mountPet(); ctx.typeset(el); top();
+        begins(() => f.q.ch, f); at(el, 'other').onclick = () => choose(f.q.ch);
     }
 
-    function talk(ch, key) {
-        const mine = ++run, live = () => alive && mine === run, name = bank.chapters[ch].name, sources = G.chapterSources(bank, ch);
+    function talk(ch, key, focus = null) {
+        const mine = ++run, live = () => alive && mine === run, name = bank.chapters[ch].name, sources = G.chapterSources(bank, ch, Math.random, focus?.id);
         const gen = body => makeGeminiGen({ getKey: () => key })(body, { signal: abort.signal, timeoutMs: 45000 });
-        const brain = key ? G.createAiBrain({ gen, subject, chapter: name, sources }) : G.createSelfBrain({ sources });
-        const shown = new Set(), weak = [], got = { good: 0, turns: 0 };
-        el.innerHTML = `<div class="row sp"><div class="mut">${esc(subject)}<br><b style="color:var(--i)">${esc(name)}</b></div><button type="button" class="link" data-x="quit">Đổi chương</button></div>
+        const brain = key ? G.createAiBrain({ gen, subject, chapter: name, sources, focus }) : G.createSelfBrain({ sources, focus });
+        const shown = new Set(focus ? [focus.id] : []), weak = focus ? [focus.q.text] : [], got = { good: 0, turns: 0 };
+        el.innerHTML = `<div class="row sp"><div class="mut">${esc(subject)}<br><b style="color:var(--i)">${esc(name)}</b></div><button type="button" class="link" data-x="quit">${focus ? 'Đổi câu' : 'Đổi chương'}</button></div>
           <div class="talk" data-x="talk" aria-live="polite"></div>
           <div data-x="foot"><form class="card" data-x="form"><label class="f">Lời giảng của bạn<textarea rows="4" data-x="text" maxlength="4000" placeholder="Giảng như đang nói với bạn cùng lớp. Không biết thì cứ ghi “mình chưa biết”."></textarea></label>
             <p class="err" data-x="msg" role="alert"></p>
@@ -67,7 +96,7 @@ export function mountGiang(root, ctx) {
         const add = (html, cls) => { const d = document.createElement('div'); if (cls) d.className = cls; d.innerHTML = html; at(el, 'talk').append(d); ctx.typeset(d); d.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return d; };
         const lock = on => { ['send', 'text', 'end'].forEach(n => { const x = at(el, n); if (x) x.disabled = on; }); };
         const left = () => { at(el, 'count').textContent = brain.ai ? `Lượt ${Math.min(got.turns + 1, G.MAX_TURNS)}/${G.MAX_TURNS}` : ''; };
-        const src = s => `<div class="mut">Trích ngân hàng đề UEHNEST</div>${ctx.rich(s.q.text)}<b>Đáp án: ${esc(T.answerOf(s.q))}</b><div style="margin-top:4px">${ctx.rich(T.whyOf(s.q))}</div>`;
+        const src = s => `<div class="mut">Trích ngân hàng đề UEHNEST</div>${ctx.rich(s.q.text)}<b>Đáp án: ${esc(T.answerOf(s.q))}</b><div style="margin-top:4px">${ctx.rich(T.whyOf(s.q))}</div>${focus?.whyWrong && s.id === focus.id ? `<b>Vì sao “${esc(focus.wrong)}” sai</b><div>${ctx.rich(focus.whyWrong)}</div>` : ''}`;
         let last = '';
         const ask = r => { last = r.ask; if (brain.ai === false) sources.forEach(s => { if (r.ask.includes(s.q.text)) shown.add(s.id); }); add(ctx.rich(r.ask), 'it'); };
         at(el, 'quit').onclick = () => choose(ch);
@@ -114,13 +143,14 @@ export function mountGiang(root, ctx) {
             at(el, 'quit').textContent = 'Dừng';
             const plan = await store.load(subject) || T.newPlan(subject);
             if (!live()) return;
+            if (focus && got.good) { T.markTaught(plan, focus.id, day); store.save(plan); }
             let i = 0, right = 0;
             const step = () => {
                 if (i >= ids.length) return done(right, ids.length);
                 foot.innerHTML = `<div class="card"><div class="row sp"><h3 style="margin:0">Kiểm tra xem hiểu thật chưa</h3><span class="mut">Câu ${i + 1}/${ids.length}</span></div><div data-x="q"></div></div>`;
                 questionCard(at(foot, 'q'), bank.q.get(ids[i]), {
-                    rich: ctx.rich, typeset: ctx.typeset, nextLabel: i === ids.length - 1 ? 'Xem kết quả' : 'Câu tiếp',
-                    onGraded: ok => { T.record(plan, ids[i], ok, day); store.save(plan); if (ok) right++; }, onDone: () => { i++; step(); }
+                    rich: ctx.rich, typeset: ctx.typeset, askSure: true, nextLabel: i === ids.length - 1 ? 'Xem kết quả' : 'Câu tiếp',
+                    onGraded: (ok, chosen, sure) => { T.record(plan, ids[i], ok, day, Date.now(), { sure, chosen }); store.save(plan); if (ok) right++; }, onDone: () => { i++; step(); }
                 });
                 foot.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
             };
@@ -128,10 +158,10 @@ export function mountGiang(root, ctx) {
         }
         function done(right, total) {
             const solid = got.good > 0 && right === total;
-            el.innerHTML = `${petHtml(`<h2>${solid ? 'Nhờ bạn mà mình hiểu chương này rồi' : 'Còn vài chỗ mình với bạn cần xem lại'}</h2>`)}
+            el.innerHTML = `${petHtml(`<h2>${solid ? focus ? 'Nhờ bạn mà mình hết nhầm rồi' : 'Nhờ bạn mà mình hiểu chương này rồi' : 'Còn vài chỗ mình với bạn cần xem lại'}</h2>`)}
               <div class="card"><div class="stats"><div><b>${got.good}/${got.turns}</b><span class="mut">ý giảng đạt</span></div><div><b>${total ? `${right}/${total}` : '–'}</b><span class="mut">câu kiểm tra đúng</span></div><div><b>${total - right}</b><span class="mut">lỗ hổng mới</span></div></div>
-              <p class="mut" style="margin-top:12px">${total ? (total - right ? 'Câu sai đã vào danh sách cần vá, phần Ôn thi sẽ hỏi lại vào ngày khác.' : 'Kết quả đã tính vào bản đồ chương ở phần Ôn thi.') : 'Chương này chưa đủ câu để kiểm tra.'}</p></div>
-              <div class="row" style="margin-top:16px"><button type="button" class="btn pri wide" data-x="plan">Xem kế hoạch ôn thi</button><button type="button" class="btn wide" data-x="again">Giảng chương khác</button></div>`;
+              ${focus ? '<p style="margin-top:12px">Câu vừa giảng vẫn đang hở. Từ ngày mai gói ôn sẽ hỏi lại, đúng thì mới tính là đã vá.</p>' : ''}<p class="mut" style="margin-top:12px">${total ? (total - right ? 'Câu sai đã vào danh sách cần vá, phần Ôn thi sẽ hỏi lại vào ngày khác.' : 'Kết quả đã tính vào bản đồ chương ở phần Ôn thi.') : 'Chương này chưa đủ câu để kiểm tra.'}</p></div>
+              <div class="row" style="margin-top:16px"><button type="button" class="btn pri wide" data-x="plan">Xem kế hoạch ôn thi</button><button type="button" class="btn wide" data-x="again">${focus ? 'Giảng câu khác' : 'Giảng chương khác'}</button></div>`;
             mountPet(); top();
             at(el, 'plan').onclick = () => ctx.openPlan(subject); at(el, 'again').onclick = () => choose(ch);
         }
