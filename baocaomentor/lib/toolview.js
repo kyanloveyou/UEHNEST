@@ -1,12 +1,6 @@
-/*
- * Hiển thị phép tính cho người đọc: đổi lệnh gọi công cụ ({"expression": "4158 / 1.1"}) thành công thức LaTeX hoặc câu chữ.
- */
-
-/* Biểu thức của công cụ calc → LaTeX. Cùng cú pháp với calc() trong finance.js; viết sai cú pháp thì trả null. */
 export function exprToTex(expression) {
     const src = String(expression ?? '').replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-').replace(/[\u00a0\u2007\u2009\u202f\r\n]/g, ' ');
     let i = 0;
-    // p: độ ưu tiên (1 cộng trừ, 2 nhân, 3 phân số/luỹ thừa, 4 số hoặc hàm)
     const node = (tex, p) => ({ tex, p });
     const wrap = (n, min) => n.p < min ? '\\left(' + n.tex + '\\right)' : n.tex;
     const peek = () => { while (src[i] === ' ' || src[i] === '\t') i++; return src[i]; };
@@ -93,7 +87,6 @@ function argsText(args) {
 }
 const calcMd = expression => { const tex = exprToTex(expression); return tex ? '$' + tex + '$' : '`' + String(expression ?? '').replace(/`/g, "'") + '`'; };
 
-/* Một lần gọi công cụ → { call, result } để in trong bảng (call là Markdown, result là chữ thường). */
 export function describeCall({ name, args = {}, ok, result = {}, error }) {
     const call = name === 'calc' ? calcMd(args.expression) : (NAMES[name] || name) + ': ' + argsText(args);
     if (!ok) return { call, result: error || 'Lỗi tính toán' };
@@ -103,7 +96,6 @@ export function describeCall({ name, args = {}, ok, result = {}, error }) {
     return { call, result: main + roots + (r.note ? '. ' + r.note : '') };
 }
 
-/* Tham số của công cụ nào đó? Trả về Markdown dễ đọc, không phải thì null. */
 function argsToMd(o) {
     if (!o || typeof o !== 'object' || Array.isArray(o)) return null;
     const inner = o.args || o.arguments || o.parameters;
@@ -133,25 +125,23 @@ function replaceCalls(text) {
         if (at < 0) return out + rest;
         const start = from + at, end = objectEnd(rest, start);
         let md = null;
-        if (end > 0) { try { md = argsToMd(JSON.parse(rest.slice(start, end))); } catch { /* không phải JSON: giữ nguyên */ } }
+        if (end > 0) { try { md = argsToMd(JSON.parse(rest.slice(start, end))); } catch { } }
         if (!md) { from = start + 1; continue; }
         let before = rest.slice(0, start), after = rest.slice(end);
-        const fn = /(?:^|[^\w])((?:npv|irr|pv|fv|pmt|payback|calc)\s*\(\s*)$/.exec(before); // calc({...})
+        const fn = /(?:^|[^\w])((?:npv|irr|pv|fv|pmt|payback|calc)\s*\(\s*)$/.exec(before);
         if (fn && /^\s*\)/.test(after)) { before = before.slice(0, -fn[1].length); after = after.replace(/^\s*\)/, ''); }
         if (/`\s*$/.test(before) && /^\s*`/.test(after)) { before = before.replace(/`\s*$/, ''); after = after.replace(/^\s*`/, ''); }
-        // Dấu $ dính liền chữ hoặc số thì không được nhận là công thức.
         if (/[\w$]$/.test(before)) before += ' ';
         if (/^[\w$]/.test(after)) after = ' ' + after;
         out += before + md; rest = after; from = 0;
     }
 }
 
-/* AI đôi khi chép nguyên lệnh gọi công cụ vào bài giải: đổi thành công thức. Mọi phần khác giữ nguyên. */
 export function cleanToolText(answer) {
     return String(answer ?? '').split(/(^[ \t]*`{3}[^\n]*\n[\s\S]*?\n[ \t]*`{3}[ \t]*$)/m).map((part, i) => {
         if (i % 2 === 0) return replaceCalls(part);
         const body = part.trim().split('\n').slice(1, -1).join('\n');
         const md = replaceCalls(body);
-        return md !== body && !/[{}]\s*"|"\s*[:}]/.test(md) ? md : part; // chỉ bỏ khung mã khi cả khung là lệnh gọi công cụ
+        return md !== body && !/[{}]\s*"|"\s*[:}]/.test(md) ? md : part;
     }).join('');
 }

@@ -1,4 +1,3 @@
-/* Giao diện "Còn X ngày, học gì trước?" (Ôn thi). ctx: xem openVa trong ueh-dashboard.html. */
 import * as T from './onthi.js';
 import { frame, at, esc, LEVEL, questionCard } from './khung.js';
 
@@ -19,12 +18,12 @@ export function mountOnThi(root, ctx) {
     const today = () => T.dayOf(), save = () => { store.save(plan); };
     const top = () => { window.scrollTo({ top: 0 }); };
     const names = () => Object.keys(ctx.subjects()).filter(n => (ctx.subjects()[n]?.chapters || []).length).sort((a, b) => a.localeCompare(b, 'vi'));
-    const examOf = name => ctx.examDate(name); // ngày thi gần nhất của môn trong Lịch trình, hoặc ''
+    const examOf = name => ctx.examDate(name);
 
     function pickFirst(list) {
         if (list.includes(ctx.subject)) return ctx.subject;
         const soon = list.map(n => [n, examOf(n)]).filter(x => x[1]).sort((a, b) => a[1].localeCompare(b[1]))[0];
-        let last = ''; try { last = localStorage.getItem(LAST) || ''; } catch { /* bỏ qua */ }
+        let last = ''; try { last = localStorage.getItem(LAST) || ''; } catch { }
         return list.includes(last) ? last : soon?.[0] || list[0];
     }
     async function boot() {
@@ -37,7 +36,7 @@ export function mountOnThi(root, ctx) {
     }
     async function open(name) {
         const n = ++turn; subject = name;
-        try { localStorage.setItem(LAST, name); } catch { /* bỏ qua */ }
+        try { localStorage.setItem(LAST, name); } catch { }
         el.innerHTML = '<p class="mut">Đang mở kế hoạch…</p>';
         const [p, old] = await Promise.all([store.load(name), store.mistakes(name)]);
         if (!alive || n !== turn) return;
@@ -53,7 +52,6 @@ export function mountOnThi(root, ctx) {
 
     const scopeName = () => bank === full ? '' : plan.scope;
 
-    /* ---- bước 1: môn, ngày thi, thời gian rảnh ---- */
     function setup() {
         const again = !!plan.diag, first = plan.exam || examOf(subject), chs = full.chapters.filter(c => c.ids.length);
         const sizeOf = s => T.diagSize(T.scopeBank(full, s)), go = s => again && s === scopeName() ? 'Lưu' : `Làm ${sizeOf(s)} câu chẩn đoán`;
@@ -83,14 +81,13 @@ export function mountOnThi(root, ctx) {
             plan.exam = exam; plan.upd = Date.now();
             if (moved) { plan.scope = scope(); plan.pack = null; bank = T.scopeBank(full, plan.scope); }
             const min = Number(at(el, 'min').value);
-            if (min !== plan.minutes && plan.pack && !plan.pack.pos) plan.pack = null; // gói chưa làm: chia lại theo thời gian mới
+            if (min !== plan.minutes && plan.pack && !plan.pack.pos) plan.pack = null;
             plan.minutes = min; save();
             if (at(el, 'cal').checked && !at(el, 'cal-row').hidden) ctx.addExam(subject, exam);
             again && !moved ? home() : exam_('diag');
         };
     }
 
-    /* ---- đề chẩn đoán và đề đo: không hiện đáp án giữa chừng ---- */
     function exam_(kind) {
         const day = today(), ids = T.pickExam(plan, bank, kind === 'diag' ? T.diagSize(bank) : T.TEST_SIZE), wrong = [], by = {};
         let i = 0, right = 0, sures = 0, traps = 0;
@@ -132,7 +129,6 @@ export function mountOnThi(root, ctx) {
     }
     const teachBtn = id => T.whyOf(bank.q.get(id)) ? `<button type="button" class="btn wide" data-tq="${esc(id)}" style="margin-bottom:12px">Giảng lại câu này</button>` : '';
     const bindTeach = () => el.querySelectorAll('[data-tq]').forEach(b => { b.onclick = () => ctx.openTeach(subject, bank.q.get(b.dataset.tq).ch, b.dataset.tq); });
-    /* Danh sách câu của một ô trên bản đồ. */
     function list(kind) {
         const ids = T.quadrants(plan, bank)[kind], [name, , tip] = BOX[kind];
         el.innerHTML = `<div class="row sp"><h2>${name} (${ids.length})</h2><button type="button" class="link" data-x="back">Quay lại</button></div><p class="mut" style="margin-top:6px">${tip}</p>
@@ -143,7 +139,6 @@ export function mountOnThi(root, ctx) {
       ${note ? `<p class="mut">${note}</p>` : ''}${T.wrongPick(q, chosen) ? `<div class="note no"><b class="h">Bạn chọn: ${esc(T.wrongPick(q, chosen))}</b>${q.kind === 'mcq' && q.why[chosen] ? ctx.rich(q.why[chosen]) : ''}</div>` : ''}
       <div class="note ok" style="margin-bottom:12px"><b class="h">Đáp án đúng: ${esc(T.answerOf(q))}</b>${T.whyOf(q) ? ctx.rich(T.whyOf(q)) : ''}</div>${teach ? teachBtn(q.id) : ''}</details>`;
 
-    /* ---- màn chính: hôm nay làm gì, bản đồ chương, các ngày tới ---- */
     function home() {
         const day = today(), left = T.daysLeft(plan, day), s = T.summary(plan, bank), chs = T.priorities(plan, bank), last = plan.tests.filter(t => (t.scope || '') === (plan.diag.scope || '')).pop(), box = T.quadrants(plan, bank);
         const p = plan.pack?.day === day ? plan.pack : null, finished = p && p.pos >= p.ids.length && !p.retry.length, started = p && !finished && p.pos > 0;
@@ -180,7 +175,7 @@ export function mountOnThi(root, ctx) {
         onPick();
         const on = (n, f) => { const b = at(el, n); if (b) b.onclick = f; };
         on('edit', setup); on('edit2', setup);
-        on('start', () => { if (plan.pack.day !== today()) return home(); plan.pack.pos ? step() : read(); }); // để trang mở qua đêm thì lập gói mới
+        on('start', () => { if (plan.pack.day !== today()) return home(); plan.pack.pos ? step() : read(); });
         on('more', () => { plan.pack = T.buildPack(plan, bank, day); plan.upd = Date.now(); save(); if (!plan.pack.ids.length) return ctx.toast('Hôm nay bạn đã làm hết câu của môn này.', 'ok'); read(); });
         on('test', () => exam_('test')); on('mock', () => ctx.openMock(subject));
         on('all', e => { el.querySelectorAll('[data-more]').forEach(x => { x.hidden = false; }); e.target.remove(); });
@@ -193,7 +188,6 @@ export function mountOnThi(root, ctx) {
         if (next && !next.ids.length) { at(el, 'start').disabled = true; }
     }
 
-    /* ---- gói hôm nay ---- */
     function read() {
         const items = T.quickRead(plan.pack, bank);
         if (!items.length) return step();
@@ -204,7 +198,7 @@ export function mountOnThi(root, ctx) {
     }
     function step() {
         const k = plan.pack;
-        while (k.pos < k.ids.length && !bank.q.has(k.ids[k.pos])) k.pos++; // câu vừa bị admin sửa hoặc xoá
+        while (k.pos < k.ids.length && !bank.q.has(k.ids[k.pos])) k.pos++;
         k.retry = k.retry.filter(id => bank.q.has(id));
         const again = k.pos >= k.ids.length;
         if (again && !k.retry.length) { save(); home(); top(); return; }
@@ -216,7 +210,6 @@ export function mountOnThi(root, ctx) {
         questionCard(at(el, 'q'), q, {
             rich: ctx.rich, typeset: ctx.typeset, askSure: !again, nextLabel: !again && k.pos === k.ids.length - 1 || again && k.retry.length === 1 ? 'Tiếp tục' : 'Câu tiếp',
             onGraded: (ok, chosen, sure) => {
-                // Qua nửa đêm khi đang làm dở: vẫn tính theo ngày của gói, để "đúng lại ngày khác" không bị tính nhầm.
                 const before = plan.q[q.id]?.w, now = T.record(plan, q.id, ok, day, Date.now(), { sure, chosen });
                 if (again) { k.retry.shift(); if (!ok) k.retry.push(q.id); }
                 else { k.pos++; if (ok) k.right++; else k.retry.push(q.id); if (before && now.f) { k.fixed++; at(el, 'fb').insertAdjacentHTML('afterbegin', '<div class="note info"><b class="h">Đã vá xong lỗ hổng này</b>Bạn từng sai, hôm nay làm đúng lại.</div>'); }

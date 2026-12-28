@@ -8,7 +8,6 @@ import { linkCites } from '../lib/markdown.js';
 const reply = (status, body) => ({ ok: status === 200, status, text: async () => JSON.stringify(body) });
 const err = (status, message, reason) => reply(status, { error: { message, details: reason ? [{ reason }] : undefined } });
 const OK = reply(200, { candidates: [{ content: { parts: [{ text: 'ok' }] }, finishReason: 'STOP' }] });
-/* answers: danh sách phản hồi theo thứ tự gọi (phần tử cuối lặp lại); trả về số lần đã gọi */
 const setup = (answers, opt = {}) => {
     const s = { n: 0 };
     s.gen = makeGeminiGen({ getKey: () => 'AQ.12345678901234567890', wait: async () => { }, fetchImpl: async (u, o) => { const a = answers[Math.min(s.n++, answers.length - 1)]; return typeof a === 'function' ? a(u, o) : a; }, ...opt });
@@ -59,7 +58,6 @@ test('AI bị chặn hoặc trả trống: báo lý do, không trả câu trốn
         await assert.rejects(runDeep({ gen: seq([cand('', reason)]), question: 'NPV', index }), re, reason);
         await assert.rejects(runTranscribe({ gen: seq([cand('', reason)]), mimeType: 'image/png', dataBase64: 'AAAA' }), re, reason);
     }
-    // Có chữ nhưng dừng giữa chừng: vẫn trả lời, kèm cảnh báo.
     const r = await runDeep({ gen: seq([cand('Một phần', 'RECITATION')]), question: 'NPV', index });
     assert.equal(r.answer, 'Một phần'); assert.match(r.stopNote, /bản quyền/);
     assert.equal((await runGeneral({ gen: seq([cand('x', 'MAX_TOKENS')]), question: 'x' })).truncated, true);
@@ -77,7 +75,7 @@ test('hết vòng gọi công cụ thì báo rõ; gọi công cụ hỏng cú ph
 
 test('giới hạn nguồn tính theo byte UTF-8, không theo số ký tự', () => {
     assert.equal(sourceTooLong('a'.repeat(MAX_SOURCE_BYTES)), null);
-    assert.match(sourceTooLong('ế'.repeat(400000)), /ít nhất 2 nguồn/); // 400.000 ký tự nhưng 1,2 MB
+    assert.match(sourceTooLong('ế'.repeat(400000)), /ít nhất 2 nguồn/);
     assert.equal(sourceTooLong(''), null);
 });
 

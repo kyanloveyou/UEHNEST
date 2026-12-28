@@ -1,10 +1,3 @@
-/*
- * UEHNEST — trang riêng cho mentor (thư mục baocaomentor/, đường dẫn thật trên web xem functions/_middleware.js).
- * Chạy hoàn toàn trên trình duyệt + Firebase gói Spark (không cần Cloud Functions):
- *  1. Nạp file & sửa lỗi hiển thị (phông TCVN3/VNI/Symbol, công thức Word, chỉ số, bảng) — bằng code.
- *  2. Giải thích chuyên sâu kiểu notebook: thư viện nguồn + prompt chuyên gia (ẩn) + công cụ tính.
- *  3. Nhật ký lỗi của AI khác.
- */
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, connectAuthEmulator } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
 import { getFirestore, connectFirestoreEmulator, collection, doc, getDoc, getDocs, setDoc, deleteDoc, writeBatch, query, orderBy, limit } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
@@ -23,7 +16,6 @@ import { createFirestoreStore, createLocalStore, RULES_SNIPPET, sourceTooLong, n
 import { fileKind, decodeText, MAX_FILE_BYTES } from './lib/files.js';
 import { subjectToSources, documentsToSources, defaultSubject } from './lib/library.js';
 
-/* Cấu hình web công khai của Firebase (giống trang chính) — không phải bí mật. */
 const FIREBASE = {
     apiKey: 'AIzaSyBUimWro0Bvc_qxsixDRaSv7E0hRtU8aCo',
     authDomain: 'khaidayy-hub.firebaseapp.com',
@@ -42,7 +34,6 @@ const LIB = {
     pdfWorker: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js',
     jszip: 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js',
 };
-/* Mã kiểm tra của từng thư viện: file trên CDN bị sửa thì trình duyệt từ chối chạy. Đổi phiên bản thì phải đổi mã. */
 const SRI = {
     [LIB.pdf]: 'sha384-/1qUCSGwTur9vjf/z9lmu/eCUYbpOTgSjmpbMQZ1/CtX2v/WcAIKqRv+U1DUCG6e',
     [LIB.jszip]: 'sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG',
@@ -60,12 +51,12 @@ if (EMU) {
 const $ = id => document.getElementById(id);
 const fmtTime = ms => ms ? new Date(ms).toLocaleString('vi-VN', { hour12: false }) : '';
 const stamp = () => new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '');
-const ss = { get: k => { try { return sessionStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch { /* bỏ qua */ } } };
-const ls = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch { /* bỏ qua */ } } };
+const ss = { get: k => { try { return sessionStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch { } } };
+const ls = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch { } } };
 let USER = null, STORE = null;
-let SESSION = 0; // tăng mỗi lần đổi tài khoản/đăng xuất: việc đang chạy dở của phiên cũ thấy số khác thì tự bỏ
+let SESSION = 0;
 
-const SCRIPTS = new Map(); // mỗi thư viện chỉ tải một lần dù nhiều nơi cùng gọi; tải lỗi thì lần sau tải lại
+const SCRIPTS = new Map();
 function loadScript(src) {
     if (!SCRIPTS.has(src)) SCRIPTS.set(src, new Promise((resolve, reject) => {
         const s = document.createElement('script');
@@ -77,7 +68,6 @@ function loadScript(src) {
     }));
     return SCRIPTS.get(src);
 }
-/* Chờ KaTeX tối đa 8 giây; quá giờ thì hiện công thức dạng chữ. */
 const katexReady = async () => {
     for (const end = Date.now() + 8000; !window.katex && Date.now() < end;) await new Promise(r => setTimeout(r, 50));
     if (window.katex) setKatex(window.katex);
@@ -88,7 +78,6 @@ document.addEventListener('click', e => {
     const o = e.target.closest('[data-open]'); if (o) $(o.dataset.open)?.showModal();
 });
 
-/* ==================== CỔNG QUYỀN ==================== */
 function gate(title, msg, showLogin = false) {
     $('app').classList.add('hidden');
     $('gate').classList.remove('hidden');
@@ -106,11 +95,10 @@ $('login-form').addEventListener('submit', async e => {
 });
 $('btn-logout').addEventListener('click', () => signOut(auth));
 
-/* Kiểm tra trên trình duyệt chỉ để hiện/ẩn giao diện; dữ liệu chung được bảo vệ bằng Firestore rules. */
 async function isMentor(user) {
     const email = String(user.email || '').toLowerCase();
     if (email === MAIN_ADMIN_EMAIL) return true;
-    try { if ((await user.getIdTokenResult()).claims.admin === true) return true; } catch { /* bỏ qua */ }
+    try { if ((await user.getIdTokenResult()).claims.admin === true) return true; } catch { }
     const name = email.endsWith('@khaidayyhub.com') ? email.split('@')[0] : '';
     if (!name) return false;
     try {
@@ -118,15 +106,14 @@ async function isMentor(user) {
         if (!s.exists()) return false;
         const d = s.data();
         const exp = d.expiresAt?.toMillis ? d.expiresAt.toMillis() : Number(d.expiresAt || 0);
-        return ['mod', 'admin', 'main_admin'].includes(d.role) && exp > Date.now(); // giống dashboard và RULES_SNIPPET
+        return ['mod', 'admin', 'main_admin'].includes(d.role) && exp > Date.now();
     } catch { return false; }
 }
 
-/* Xoá mọi dữ liệu của phiên trước khỏi bộ nhớ và khỏi trang. Cài đặt của máy (key đã chọn ghi nhớ, môn, nguồn đã tick) giữ nguyên. */
 const EMPTY_THREAD = $('thread').innerHTML;
 function resetSession() {
     SESSION++;
-    if (USER) ss.set(K_KEY, null); // key "đến khi đóng tab" là của người vừa thoát; tải lại trang thì vẫn giữ
+    if (USER) ss.set(K_KEY, null);
     USER = null; STORE = null;
     aiAbort.abort(); aiAbort = new AbortController();
     CUR = null; clearTimeout(editTimer); setView('render');
@@ -146,7 +133,7 @@ function resetSession() {
 }
 
 onAuthStateChanged(auth, async user => {
-    if (user && USER && user.uid === USER.uid) return; // cùng một người (vd vừa làm mới đăng nhập): giữ việc đang làm
+    if (user && USER && user.uid === USER.uid) return;
     resetSession();
     const ses = SESSION;
     ['pill-user', 'btn-logout', 'pill-store', 'pill-ai'].forEach(id => $(id).classList.toggle('hidden', !user));
@@ -162,7 +149,7 @@ onAuthStateChanged(auth, async user => {
     try { await store.probe(); }
     catch (e) {
         store = createLocalStore();
-        try { await store.probe(); } catch { /* IndexedDB bị chặn: vẫn dùng được phần 1 */ }
+        try { await store.probe(); } catch { }
     }
     if (ses !== SESSION) return;
     USER = user; STORE = store;
@@ -178,10 +165,8 @@ $('pill-store').addEventListener('click', () => { if (STORE?.mode !== 'cloud') $
 $('rules-text').textContent = RULES_SNIPPET;
 $('rules-copy').addEventListener('click', () => copyText(RULES_SNIPPET, $('rules-copy')));
 
-/* ==================== TABS ==================== */
 const TABS = ['file', 'nb', 'log'];
 function showTab(name) {
-    // Phím Tab chỉ dừng ở tab đang mở; chuyển giữa các tab bằng phím mũi tên.
     TABS.forEach(t => { $('tab-' + t).setAttribute('aria-selected', String(t === name)); $('tab-' + t).tabIndex = t === name ? 0 : -1; $('panel-' + t).classList.toggle('hidden', t !== name); });
     ss.set('mentor_tab', name);
 }
@@ -195,17 +180,14 @@ document.querySelector('[role=tablist]').addEventListener('keydown', e => {
 });
 showTab(TABS.includes(ss.get('mentor_tab')) ? ss.get('mentor_tab') : 'file');
 
-/* ==================== CÀI ĐẶT AI (key riêng của từng mentor) ==================== */
 const K_KEY = 'mentor_gemini_key', K_MODEL = 'mentor_gemini_model';
 const dashboardKey = () => USER ? ss.get(`uehnest_gemini_key_${FIREBASE.appId}_${USER.uid}`) : null;
 const getKey = () => ss.get(K_KEY) || ls.get(K_KEY) || dashboardKey() || '';
-// Chỉ dùng model còn mở cho người dùng mới. Model cũ đã lưu (vd gemini-2.5-flash, Google đã ngừng) tự chuyển sang mặc định.
 const [DEFAULT_MODEL] = FALLBACK_MODELS, MODELS = FALLBACK_MODELS;
 $('ai-model').innerHTML = MODELS.map(m => `<option value="${m}">${m}${m === DEFAULT_MODEL ? ' (mặc định)' : ''}</option>`).join('');
 const getModel = () => { const m = ls.get(K_MODEL); if (m && !MODELS.includes(m)) ls.set(K_MODEL, null); return MODELS.includes(m) ? m : DEFAULT_MODEL; };
-let aiAbort = new AbortController(); // đăng xuất thì huỷ các lần gọi AI đang chờ
+let aiAbort = new AbortController();
 const gen = (body, opt) => makeGeminiGen({ getKey, model: getModel(), onModel: m => refreshAiState(m) })(body, { ...opt, signal: aiAbort.signal });
-/* used: model vừa trả lời, có thể là model dự phòng. */
 function refreshAiState(used = getModel()) {
     const own = ss.get(K_KEY) || ls.get(K_KEY);
     const st = own ? `đã có key${ls.get(K_KEY) ? ' (ghi nhớ trên máy này)' : ' (đến khi đóng tab)'}` : dashboardKey() ? 'dùng key đã nhập ở trang chính' : 'chưa có key';
@@ -222,7 +204,7 @@ $('ai-save').addEventListener('click', () => {
         if (!/^[A-Za-z0-9][\w.-]{19,199}$/.test(k)) { $('ai-status').textContent = 'Key không đúng định dạng (key Gemini thường bắt đầu bằng AQ. hoặc AIza).'; $('ai-status').classList.add('err'); return; }
         ss.set(K_KEY, k);
     }
-    const own = ss.get(K_KEY) || ls.get(K_KEY); // bật/tắt "ghi nhớ" cho key đang dùng, không phải dán lại
+    const own = ss.get(K_KEY) || ls.get(K_KEY);
     if (own) { ss.set(K_KEY, own); ls.set(K_KEY, $('ai-remember').checked ? own : null); }
     $('ai-key').value = '';
     $('ai-status').classList.remove('err'); $('ai-status').textContent = 'Đã lưu.';
@@ -230,8 +212,7 @@ $('ai-save').addEventListener('click', () => {
 });
 $('ai-clear').addEventListener('click', () => { ss.set(K_KEY, null); ls.set(K_KEY, null); $('ai-status').classList.remove('err'); $('ai-status').textContent = 'Đã xoá key của trang này.'; refreshAiState(); });
 
-/* ==================== 1. NẠP FILE & SỬA LỖI HIỂN THỊ ==================== */
-let CUR = null; // { fileName, kind, mime, buf, raw, codeMd, aiMd, version, stats, warns }
+let CUR = null;
 let VIEW = 'render';
 const fileStatus = (t, err = false) => { $('file-status').textContent = t; $('file-status').classList.toggle('err', err); };
 const curMd = () => !CUR ? '' : CUR.version === 'ai' ? CUR.aiMd : CUR.codeMd;
@@ -250,7 +231,6 @@ async function handleFile(file) {
     const kind = fileKind(file);
     if (!kind) return fileStatus('Chỉ nhận PDF, DOCX, TXT/MD, PNG, JPG, WEBP. File .doc (Word cũ) hãy mở bằng Word rồi lưu thành .docx.', true);
     ['file-report', 'file-cols'].forEach(id => $(id).classList.add('hidden'));
-    // Nạp file khác (hoặc đăng xuất) khi file này chưa đọc xong thì bỏ kết quả của file này.
     const run = ++fileRun, ses = SESSION, stale = () => run !== fileRun || ses !== SESSION;
     const status = t => { if (!stale()) fileStatus(t); };
     CUR = null; clearTimeout(editTimer);
@@ -320,7 +300,7 @@ function showFile() {
     $('ver-note').textContent = CUR.version === 'ai' ? 'Đang xem bản AI đọc lại.' : 'Đang xem bản code dựng lại.';
     $('btn-ver').textContent = CUR.version === 'ai' ? 'Xem bản code' : 'Xem bản AI';
     renderFix(md);
-    if (VIEW === 'edit') $('md-edit').value = md; // đang mở ô sửa: không để chữ của file trước ghi đè file này
+    if (VIEW === 'edit') $('md-edit').value = md;
     ['file-report', 'file-cols'].forEach(id => $(id).classList.remove('hidden'));
 }
 
@@ -397,7 +377,7 @@ $('btn-ai-read').addEventListener('click', async () => {
     fileStatus('Gemini đang đọc file (20–90 giây)…');
     try {
         const r = await runTranscribe({ gen, mimeType: cur.mime || 'application/pdf', dataBase64: await toBase64(cur.buf), draft: cur.codeMd });
-        if (CUR !== cur) return; // đã nạp file khác hoặc đăng xuất trong lúc chờ
+        if (CUR !== cur) return;
         CUR.aiMd = r.markdown; CUR.version = 'ai';
         if (r.truncated) CUR.warns = [...(CUR.warns || []), `Bản AI bị cắt (${r.stopNote}): phần cuối có thể thiếu.`];
         showFile();
@@ -406,8 +386,7 @@ $('btn-ai-read').addEventListener('click', async () => {
     finally { $('btn-ai-read').disabled = false; }
 });
 
-/* ==================== 2. THƯ VIỆN NGUỒN (lấy từ kho có sẵn của UEHNEST) ==================== */
-let LOAD_ERR = {}; // nhóm nguồn nào tải lỗi: { bank, kho, mine } → câu báo lỗi
+let LOAD_ERR = {};
 let SUBJ = '', SUBJECT_DATA = new Map(), KHO_DOCS = [], MINE = [], SOURCES = [];
 const OVR_KEY = 'mentor_src_pick';
 let OVR = (() => { try { return JSON.parse(ls.get(OVR_KEY) || '{}') || {}; } catch { return {}; } })();
@@ -485,7 +464,6 @@ function renderSources() {
 }
 $('src-subject').addEventListener('change', () => { SUBJ = $('src-subject').value; ls.set('mentor_subject', SUBJ); buildSources(); HISTORY = []; CITES.clear(); $('thread').innerHTML = EMPTY_THREAD; nbStatus(''); });
 $('src-filter').addEventListener('input', renderSources);
-/* "Chọn hết" bỏ qua tài liệu chỉ có link: AI không đọc được nội dung của chúng. */
 const pickable = () => SOURCES.filter(s => s.verified && !s.linkOnly);
 $('src-all').addEventListener('click', () => {
     const v = pickable(), all = v.every(isPicked);
@@ -514,7 +492,7 @@ $('src-list').addEventListener('click', async e => {
         try { await STORE.del('sources', del.dataset.srcDel); MINE = await STORE.list('sources'); buildSources(); } catch (err) { alert(err.message); }
     }
 });
-let srcRun = 0; // tăng khi mở form cho nguồn khác hoặc chọn file khác: file đọc xong muộn không ghi nhầm vào form đang mở
+let srcRun = 0;
 function openSourceForm(s = {}) {
     srcRun++;
     $('src-id').value = s.id || ''; $('src-title').value = s.title || ''; $('src-cite').value = s.source || '';
@@ -529,7 +507,7 @@ $('src-form').addEventListener('submit', async e => {
     const content = $('src-content').value;
     const tooLong = sourceTooLong(content);
     if (tooLong) { $('src-status').textContent = tooLong; return; }
-    if ($('src-save').disabled) return; // đang lưu, bỏ qua lần bấm thứ hai
+    if ($('src-save').disabled) return;
     $('src-save').disabled = true;
     $('src-status').textContent = 'Đang lưu…';
     const ses = SESSION, store = STORE;
@@ -564,7 +542,6 @@ $('src-file').addEventListener('change', async e => {
         else if (kind === 'docx') { await loadScript(LIB.jszip); md = (await docxToMarkdown(await window.JSZip.loadAsync(buf))).markdown; }
         else md = fixPlainText(decodeText(buf)).md;
         if (stale()) return;
-        // Bản scan chỉ còn dòng đánh số trang: giữ nguyên nội dung đang có trong ô.
         if (!md.replace(/<!--[\s\S]*?-->/g, '').trim()) { $('src-status').textContent = 'File không có chữ (bản scan?). Nạp ở phần 1 rồi bấm “Nhờ AI đọc lại”.'; return; }
         $('src-content').value = md;
         if (!$('src-title').value) $('src-title').value = f.name.replace(/\.[^.]+$/, '');
@@ -572,9 +549,8 @@ $('src-file').addEventListener('change', async e => {
     } catch (err) { if (!stale()) $('src-status').textContent = err.message; }
 });
 
-/* ==================== 2. HỎI ĐÁP CHUYÊN SÂU ==================== */
 $('nb-need').innerHTML = Object.entries(NEEDS).map(([k, v]) => `<option value="${k}">${esc(v.label)}</option>`).join('');
-let HISTORY = []; // lượt trong cuộc hội thoại hiện tại: { q, a }
+let HISTORY = [];
 const nbStatus = (t, err = false) => { $('nb-status').textContent = t; $('nb-status').classList.toggle('err', err); };
 
 function citeHtml(html, sources, key) {
@@ -620,19 +596,17 @@ $('nb-new').addEventListener('click', () => { HISTORY = []; $('thread').innerHTM
 $('nb-q').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) $('nb-form').requestSubmit(); });
 $('nb-form').addEventListener('submit', async e => {
     e.preventDefault();
-    if ($('nb-send').disabled) return; // đang chờ AI (Ctrl+Enter vẫn gửi được form dù nút đã khoá)
+    if ($('nb-send').disabled) return;
     $('nb-send').disabled = true;
     try { await ask(); }
     catch (err) { nbStatus(err.message, true); }
     finally { $('nb-send').disabled = false; }
 });
-/* Sai số cho phép: 0% là hợp lệ (phải khớp tuyệt đối), để trống mới lấy mặc định 1%. */
 const readTol = v => String(v).trim() === '' || !Number.isFinite(Number(v)) ? 1 : Math.min(20, Math.max(0, Number(v)));
-/* Trả câu hỏi về ô nhập khi AI lỗi, trừ khi người dùng đã gõ câu khác. */
 const restoreQuestion = (q, expected) => { if (!$('nb-q').value.trim()) { $('nb-q').value = q; $('nb-exp').value = expected; } };
 
 async function ask() {
-    const ses = SESSION, conv = HISTORY; // HISTORY được thay mảng mới khi mở cuộc hội thoại khác hoặc đổi môn
+    const ses = SESSION, conv = HISTORY;
     const question = $('nb-q').value.trim();
     if (!question) return;
     if (!getKey()) { nbStatus('Cần Gemini API key: mở “Cài đặt AI” ở đầu trang.', true); $('ai-card').open = true; return; }
@@ -650,14 +624,14 @@ async function ask() {
     wrap.innerHTML = `<div class="bubble-q">${esc(question)}<small>${esc(NEEDS[need].label)} · ${docs.length} nguồn${compare ? ' · có so với AI thường' : ''}</small></div><div class="answer"><span class="typing" aria-label="AI đang trả lời"><i></i><i></i><i></i></span></div>`;
     $('thread').appendChild(wrap);
     wrap.scrollIntoView({ behavior: 'smooth', block: 'end' });
-    $('nb-q').value = $('nb-exp').value = ''; // đáp án chuẩn chỉ thuộc về câu này, để lại sẽ chấm nhầm câu sau
+    $('nb-q').value = $('nb-exp').value = '';
     nbStatus('Đang tìm đoạn nguồn liên quan và hỏi AI…');
     const histSnap = conv.slice();
     const [deep, general] = await Promise.all([
         runDeep({ gen, question, history: histSnap, index, subjectName: SUBJ || 'Tài chính doanh nghiệp', need }).catch(err => ({ error: err.message })),
         compare ? runGeneral({ gen, question }).catch(err => ({ error: err.message })) : Promise.resolve(null),
     ]);
-    if (ses !== SESSION) return; // đã đăng xuất trong lúc chờ AI: không lưu, không hiện
+    if (ses !== SESSION) return;
     const gB = expected && !deep.error ? gradeAnswer(deep.answer, expected, tolPct) : null;
     const gA = expected && general && !general.error ? gradeAnswer(general.answer, expected, tolPct) : null;
     let rec = null;
@@ -670,7 +644,7 @@ async function ask() {
         });
     } catch (err) { if (ses === SESSION) nbStatus('Không lưu được lịch sử: ' + err.message, true); }
     if (ses !== SESSION) return;
-    if (conv !== HISTORY) { // đã mở cuộc hội thoại mới hoặc đổi môn trong lúc chờ: không trộn câu trả lời cũ vào
+    if (conv !== HISTORY) {
         wrap.remove();
         if (rec) nbStatus('Câu trả lời của câu hỏi trước đã lưu ở “Lịch sử hỏi đáp”.');
         loadHistory();
@@ -705,7 +679,6 @@ $('thread').addEventListener('click', async e => {
     }
 });
 
-/* Lịch sử và nhật ký tải 300 mục mới nhất, bấm "Tải thêm" để lấy tiếp. */
 const PAGE = 300;
 let LIMITS = { chats: PAGE, ailog: PAGE };
 function moreRow(list, name) {
@@ -757,7 +730,6 @@ $('hist-csv').addEventListener('click', () => {
     download(`uehnest-hoi-dap-${stamp()}.csv`, toCsv([head, ...rows]), 'text/csv');
 });
 
-/* ==================== 3. NHẬT KÝ LỖI AI KHÁC ==================== */
 let shots = [], LOGS = [];
 const logStatus = (t, err = false) => { $('log-status').textContent = t; $('log-status').classList.toggle('err', err); };
 function setupLogForm() {
@@ -770,11 +742,10 @@ function setupLogForm() {
 }
 $('log-tool').addEventListener('change', () => $('log-tool-other-wrap').classList.toggle('hidden', $('log-tool').value !== 'Khác'));
 
-/* Nén ảnh về JPEG ≤ ~600KB, mỗi ảnh một document (Firestore giới hạn 1MB/document). */
 async function compressImage(file) {
     let bmp;
     try { bmp = await createImageBitmap(file); } catch { throw new Error(`Không đọc được ảnh ${file.name || ''}: file hỏng hoặc sai định dạng`); }
-    try { return shrink(bmp); } finally { bmp.close(); } // trả bộ nhớ ngay, ảnh chụp màn hình có thể tới vài chục MB
+    try { return shrink(bmp); } finally { bmp.close(); }
 }
 function shrink(bmp) {
     let scale = Math.min(1, 1600 / Math.max(bmp.width, bmp.height)), q = 0.85, url = '';
@@ -810,7 +781,7 @@ $('log-form').addEventListener('submit', async e => {
     const errorTypes = [...document.querySelectorAll('input[name=etype]:checked')].map(i => i.value);
     if (!errorTypes.length) return logStatus('Chọn ít nhất một loại lỗi.', true);
     $('log-save').disabled = true; logStatus('Đang lưu…');
-    const ses = SESSION, store = STORE, pics = [...shots], id = newId(); // chép ra: dán/bỏ ảnh lúc đang lưu không làm lệch số ảnh
+    const ses = SESSION, store = STORE, pics = [...shots], id = newId();
     try {
         const log = {
             id,
@@ -859,9 +830,9 @@ $('log-table').addEventListener('click', async e => {
         $('dlg-body').innerHTML = field('File đã up', (l.files || []).join(', ')) + field('Câu hỏi', l.prompt) + field('Kết quả AI', l.aiOutput) + field('Đáp án đúng', l.expected) + field('Ghi chú', l.note) + `<div id="dlg-shots" class="muted">${l.shotCount ? 'Đang tải ảnh…' : ''}</div>`;
         $('dlg').showModal();
         if (l.shotCount) {
-            const box = $('dlg-shots'); // mở mục khác thì khung này bị thay, ảnh về muộn không ghi nhầm chỗ
+            const box = $('dlg-shots');
             const imgs = [];
-            for (let i = 0; i < l.shotCount; i++) { try { const s = await STORE.get('shots', `${l.id}_${i}`); if (s && /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(s.data)) imgs.push(s.data); } catch { /* bỏ qua ảnh lỗi */ } }
+            for (let i = 0; i < l.shotCount; i++) { try { const s = await STORE.get('shots', `${l.id}_${i}`); if (s && /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(s.data)) imgs.push(s.data); } catch { } }
             box.innerHTML = imgs.map((s, i) => `<img src="${esc(s)}" alt="Ảnh chụp ${i + 1}">`).join('') || 'Không tải được ảnh.';
         }
     }
@@ -880,11 +851,10 @@ $('log-csv').addEventListener('click', () => {
     download(`uehnest-nhat-ky-loi-ai-${stamp()}.csv`, toCsv([head, ...rows]), 'text/csv');
 });
 
-/* ==================== TIỆN ÍCH ==================== */
 function toCsv(rows) {
     const cell = v => {
         let s = v === null || v === undefined ? '' : String(v);
-        if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; // chặn công thức khi mở bằng Excel
+        if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
         return /[",\n\r;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
     };
     return '\uFEFF' + rows.map(r => r.map(cell).join(',')).join('\r\n');
@@ -901,7 +871,6 @@ function loadHtml2Pdf() {
     return H2P;
 }
 let MJ = null;
-// MathJax vẽ công thức thành hình vector: chụp sang PDF không lệch như chữ KaTeX (Σ, cận trên/dưới).
 function loadMathJax() {
     if (window.MathJax && window.MathJax.tex2svg) return Promise.resolve(window.MathJax);
     if (!MJ) MJ = new Promise((ok, no) => {
@@ -917,16 +886,15 @@ const mathJaxAsKatex = mj => ({
     renderToString(tex, opt) {
         const display = !!(opt && opt.displayMode);
         let node = null;
-        try { node = mj.tex2svg(tex, { display }); } catch { /* MathJax không vẽ được: dùng KaTeX */ }
+        try { node = mj.tex2svg(tex, { display }); } catch { }
         if (!node || node.querySelector('[data-mjx-error]') || !node.querySelector('svg')) {
-            if (!window.katex) throw new Error('không vẽ được công thức'); // renderMarkdown sẽ in mã LaTeX thay thế
+            if (!window.katex) throw new Error('không vẽ được công thức');
             return window.katex.renderToString(tex, opt);
         }
         node.querySelectorAll('mjx-assistive-mml').forEach(e => e.remove());
         return node.outerHTML;
     }
 });
-// Thư viện chụp không vẽ được SVG nằm trong chữ (dấu căn, ngoặc dài của KaTeX): đổi từng SVG thành ảnh cùng kích thước.
 async function svgToImages(root) {
     const jobs = [...root.querySelectorAll('svg')].map(svg => {
         const r = svg.getBoundingClientRect();
@@ -947,8 +915,6 @@ async function svgToImages(root) {
     }).filter(Boolean);
     await Promise.all(jobs);
 }
-// Chia bản in thành các đoạn cao tối đa PDF_PART_PX (khoảng 5 trang A4): ảnh mỗi đoạn ở tỉ lệ 2 dưới 16 triệu điểm ảnh,
-// vừa giới hạn canvas của Safari/iPhone và không chạm giới hạn chiều cao của Chrome.
 const PDF_PART_PX = 5000;
 function splitSheet(sheet, host) {
     const md = sheet.querySelector('.md');
@@ -973,7 +939,6 @@ function splitSheet(sheet, host) {
     sheet.remove();
     return parts;
 }
-// Tải bản UEHNEST đã sửa thành PDF: công thức KaTeX được vẽ sẵn, nền trắng dù trang đang ở chế độ tối.
 async function downloadPdf(btn) {
     if (!CUR || btn.disabled) return;
     const label = btn.textContent;
@@ -992,8 +957,6 @@ async function downloadPdf(btn) {
         sheet.innerHTML = `<h1 class="pdf-title">${esc(baseName())}</h1><p class="pdf-meta">Bản đã sửa bởi UEHNEST${CUR.version === 'ai' ? ' (AI đọc lại)' : ''} · ${esc(when)}</p><div class="md">${body}</div>`;
         try { await document.fonts.ready; } catch { }
         await svgToImages(sheet);
-        // Chụp cả bản một lần thì tấm ảnh quá cao: trình duyệt trả ảnh trắng (bản dài) hoặc lỗi (điện thoại).
-        // Nên chụp từng đoạn khoảng 5 trang rồi ghép vào cùng một PDF.
         const parts = splitSheet(sheet, host);
         let job = h2p().set({
             margin: [12, 12, 14, 12],

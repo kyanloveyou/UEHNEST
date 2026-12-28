@@ -13,7 +13,6 @@ const word = async body => {
     const files = { 'word/document.xml': '<w:document><w:body>' + body + '</w:body></w:document>', 'word/styles.xml': STYLES };
     return (await docxToMarkdown({ file: n => n in files ? { async: async () => files[n] } : null })).markdown;
 };
-/* pages: mỗi trang là danh sách [chữ, tên phông, x, y] */
 const pdf = async pages => (await pdfToMarkdown({
     getDocument: () => ({ promise: Promise.resolve({
         numPages: pages.length,
@@ -27,7 +26,6 @@ const pdf = async pages => (await pdfToMarkdown({
 test('chữ Unicode có × ÷ · không bị coi là TCVN3', () => {
     for (const s of ['Tính lãi: 100 × 1,1 × 1,1 · 3 với lãi kép', '100 × 1,1 × 1,1', 'PMT × [1 − (1 + r)^(−n)] / r = 140 × 2 ÷ 3, n = 12 tháng', 'Café × 2 × 3', 'lãi giá có là má của'])
         assert.deepEqual(autoDecode(s), { text: s, enc: null }, s);
-    // Mã cũ thật, kể cả nằm cạnh chữ Unicode, vẫn được sửa và giữ dấu nhân.
     assert.equal(autoDecode('Tµi chÝnh doanh nghiÖp 2 × 3').text, 'Tài chính doanh nghiệp 2 × 3');
     assert.equal(autoDecode('Giá trị hiÖn t¹i rßng cña dù ¸n').text, 'Giá trị hiện tại ròng của dự án');
     assert.equal(decodeTcvn3('×'), 'ì');
@@ -42,7 +40,6 @@ test('nhận biết chữ khai báo phông cũ nhưng đã là Unicode', () => {
 
 test('PDF phông .VnTime: Unicode giữ nguyên, mã cũ thật vẫn giải mã', async () => {
     assert.equal(await pdf([[['lá có nó má 2 × 3 = 6 ÷ 2', '.VnTime', 30, 700]]]), 'lá có nó má 2 × 3 = 6 ÷ 2');
-    // "cã" một mình thì không rõ, nhưng trang sau cho thấy phông này là mã cũ.
     assert.equal(await pdf([[['cã', '.VnTime', 30, 700]], [['Gi¸ trÞ hiÖn t¹i rßng', '.VnTime', 30, 700]]]), 'có\n\nGiá trị hiện tại ròng');
     assert.equal(await pdf([[['c©u 1', '.VnTimeH', 30, 700]]]), 'CÂU 1');
 });
@@ -72,7 +69,6 @@ test('PDF: bảng tài chính có ô "-", "Doanh thu,", giá $ vẫn là bảng'
     assert.equal(stats.tables, 1);
     assert.match(md, /\| Nợ vay \| - \| 500 \|/);
     assert.match(md, /\| - Nợ dài hạn \| 100 \| – \|/);
-    // Phân số nhiều tầng vẫn không bị dựng thành bảng giả.
     const s2 = { scripts: 0, tables: 0 };
     layoutPage([...row(500, 'EBIT', 'Q'), ...row(493, 'DOL =', '− EBIT')], s2);
     assert.equal(s2.tables, 0);
@@ -80,12 +76,10 @@ test('PDF: bảng tài chính có ô "-", "Doanh thu,", giá $ vẫn là bảng'
 
 test('ô bảng: | trong công thức, mã, và $ tiền tệ không làm vỡ cột', async () => {
     assert.equal(escapeCell('a|b $|x|$ $\\|v\\|$'), 'a\\|b $\\vert x\\vert$ $\\Vert v\\Vert$');
-    // Dấu cách trước $ đóng sẽ làm phần hiển thị không nhận ra công thức.
     assert.match(renderMarkdown('| ' + escapeCell('$|x|$') + ' | 2 |\n| --- | --- |').html, /<code>\\vert x\\vert<\/code>/);
     const cols = md => (renderMarkdown('| A | B |\n| --- | --- |\n' + md).html.match(/<td/g) || []).length;
     for (const row of ['| Giá \\$100 | \\$80 |', '| Giá $100 | $80 |', '| $|x|$ | 2 |', '| `a|b` | 2 |', '| a\\|b | 2 |', '| \\$5 | $x$ |']) assert.equal(cols(row), 2, row);
     assert.equal(texToPlain('\\vert x\\vert '), '|x|');
-    // gridSpan vô lý trong file hỏng không làm tràn bộ nhớ.
     const md = await word('<w:tbl><w:tr><w:tc><w:tcPr><w:gridSpan w:val="999999999"/></w:tcPr>' + p(r('x')) + '</w:tc></w:tr></w:tbl>');
     assert.ok(md.length < 1000);
 });

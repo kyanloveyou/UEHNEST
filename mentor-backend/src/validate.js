@@ -1,5 +1,4 @@
 'use strict';
-/* Kiểm file gửi dạng base64: đúng bảng mã, đúng cỡ và nội dung đúng loại đã khai (không tin mimeType của trình duyệt). */
 
 const SIGN = {
     'application/pdf': b => b.subarray(0, 1024).includes('%PDF-'),
@@ -8,7 +7,6 @@ const SIGN = {
     'image/webp': b => b.subarray(0, 4).toString('latin1') === 'RIFF' && b.subarray(8, 12).toString('latin1') === 'WEBP',
 };
 
-/* Trả về câu báo lỗi, hoặc '' nếu file hợp lệ. */
 function fileProblem(mimeType, base64, maxBytes) {
     if (!Object.hasOwn(SIGN, mimeType)) return 'Chỉ nhận PDF, PNG, JPEG, WEBP hoặc DOCX';
     const pad = base64.endsWith('==') ? 2 : base64.endsWith('=') ? 1 : 0;

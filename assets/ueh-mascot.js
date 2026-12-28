@@ -1,29 +1,19 @@
-/*
- * Linh vật pixel UEHNEST cho màn đăng nhập (tự vẽ bằng code, không dùng ảnh của bên thứ ba).
- *  - Đang nhập tên đăng nhập: mắt (và mặt) nhìn theo con trỏ chuột, khi gõ thì nhìn theo chữ đang gõ.
- *  - Bấm vào ô mật khẩu: đưa hai tay lên che mắt.
- *  - Bấm nút xem mật khẩu: hé tay ra, mắt liếc xuống ô mật khẩu.
- * Chạy thời gian thực trên <canvas> (lò xo + nội suy), không phải video/GIF.
- *
- * Dùng:  UehMascot.mount(canvas, { variant: 'cu'|'meo'|'sach', track: [inputTen], password: inputMatKhau, toggle: nutXem })
- */
 (function (root) {
     'use strict';
 
     const W = 32, H0 = 34, H = H0;
     const PAL = {
-        K: '#1b1a22',   // viền
-        T: '#005f69', Td: '#00474f', Tl: '#13818a',   // xanh UEH
-        C: '#fbf3e4', Cd: '#efdcbc',                  // kem
-        O: '#f26f21', Od: '#c9561a',                  // cam UEH
-        Y: '#f5b324',                                 // vàng tua mũ
-        N: '#2a2933', Nl: '#45434f',                  // mũ cử nhân
+        K: '#1b1a22',
+        T: '#005f69', Td: '#00474f', Tl: '#13818a',
+        C: '#fbf3e4', Cd: '#efdcbc',
+        O: '#f26f21', Od: '#c9561a',
+        Y: '#f5b324',
+        N: '#2a2933', Nl: '#45434f',
         Wt: '#ffffff', P: '#1b1a22',
-        F: '#f7d6a0', Fd: '#e2b574',                  // lông mèo
+        F: '#f7d6a0', Fd: '#e2b574',
         Pk: '#f59a7a',
     };
 
-    /* ---------- vẽ lưới pixel ---------- */
     const grid = (w = W, h = H) => Array.from({ length: h }, () => new Array(w).fill(null));
     function ellipse(g, cx, cy, rx, ry, c) {
         for (let y = 0; y < g.length; y++) for (let x = 0; x < g[0].length; x++) {
@@ -36,7 +26,7 @@
             for (let x = Math.max(0, x0); x <= Math.min(g[0].length - 1, x1); x++) g[y][x] = c;
     }
     const px = (g, x, y, c) => { if (g[y] && x >= 0 && x < g[0].length) g[y][x] = c; };
-    function tri(g, pts, c) { // tam giác đặc theo 3 đỉnh
+    function tri(g, pts, c) {
         const [a, b, d] = pts;
         const minX = Math.floor(Math.min(a[0], b[0], d[0])), maxX = Math.ceil(Math.max(a[0], b[0], d[0]));
         const minY = Math.floor(Math.min(a[1], b[1], d[1])), maxY = Math.ceil(Math.max(a[1], b[1], d[1]));
@@ -56,7 +46,7 @@
         return g;
     }
     const mirror = g => g.map(r => r.slice().reverse());
-    function mortarboard(g) { // mũ cử nhân + tua vàng
+    function mortarboard(g) {
         rect(g, 10, 8, 21, 10, PAL.N);
         rect(g, 9, 5, 22, 5, PAL.Nl);
         rect(g, 6, 6, 25, 6, PAL.N);
@@ -67,8 +57,7 @@
         rect(g, 23, 12, 25, 13, PAL.Y);
     }
 
-    /* ---------- 3 mẫu linh vật ---------- */
-    function makeCu() { // Cú học giả — xanh UEH, mặt kem, mỏ cam
+    function makeCu() {
         const base = grid();
         ellipse(base, 16, 21, 11, 10.6, PAL.Td);
         ellipse(base, 15.4, 20.4, 10.3, 10, PAL.T);
@@ -96,7 +85,7 @@
             poses: { rest: [[4.6, 22.5], [27.4, 22.5]], cover: [[11.6, 18], [20.4, 18]], peek: [[10.2, 21.6], [21.8, 21.6]] },
         };
     }
-    function makeMeo() { // Mèo sinh viên — lông kem cam, khăn xanh UEH
+    function makeMeo() {
         const base = grid();
         tri(base, [[6, 17], [8, 7], [14, 12]], PAL.Fd);
         tri(base, [[26, 17], [24, 7], [18, 12]], PAL.Fd);
@@ -127,7 +116,7 @@
             poses: { rest: [[5, 25], [27, 25]], cover: [[11.4, 19], [20.6, 19]], peek: [[10, 22.4], [22, 22.4]] },
         };
     }
-    function makeSach() { // Sách học liệu — bìa xanh UEH, gáy trang kem, dải đánh dấu cam
+    function makeSach() {
         const base = grid();
         rect(base, 7, 11, 25, 30, PAL.Td);
         rect(base, 7, 11, 24, 29, PAL.T);
@@ -156,9 +145,6 @@
         };
     }
 
-    /* "Học bá mũ xanh" — dựa trên sprite CC0 "Tiny Creatures" của Clint Bellanger & Kenney
-       (opengameart.org/content/tiny-creatures, tile 10), đổi sang màu UEHNEST, phóng 2×, thêm mũ cử nhân,
-       mắt nhìn theo chuột và đôi tay che mắt. */
     const HOCBA = [
         '...aaaaaaaaaa...',
         '..aaaaaaaaaaaa..',
@@ -186,7 +172,6 @@
             if (ch === '.' || ty === 9) return;
             put2(tx, ty * 2 + OY + (ty > 9 ? 2 : 0), MAP[ch]);
         }));
-        // hàng mặt nới cao 4 px (sprite gốc chỉ 2 px) để mắt đủ to
         const FY = 9 * 2 + OY;
         rect(base, 2, FY, 29, FY + 3, PAL.Td);
         rect(base, 7, FY, 24, FY + 3, SKIN);
@@ -194,21 +179,19 @@
         rect(face, 10, FY, 12, FY + 2, PAL.Wt); rect(face, 19, FY, 21, FY + 2, PAL.Wt);
         rect(face, 15, FY + 2, 16, FY + 3, PAL.O);
         px(face, 9, FY + 3, '#f59a7a'); px(face, 22, FY + 3, '#f59a7a');
-        // mũ cử nhân đội trên mũ xanh
         rect(base, 9, 1, 22, 1, PAL.Nl); rect(base, 6, 2, 25, 2, PAL.N); rect(base, 8, 3, 23, 3, PAL.N);
         px(base, 16, 1, PAL.Y); for (let x = 17; x <= 24; x++) px(base, x, 2, PAL.Y); for (let y = 3; y <= 6; y++) px(base, 24, y, PAL.Y);
         rect(base, 23, 7, 25, 8, PAL.Y);
         outline(base);
-        // bàn tay vẽ tay từng pixel: viền nâu đậm, đổ bóng mép dưới/phải, vệt sáng trên
         const HAND_EDGE = '#5a3320', LIGHT = '#fde7bf';
         function handFrom(mask, ox = 1, oy = 1) {
             const g = grid(mask[0].length + 2, mask.length + 2);
             mask.forEach((r, y) => [...r].forEach((ch, x) => { if (ch !== '.') g[y + oy][x + ox] = ch === 'l' ? LIGHT : ch === 'd' ? SKINd : SKIN; }));
-            for (let y = 0; y < g.length; y++) for (let x = 0; x < g[0].length; x++) // bóng mép dưới/phải
+            for (let y = 0; y < g.length; y++) for (let x = 0; x < g[0].length; x++)
                 if (g[y][x] === SKIN && (!g[y + 1] || !g[y + 1][x] || !g[y][x + 1])) g[y][x] = SKINd;
             return outline(g, HAND_EDGE);
         }
-        const hand = handFrom([ // bàn tay khép (che mắt)
+        const hand = handFrom([
             '.ssssss.',
             'slsdsdss',
             'slsdsdss',
@@ -217,7 +200,6 @@
             'ssssssss',
             '.ssssss.',
         ]);
-        // tay chữ V nằm ngang: hai ngón chĩa ngang, khe ngang vừa một mắt nhìn qua
         const handV = handFrom([
             '........sss.',
             '.......sssss',
@@ -243,7 +225,6 @@
     }
     const VARIANTS = { hocba: makeHocBa, cu: makeCu, meo: makeMeo, sach: makeSach };
 
-    /* ---------- dựng hình ---------- */
     function bake(g, U) {
         const c = document.createElement('canvas');
         c.width = g[0].length * U; c.height = g.length * U;
@@ -288,7 +269,6 @@
         const handW = spec.hand[0].length, handH = spec.hand.length;
         const track = (opt.track || []).filter(Boolean), pass = opt.password || null, toggle = opt.toggle || null;
 
-        // trạng thái động
         const st = {
             mode: 'idle', look: [0, 0], lookT: [0, 0],
             hands: spec.poses.rest.map(p => ({ x: p[0], y: p[1], vx: 0, vy: 0 })),
@@ -316,8 +296,8 @@
         }
         const onMove = e => { st.mouse = [e.clientX, e.clientY]; };
         const onType = e => { st.typingUntil = performance.now() + 1400; st.caret = caretPoint(e.target); };
-        const onClick = e => { st.caret = caretPoint(e.target); }; // bấm vào ô: vẫn nhìn theo chuột, không coi là đang gõ
-        const onToggleDown = e => { e.preventDefault(); }; // giữ con trỏ trong ô mật khẩu khi bấm nút xem
+        const onClick = e => { st.caret = caretPoint(e.target); };
+        const onToggleDown = e => { e.preventDefault(); };
         root.addEventListener('pointermove', onMove, { passive: true });
         [...track, pass].filter(Boolean).forEach(el => { el.addEventListener('input', onType); el.addEventListener('keyup', onType); el.addEventListener('click', onClick); });
         if (toggle) toggle.addEventListener('mousedown', onToggleDown);
@@ -339,7 +319,6 @@
         function step(now) {
             const dt = Math.min(0.05, (now - st.last) / 1000); st.last = now;
             st.mode = computeMode();
-            // mục tiêu nhìn
             if (st.mode === 'track') {
                 st.lookT = now < st.typingUntil && st.caret ? lookAt(st.caret) : lookAt(st.mouse);
             } else if (st.mode === 'peek') {
@@ -348,7 +327,7 @@
             } else if (st.mode === 'cover') {
                 st.lookT = [0, 0];
             } else {
-                if (now > st.glanceAt) { // thỉnh thoảng liếc nhẹ cho sinh động
+                if (now > st.glanceAt) {
                     st.glance = Math.random() < 0.45 ? [0, 0] : [(Math.random() - 0.5) * 0.9, (Math.random() - 0.5) * 0.5];
                     st.glanceAt = now + 1600 + Math.random() * 2600;
                 }
@@ -357,7 +336,6 @@
             const k = reduce ? 1 : 1 - Math.exp(-dt * 13);
             st.look[0] += (st.lookT[0] - st.look[0]) * k;
             st.look[1] += (st.lookT[1] - st.look[1]) * k;
-            // tay: lò xo giảm chấn nhẹ (hơi nảy cho tự nhiên)
             const pose = spec.poses[st.mode === 'cover' ? 'cover' : st.mode === 'peek' ? 'peek' : 'rest'];
             st.hands.forEach((h, i) => {
                 const [tx, ty] = pose[i];
@@ -366,7 +344,6 @@
                 h.vx += ((tx - h.x) * K - h.vx * D) * dt; h.vy += ((ty - h.y) * K - h.vy * D) * dt;
                 h.x += h.vx * dt; h.y += h.vy * dt;
             });
-            // chớp mắt
             if (st.mode !== 'cover' && now > st.nextBlink && !st.blinkStart) st.blinkStart = now;
             if (st.blinkStart) {
                 const p = (now - st.blinkStart) / 170;
@@ -383,7 +360,6 @@
             ctx.drawImage(art.base, 0, bob);
             const fx = st.look[0] * 0.9, fy = st.look[1] * 0.7;
             ctx.drawImage(art.face, R(fx), R(fy) + bob);
-            // con ngươi (cắt theo lòng trắng)
             eyes.forEach(e => {
                 ctx.save();
                 ctx.beginPath();
@@ -392,17 +368,16 @@
                 const px0 = e.cx - 1 + st.look[0] * pmx + fx, py0 = e.cy - 1 + st.look[1] * pmy + fy;
                 ctx.fillStyle = spec.pupil || PAL.P; ctx.fillRect(R(px0), R(py0) + bob, 2 * U, 2 * U);
                 if (!spec.glow) { ctx.fillStyle = PAL.Wt; ctx.fillRect(R(px0), R(py0) + bob, Math.ceil(U * 0.75), Math.ceil(U * 0.75)); }
-                if (st.blink > 0.02) { // mí mắt
+                if (st.blink > 0.02) {
                     const top = e.cy - e.ry - 0.5 + fy, hgt = (e.ry * 2 + 1) * st.blink;
                     ctx.fillStyle = spec.lid; ctx.fillRect(R(e.cx - e.rx - 1 + fx), R(top) + bob, R(e.rx * 2 + 2), Math.max(1, R(hgt)));
                 }
                 ctx.restore();
             });
-            // tay
             const [L, Rt] = st.hands;
             ctx.drawImage(art.hl, R(L.x - handW / 2), R(L.y - handH / 2) + bob);
             const pk = spec.poses.peek[1];
-            if (art.hv && st.mode === 'peek' && Math.hypot(Rt.x - pk[0], Rt.y - pk[1]) < 1.6) { // giơ chữ V hé một mắt
+            if (art.hv && st.mode === 'peek' && Math.hypot(Rt.x - pk[0], Rt.y - pk[1]) < 1.6) {
                 const vw = spec.handV[0].length, vh = spec.handV.length;
                 ctx.drawImage(art.hv, R(Rt.x - vw / 2), R(Rt.y - vh / 2) + bob);
             } else ctx.drawImage(art.hr, R(Rt.x - handW / 2), R(Rt.y - handH / 2) + bob);

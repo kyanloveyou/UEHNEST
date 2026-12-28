@@ -9,7 +9,6 @@
     <meta name="description"
         content="Kho tài liệu học tập chọn lọc và đề thi thử dành riêng cho tân sinh viên các trường Đại học tại TP.HCM.">
 
-    <!-- BỘ THẺ OPEN GRAPH CHO FACEBOOK / MESSENGER / ZALO -->
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://uehnest.id.vn/">
     <meta property="og:site_name" content="UEHNEST">
@@ -17,20 +16,17 @@
     <meta property="og:description"
         content="Khám phá kho tài liệu chuẩn hóa, ngân hàng trắc nghiệm và lộ trình vượt môn dành cho Tân sinh viên.">
 
-    <!-- Đường dẫn ảnh Thumbnail (Bắt buộc phải có https:// đầy đủ ở đầu) -->
     <meta property="og:image" content="https://uehnest.id.vn/thumbnail.jpg">
     <meta property="og:image:secure_url" content="https://uehnest.id.vn/thumbnail.jpg">
     <meta property="og:image:type" content="image/jpg">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
 
-    <!-- Thẻ bổ sung giúp hiển thị ảnh to (Large Card) trên các nền tảng khác -->
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="UEHNEST - Nền tảng học tập & Đề thi thử Đại học">
     <meta name="twitter:description"
         content="Khám phá kho tài liệu chuẩn hóa, ngân hàng trắc nghiệm và lộ trình vượt môn dành cho Tân sinh viên.">
     <meta name="twitter:image" content="https://uehnest.id.vn/thumbnail.jpg">
-    <!-- THÊM FAVICON -->
     <link rel="icon" type="image/png"
         href="https://i.postimg.cc/9fgDpdF5/1776075834980-2202291857259398329-8487023581297031406-02250df9bc64ad0e40f1a5e07ce16c19.jpg">
 
@@ -75,12 +71,10 @@
                 }
             }
         };
-        // Trong lúc Firebase khôi phục phiên đăng nhập (sau F5), ẩn form đăng nhập để người dùng không tưởng bị đăng xuất
         document.documentElement.classList.add('auth-pending');
         window.endAuthPending = function () { document.documentElement.classList.remove('auth-pending'); };
         setTimeout(window.endAuthPending, 10000);
 
-        // Khởi tạo Theme Sáng / Tối & Lucian Labs Accent ngay lập tức để tránh chớp màn hình
         (function () {
             try {
                 const saved = localStorage.getItem('uehnest_theme');
@@ -210,7 +204,6 @@
             setSw('switch-quiz-highlight', highL);
         };
 
-        // Hỗ trợ bàn phím (Space / Enter) và hiệu ứng Liquid Morph cho mọi .liquid-glass-switch
         document.addEventListener('keydown', function (e) {
             const sw = e.target.closest && e.target.closest('.liquid-glass-switch[role="switch"]');
             if (!sw || sw.tagName === 'INPUT') return;
@@ -240,13 +233,8 @@
         referrerpolicy="no-referrer"></script>
 
     <style>
-        /* ==========================================================================
-           LUCIAN LABS (--ux-*) × UEHNEST ACADEMIC DESIGN TOKENS
-           Warm Alabaster (#F4F2EE) / Deep Obsidian (#07080D) + Spring Physics
-           ========================================================================== */
         :root,
         :root[data-theme="light"] {
-            /* Lucian UX/UI Prompt Core Tokens */
             --ux-bg: #F4F2EE;
             --ux-page: #F4F2EE;
             --ux-surface: #FFFFFF;
@@ -270,7 +258,6 @@
             --ux-shadow-strong: rgba(40, 30, 80, 0.30);
             --ux-grad: linear-gradient(120deg, #7B61FF, #3D8BFF 55%, #1FB89A);
 
-            /* Lucian Gallery & Workbench Ambient Tokens */
             --g-tile: #FFFFFF;
             --g-bar: rgba(244, 242, 238, 0.82);
             --g-glow: 22%;
@@ -280,11 +267,9 @@
             --acid-2: #C3EA4A;
             --forest: #314734;
 
-            /* Lucian Motion Curves */
             --ux-ease: cubic-bezier(.2, .8, .2, 1);
             --ux-spring: cubic-bezier(.34, 1.45, .64, 1);
 
-            /* UEHNEST Brand & Semantic Mappings */
             --ueh-primary: #005f69;
             --ueh-primary-hover: #004850;
             --ueh-accent: #f26f21;
@@ -349,7 +334,6 @@
             --card-shadow-hover: inset 0 0 0 1px var(--ux-line-2), 0 30px 60px -28px var(--ux-shadow-strong);
         }
 
-        /* Lucian Accent Variations */
         html[data-ux-accent="lucian"]:not(.dark) {
             --ueh-primary: #6A57F2;
             --ueh-primary-hover: #5643DF;
@@ -404,7 +388,6 @@
             animation: welcome-fly 2.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
         }
 
-        /* Tắt các hiệu ứng nhấp nháy / bay lượn kiểu AI slop */
         .animate-float {
             animation: none !important;
         }
@@ -433,7 +416,6 @@
             letter-spacing: -0.032em;
         }
 
-        /* Tabular Numerals cho toàn bộ bộ đếm, đồng hồ, điểm số, KD Credit */
         .font-mono,
         .tabular-nums,
         #exam-timer-display,
@@ -453,7 +435,6 @@
             font-feature-settings: "tnum" 1;
         }
 
-        /* Thanh cuộn tinh gọn chuẩn Lucian Labs */
         ::-webkit-scrollbar {
             width: 8px;
             height: 8px;
@@ -510,7 +491,6 @@
             z-index: 90;
         }
 
-        /* Focus Mode (Zen) ẩn các widget nổi gây xao nhãng */
         html.ux-focus-mode #support-widget,
         html.ux-focus-mode #support-mini-btn,
         html.ux-focus-mode #kdx-top {
@@ -519,9 +499,6 @@
             transform: translateY(10px) scale(0.95) !important;
         }
 
-        /* ==========================================================================
-           LUCIAN LABS BENTO SURFACES, HAIRLINE RINGS & TACTILE PHYSICS
-           ========================================================================== */
         .ueh-surface {
             background-color: var(--ux-surface);
             border: 1px solid var(--ux-line);
@@ -548,7 +525,6 @@
             transform: scale(0.975);
         }
 
-        /* Dual-Radial Oklab Ambient Mesh Glow + Tactile Grain */
         .lucian-ambient-banner {
             position: relative;
             overflow: hidden;
@@ -579,7 +555,6 @@
             opacity: 0 !important;
         }
 
-        /* Lucian Sticky Frosted Navbar */
         .lucian-navbar {
             background: var(--g-bar);
             backdrop-filter: blur(20px) saturate(170%);
@@ -588,7 +563,6 @@
             box-shadow: 0 4px 24px -12px var(--ux-shadow);
         }
 
-        /* Lucian Segmented Sliding Pill Control */
         .lucian-segmented-pill {
             position: relative;
             display: inline-grid;
@@ -673,7 +647,6 @@
             background: linear-gradient(135deg, rgba(17, 156, 114, 0.92) 0%, rgba(0, 95, 105, 0.88) 100%) !important;
         }
 
-        /* Primary Button & Tactile Press Choreography */
         .ueh-btn-primary {
             background-color: var(--ueh-primary);
             color: #ffffff !important;
@@ -702,10 +675,6 @@
             outline-offset: 2px;
         }
 
-        /* ==========================================================================
-           iPHONE iOS "LIQUID GLASS" ON/OFF SWITCH SYSTEM (.liquid-glass-switch)
-           Refractive Droplet Thumb, Specular Rim Highlights & Liquid Stretch Physics
-           ========================================================================== */
         @keyframes liquid-droplet-on {
             0% {
                 transform: translateX(0) scaleX(1) scaleY(1);
@@ -736,7 +705,6 @@
             }
         }
 
-        /* 1. Button-based & Container .liquid-glass-switch */
         .liquid-glass-switch {
             --lg-w: 52px;
             --lg-h: 30px;
@@ -754,7 +722,6 @@
             cursor: pointer;
             user-select: none;
             -webkit-tap-highlight-color: transparent;
-            /* Frosted Glass Track (Off State) */
             background: linear-gradient(180deg, rgba(22, 21, 27, 0.14) 0%, rgba(22, 21, 27, 0.08) 100%);
             backdrop-filter: blur(16px) saturate(180%);
             -webkit-backdrop-filter: blur(16px) saturate(180%);
@@ -780,7 +747,6 @@
                 0 2px 10px rgba(0, 0, 0, 0.35);
         }
 
-        /* Compact variant for inline toolbars & KDX checklists */
         .liquid-glass-switch.liquid-glass-switch--sm {
             --lg-w: 44px;
             --lg-h: 25px;
@@ -789,7 +755,6 @@
             --lg-thumb-h: 20px;
         }
 
-        /* Pill wrapper when pairing switch with icon + text label (like #theme-toggle-btn) */
         .liquid-glass-pill-control {
             display: inline-flex;
             align-items: center;
@@ -804,7 +769,6 @@
             box-shadow: inset 0 0 0 1px var(--ux-line-2);
         }
 
-        /* Glass Track ON State — Vibrant Translucent UEH Teal / Lucian Mint / Electric Violet Liquid Glow */
         .liquid-glass-switch[aria-checked="true"],
         .liquid-glass-switch.is-on,
         input.liquid-glass-switch:checked {
@@ -829,7 +793,6 @@
                 0 4px 14px -2px rgba(13, 148, 136, 0.35) !important;
         }
 
-        /* Refractive Glass Knob (Thumb) — Child span or pseudo-element ::after */
         .liquid-glass-switch .liquid-glass-thumb,
         input.liquid-glass-switch::after {
             content: "";
@@ -841,12 +804,10 @@
             width: var(--lg-thumb-w);
             height: var(--lg-thumb-h);
             border-radius: 999px;
-            /* Translucent Refractive Liquid Droplet */
             background:
                 radial-gradient(115% 95% at 28% 18%, rgba(255, 255, 255, 0.96) 0%, rgba(255, 255, 255, 0.72) 52%, rgba(244, 242, 238, 0.56) 100%);
             backdrop-filter: blur(12px) saturate(180%);
             -webkit-backdrop-filter: blur(12px) saturate(180%);
-            /* Multi-layered Specular Top/Bottom Rim Highlights + Caustic Inner Glow + Soft Drop Shadow */
             box-shadow:
                 inset 0 1.5px 2px rgba(255, 255, 255, 0.9),
                 inset 0 -1px 2px rgba(0, 0, 0, 0.18),
@@ -862,7 +823,6 @@
             pointer-events: none;
         }
 
-        /* Specular caustic sheen inside thumb */
         .liquid-glass-switch .liquid-glass-thumb::before {
             content: "";
             position: absolute;
@@ -875,7 +835,6 @@
             pointer-events: none;
         }
 
-        /* Thumb in ON State */
         .liquid-glass-switch[aria-checked="true"] .liquid-glass-thumb,
         .liquid-glass-switch.is-on .liquid-glass-thumb,
         input.liquid-glass-switch:checked::after {
@@ -890,7 +849,6 @@
                 0 1px 3px rgba(0, 0, 0, 0.16);
         }
 
-        /* Liquid Morphing Physics on Press (:active) & State Transition (.is-morphing) */
         .liquid-glass-switch:active .liquid-glass-thumb,
         input.liquid-glass-switch:active::after {
             transform: translateX(2px) scaleX(1.18) scaleY(0.92) !important;
@@ -914,7 +872,6 @@
             animation: liquid-droplet-off 0.54s var(--ux-spring) forwards;
         }
 
-        /* Native Checkbox (<input type="checkbox" class="liquid-glass-switch">) Reset */
         input[type="checkbox"].liquid-glass-switch {
             appearance: none;
             -webkit-appearance: none;
@@ -922,9 +879,6 @@
             vertical-align: middle;
         }
 
-        /* ==========================================================================
-           ACCESSIBILITY: PREFERS-REDUCED-MOTION CLAMP
-           ========================================================================== */
         @media (prefers-reduced-motion: reduce) {
             *,
             *::before,
@@ -936,14 +890,10 @@
             }
         }
 
-        /* Gỡ bỏ mọi hiệu ứng neon shadow-[0_0_...] trên toàn trang */
         [class*="shadow-[0_0_"] {
             box-shadow: var(--card-shadow) !important;
         }
 
-        /* ==========================================================================
-           BENTO RADIUS & HAIRLINE NORMALIZATION CHO THẺ & MODAL
-           ========================================================================== */
         #dashboard-grid > div,
         #kdx-docs-list > div {
             border-radius: 24px !important;
@@ -971,9 +921,6 @@
             border-color: var(--ueh-primary) !important;
         }
 
-        /* ==========================================================================
-           CHẾ ĐỘ SÁNG & TỐI LUCIAN LABS — CHUYỂN ĐỔI CÁC COMPONENT & MODULE KDX
-           ========================================================================== */
         html.dark .bg-slate-800,
         html.dark .dark\:bg-slate-800 {
             background-color: var(--ux-surface) !important;
@@ -1013,7 +960,6 @@
             color: var(--ux-ink);
         }
 
-        /* Lớp phủ mờ của Modal (Overlay) sử dụng Oklab mix theo chuẩn Lucian Labs */
         html:not(.dark) .fixed.inset-0.bg-slate-900\/95,
         html:not(.dark) .fixed.inset-0.bg-slate-900\/90,
         html:not(.dark) .fixed.inset-0.bg-slate-900\/85,
@@ -1044,7 +990,6 @@
             color: var(--ux-ink) !important;
         }
 
-        /* Chuyển đổi màu chữ trong Light Mode nhưng bảo toàn chữ trắng trên các nút có nền màu đậm */
         html:not(.dark) .text-white:not([class*="bg-emerald-"]):not([class*="bg-teal-"]):not([class*="bg-cyan-"]):not([class*="bg-blue-"]):not([class*="bg-indigo-"]):not([class*="bg-violet-"]):not([class*="bg-fuchsia-"]):not([class*="bg-rose-"]):not([class*="bg-red-"]):not([class*="bg-orange-"]):not([class*="bg-amber-"]):not([class*="bg-yellow-"]):not([class*="from-"]):not(.ueh-keep-white) {
             color: var(--ux-ink) !important;
         }
@@ -1060,7 +1005,6 @@
             color: var(--ux-ink-3) !important;
         }
 
-        /* Điều chỉnh các màu chữ neon sang tone đậm học thuật dễ đọc trên nền sáng */
         html:not(.dark) .text-cyan-400,
         html:not(.dark) .text-cyan-300,
         html:not(.dark) .text-cyan-200 {
@@ -1100,7 +1044,6 @@
             color: var(--ux-danger) !important;
         }
 
-        /* Điều chỉnh các nền cảnh báo / badge bán trong suốt trên nền sáng */
         html:not(.dark) [class*="bg-emerald-900/"],
         html:not(.dark) [class*="bg-emerald-500/1"],
         html:not(.dark) [class*="bg-emerald-500/2"] {
@@ -1168,28 +1111,22 @@
             box-shadow: 0 0 0 4px var(--ux-accent-soft) !important;
         }
 
-        /* Thẻ "Chế độ nước rút", nút "Nghe giải thích": chữ sáng của nền tối bị chìm trên nền sáng */
         html:not(.dark) .from-red-900\/60 { background: #fff1f2 !important; }
         html:not(.dark) .text-red-100\/80 { color: #7f1d1d !important; }
         html:not(.dark) .text-amber-100\/80 { color: #78350f !important; }
         html:not(.dark) .text-indigo-100:not(:hover) { color: #3730a3 !important; }
 
-        /* Đang khôi phục phiên đăng nhập */
         html.auth-pending #intro-section,
         html.auth-pending #auth-section { display: none !important; }
         #auth-restore { display: none; }
         html.auth-pending #auth-restore { display: flex; }
-        /* Linh vật: chế độ tối thêm viền sáng để không chìm vào nền */
         html.dark #ueh-mascot { filter: drop-shadow(1px 0 0 rgba(255,255,255,.55)) drop-shadow(-1px 0 0 rgba(255,255,255,.55)) drop-shadow(0 1px 0 rgba(255,255,255,.55)) drop-shadow(0 -1px 0 rgba(255,255,255,.55)) drop-shadow(0 0 10px rgba(20,184,166,.25)); }
-        /* ===== Điện thoại: tối ưu bố cục toàn trang ===== */
         @media (max-width: 1023px) {
             #ux-accent-selector { display: none !important; }
         }
-        /* ô chọn trong hàng flex không được ép trang rộng hơn màn hình */
         .flex > select.flex-1, .flex > input.flex-1 { min-width: 0; }
         @media (max-width: 640px) {
             body { padding-bottom: 84px !important; }
-            /* hộp đóng góp: không chiếm giữa màn hình, gọn ở góc trái dưới */
             #support-widget.morph-center, #support-widget.morph-corner {
                 left: 12px; bottom: 12px; transform: none; z-index: 90;
                 max-width: calc(100vw - 100px); padding: 8px 30px 8px 8px; gap: 10px;
@@ -1197,36 +1134,28 @@
             #support-widget #small-qr-img { width: 44px; height: 44px; }
             #support-widget p { font-size: 11px; margin-bottom: 2px; }
             #support-mini-btn { left: 12px; bottom: 12px; }
-            /* nút Trợ giảng AI nổi */
             #ai-fab { right: 12px; bottom: 12px; height: 44px; padding: 0 14px; }
             #kdx-toast-box { bottom: 76px !important; width: calc(100vw - 32px); }
-            /* nút bấm đủ lớn cho ngón tay */
             #schedule-section > div:first-child button,
             #level-selection-section .border-b > button { min-height: 40px; min-width: 40px; justify-content: center; }
             .lucian-switch, [role="switch"] { min-height: 28px; }
-            /* đầu trang chọn chương: tên môn lên trên, hai nút xuống dưới */
             #level-selection-section .border-b > .flex-1 { order: -1; flex-basis: 100%; margin: 0; }
             #level-selection-section .border-b { justify-content: space-between; }
             #level-selection-section > div { padding: 18px 14px; }
-            /* cửa sổ nổi: luôn vừa màn hình, cuộn được bên trong */
             .fixed.inset-0 > div:not(.absolute) { max-height: calc(100dvh - 24px); overflow-y: auto; }
-            /* chữ: nâng các cỡ nhỏ và làm đậm màu chữ phụ để đọc được trên điện thoại */
             html:not(.dark) { --ux-ink-2: #403D47 !important; --ux-ink-3: #5F5B68 !important; }
             html.dark { --ux-ink-2: rgba(244, 240, 232, 0.84) !important; --ux-ink-3: rgba(244, 240, 232, 0.68) !important; }
             .text-\[9px\], .text-\[10px\], .text-\[10\.5px\] { font-size: 12.5px !important; }
             .text-\[11px\] { font-size: 13px !important; }
             .text-xs { font-size: 14px !important; line-height: 1.45 !important; }
             .text-sm { font-size: 15.5px !important; line-height: 1.5 !important; }
-            /* lề: bỏ lề lồng nhau để nội dung dùng hết bề ngang */
             body { padding-left: 12px !important; padding-right: 12px !important; }
             #main-hub-section, #onthi-section, #document-section, #schedule-section, #dashboard-section, #admin-tool-section,
             #level-selection-section, #quiz-section, #result-section { padding-left: 0; padding-right: 0; margin-top: 8px; }
             #result-section > div { padding: 22px 14px; }
-            /* nút đóng cửa sổ: đủ lớn và không đè lên tiêu đề */
             .fixed.inset-0 .justify-between { gap: 12px; }
             .fixed.inset-0 button:has(> .fa-xmark) { min-width: 44px; min-height: 44px; flex-shrink: 0; }
             #quest-center-modal > div > div:first-of-type { padding-right: 68px; }
-            /* Trang chủ: phần tuỳ chỉnh giao diện thu gọn, ba phân hệ chính gọn lại */
             #main-hub-section > .ueh-surface { padding: 18px 16px; margin-bottom: 16px; }
             #main-hub-section .hub-kicker { display: none; }
             .hub-prefs:not(.is-open) { display: none !important; }
@@ -1235,7 +1164,6 @@
             #main-hub-section .hub-card > div > span { display: none; }
             #main-hub-section .hub-card h3 { margin-bottom: 2px; }
             #main-hub-section .hub-card p { margin-bottom: 8px; }
-            /* Học phần */
             #dashboard-grid { gap: 16px; }
             #dashboard-grid .h-36 { height: 104px; }
             #dashboard-grid > div > div:last-child { padding: 14px 16px 16px; }
@@ -1250,11 +1178,9 @@
             .lms-btn { min-height: 44px; font-size: 15.5px; padding: 8px 16px; }
             .lms-res th, .lms-res td { padding: 10px; }
             .lms-review > summary { white-space: normal; height: auto; }
-            /* Luyện tập theo chương */
             #quiz-section > div > div { padding-left: 14px; padding-right: 14px; }
             #question-text { font-size: 19px; line-height: 1.55; }
             #options-container .option-btn { font-size: 17px; padding: 14px; }
-            /* Lịch trình, Thư viện: tiêu đề lên trên, nút có chữ */
             #schedule-section > div:first-child, #document-section > div:first-child { flex-wrap: wrap; gap: 12px; margin-bottom: 14px; padding: 14px; }
             #schedule-section > div:first-child > h2, #document-section > div:first-child > h2 { display: flex; flex: 1 1 0; font-size: 18px; text-align: left; }
             #schedule-section > div:first-child > div, #document-section > div:first-child > h2 + button { flex: 1 0 100%; justify-content: center; }
@@ -1272,11 +1198,9 @@
             #kdx-docs-root > div:first-child > div { grid-column: 1 / -1; }
             #kdx-docs-root [data-kdx-act="share"] { width: 100%; min-height: 46px; }
             #kdx-docs-list button, #kdx-docs-list a { min-height: 44px; }
-            input, select, textarea { font-size: 16px !important; } /* tránh iPhone tự phóng to khi bấm vào ô */
+            input, select, textarea { font-size: 16px !important; }
         }
 
-        /* ===== Thi thử kiểu LMS (danh sách đề, làm bài, kết quả) ===== */
-        /* đang ôn: khung ủng hộ và nút trợ giảng không che nút trả lời */
         body:has(#onthi-section:not(.hidden)) :is(#support-widget, #support-mini-btn) { display: none !important; }
         @media (max-width: 640px) { body:has(#onthi-section:not(.hidden)) #ai-fab { display: none !important; } }
         .lms-card { position: relative; overflow: hidden; }
@@ -1318,7 +1242,6 @@
         html.dark .lms-btn { background: #334155; border-color: #475569; color: #e2e8f0; }
         html.dark .lms-btn.pri { background: #0f766e; border-color: #0f766e; color: #fff; }
         html.dark .lms-btn.del { background: #4c0519; border-color: #9f1239; color: #fda4af; }
-        /* làm bài */
         .lms-qinfo { background: #f6f6f6; border: 1px solid #dee2e6; border-radius: 8px 8px 0 0; padding: 9px 12px; font-size: 13px; color: #475569; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; text-align: left; }
         .lms-qinfo b { font-size: 15px; color: #1f2937; }
         .lms-qinfo .st-ok { color: #047857; font-weight: 600; }
@@ -1349,7 +1272,6 @@
         html.dark .lms-legend { color: #94a3b8; }
         html.dark .lms-legend i { background: #1e293b; border-color: #475569; }
         html.dark .lms-legend i.ans { background: linear-gradient(#1e293b 0 50%, #0f766e 50%); }
-        /* kết quả */
         .lms-res { width: 100%; border-collapse: collapse; margin: 0 0 22px; text-align: left; font-size: 16px; }
         .lms-res th, .lms-res td { border: 1px solid #dee2e6; padding: 9px 12px; vertical-align: middle; }
         .lms-res th { background: #f6f6f6; width: 38%; font-weight: 600; color: #334155; }
@@ -1385,7 +1307,6 @@
             .lms-res th { width: 44%; }
         }
 
-        /* ===== Màn làm bài thi kiểu LMS (toàn trang) ===== */
         #lmsx { position: fixed; inset: 0; z-index: 200; overflow-y: auto; background: #fff; color: #333; font-family: 'Open Sans', 'Inter', system-ui, sans-serif; font-size: 16px; letter-spacing: 0; text-align: left; }
         #lmsx.hidden { display: none; }
         #lmsx *, #lmsx *::before, #lmsx *::after { box-sizing: border-box; }
@@ -1471,7 +1392,6 @@
         html.dark #lmsx .x-cell.ans::before { background: #558b2f; }
         #lmsx .x-hint { font-size: 16px; font-weight: 600; }
         #lmsx .x-mbar, #lmsx .x-shade, #lmsx .x-close { display: none; }
-        /* Điện thoại / máy tính bảng dọc: đồng hồ dính trên cùng, bảng câu hỏi mở từ thanh dưới đáy */
         @media (max-width: 860px) {
             #lmsx .x-head, #lmsx .x-crumb, #lmsx .x-nav .it.on, #lmsx .x-done-row { display: none; }
             #lmsx .x-nav .in { min-height: 48px; }
@@ -1517,7 +1437,6 @@
 </head>
 
 <body class="flex flex-col items-center justify-start pt-16 pb-12 px-4 relative min-h-screen">
-    <!-- THANH ĐẦU TRANG HỌC THUẬT CHUẨN LMS + LUCIAN LABS WORKBENCH -->
     <div class="fixed top-0 inset-x-0 z-[85] h-14 lucian-navbar px-3 sm:px-6 flex items-center justify-between">
         <div class="flex items-center gap-2.5 sm:gap-3">
             <div class="w-8 h-8 rounded-xl bg-[#005f69] flex items-center justify-center text-white font-display font-bold text-sm ueh-keep-white shadow-sm border border-white/20">
@@ -1532,7 +1451,6 @@
         </div>
 
         <div class="flex items-center gap-2 sm:gap-2.5">
-            <!-- Lucian Labs Style Accent Segmented Pill -->
             <div id="ux-accent-selector" class="hidden lg:inline-flex lucian-segmented-pill" role="group" aria-label="Chọn phong cách chủ đề Lucian Labs">
                 <div id="ux-accent-glider" class="lucian-pill-glider"></div>
                 <button type="button" data-accent-btn="ueh" onclick="window.setUXAccent('ueh')" class="lucian-segmented-btn is-active" title="UEH Academic Teal & Orange">UEH</button>
@@ -1547,7 +1465,6 @@
                 <span class="hidden sm:inline">Tra cứu nhanh</span>
             </button>
 
-            <!-- iPhone iOS Liquid Glass Dark/Light Mode Switch -->
             <div class="inline-flex items-center gap-2 pl-2.5 pr-1.5 py-1 rounded-full bg-slate-100/85 dark:bg-slate-800/85 border border-slate-200/80 dark:border-slate-700/80">
                 <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 select-none cursor-pointer" onclick="window.toggleUEHTheme()">
                     <i id="theme-toggle-icon" class="fa-solid fa-moon text-slate-600 text-[11px]"></i>
@@ -1563,41 +1480,32 @@
         </div>
     </div>
 
-    <!-- TOOLTIP HIGHLIGHT ĐA MÀU -->
     <div id="highlight-tooltip" onmousedown="event.preventDefault()"
         class="hidden fixed z-[9999] bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 px-2.5 py-2 rounded-xl shadow-lg transform -translate-x-1/2 -translate-y-full mt-[-8px] items-center gap-2 transition-all">
-        <!-- Nút Vàng -->
         <button type="button" onmousedown="event.preventDefault()" onclick="window.applyHighlight('bg-yellow-300 text-slate-900')"
             class="w-6 h-6 rounded-full bg-yellow-400 hover:scale-110 transition-transform shadow-sm border border-yellow-500"
             title="Bôi Vàng"></button>
-        <!-- Nút Xanh lá -->
         <button type="button" onmousedown="event.preventDefault()" onclick="window.applyHighlight('bg-emerald-200 text-slate-900')"
             class="w-6 h-6 rounded-full bg-emerald-400 hover:scale-110 transition-transform shadow-sm border border-emerald-500"
             title="Bôi Xanh Lá"></button>
-        <!-- Nút Xanh dương -->
         <button type="button" onmousedown="event.preventDefault()" onclick="window.applyHighlight('bg-sky-200 text-slate-900')"
             class="w-6 h-6 rounded-full bg-cyan-400 hover:scale-110 transition-transform shadow-sm border border-cyan-500"
             title="Bôi Xanh Dương"></button>
-        <!-- Nút Hồng -->
         <button type="button" onmousedown="event.preventDefault()" onclick="window.applyHighlight('bg-pink-200 text-slate-900')"
             class="w-6 h-6 rounded-full bg-pink-400 hover:scale-110 transition-transform shadow-sm border border-pink-500"
             title="Bôi Hồng"></button>
-        <!-- Nút Cam -->
         <button type="button" onmousedown="event.preventDefault()" onclick="window.applyHighlight('bg-orange-200 text-slate-900')"
             class="w-6 h-6 rounded-full bg-orange-400 hover:scale-110 transition-transform shadow-sm border border-orange-500"
             title="Bôi Cam"></button>
-        <!-- Nút Đỏ -->
         <button type="button" onmousedown="event.preventDefault()" onclick="window.applyHighlight('bg-red-200 text-slate-900')"
             class="w-6 h-6 rounded-full bg-red-500 hover:scale-110 transition-transform shadow-sm border border-red-600"
             title="Bôi Đỏ"></button>
     </div>
 
-    <!-- NỀN HỌC THUẬT TỐI GIẢN (Thay cho video nền gây rối mắt) -->
     <div class="fixed inset-0 z-[-10] w-full h-full pointer-events-none overflow-hidden">
         <div class="absolute top-0 inset-x-0 h-64 bg-gradient-to-b from-[#005f69]/[0.05] to-transparent dark:from-[#0d9488]/[0.07]"></div>
     </div>
 
-    <!-- KHUNG WIDGET DONATE -->
     <div id="support-widget"
         class="hidden widget-base bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-3 pr-8 flex items-center gap-3.5 max-w-[310px] shadow-lg">
         <button type="button" onclick="window.closeSupportWidget(event)" title="Ẩn" aria-label="Đóng widget donate"
@@ -1629,7 +1537,6 @@
         class="hidden fixed bottom-5 left-5 z-[90] w-11 h-11 rounded-full bg-[#005f69] hover:bg-[#004850] text-white ueh-keep-white text-base shadow-md border border-white/20 transition-all flex items-center justify-center">
         <i class="fa-solid fa-mug-hot"></i>
     </button>
-    <!-- MODALS CHUNG -->
     <div id="qr-modal"
         class="hidden fixed inset-0 z-[300] bg-slate-900/90 backdrop-blur-sm flex items-center justify-center transition-opacity duration-300">
         <div
@@ -1748,7 +1655,6 @@
         </div>
     </div>
 
-    <!-- CÁC MODAL QUẢN LÝ -->
     <div id="new-subject-modal"
         class="hidden fixed inset-0 z-[110] flex items-center justify-center pointer-events-auto bg-slate-900/90 backdrop-blur-sm transition-opacity duration-300">
         <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl p-7 max-w-md w-full shadow-xl relative mx-4">
@@ -1845,7 +1751,6 @@
             <h3 class="text-xl font-bold text-slate-900 dark:text-white mb-1"><i
                     class="fa-solid fa-sliders text-[#005f69] dark:text-teal-400 mr-2"></i>Cấu trúc Đề thi chuẩn</h3>
             <p class="text-slate-500 dark:text-slate-400 text-xs sm:text-sm mb-3.5">Chọn định dạng đề thi tương ứng với quy chuẩn đánh giá của học phần.</p>
-            <!-- Liquid Glass Exam Mode Option Bar -->
             <div class="flex items-center justify-between px-3.5 py-2.5 mb-4 rounded-xl bg-slate-100/80 dark:bg-slate-900/80 border border-slate-200/80 dark:border-slate-700/80">
                 <div class="text-left pr-2">
                     <div class="text-xs font-semibold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
@@ -1919,7 +1824,6 @@
         </div>
     </div>
 
-    <!-- MODAL TÌM KIẾM TOÀN CẦU -->
     <div id="global-search-modal"
         class="hidden fixed inset-0 z-[270] flex items-center justify-center pointer-events-auto bg-slate-900/90 backdrop-blur-sm transition-opacity duration-300 py-6 px-4">
         <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl w-full max-w-5xl max-h-[90vh] flex flex-col shadow-2xl relative overflow-hidden">
@@ -1977,7 +1881,6 @@
         </div>
     </div>
 
-    <!-- PHẦN 1: GIỚI THIỆU (PORTAL HEADER) -->
     <div id="auth-restore" role="status" aria-live="polite" class="flex-col items-center gap-3 mt-24 text-sm" style="color: var(--ux-ink-2)">
         <i class="fa-solid fa-circle-notch fa-spin text-2xl text-[#005f69]" aria-hidden="true"></i>
         <span>Đang khôi phục phiên đăng nhập…</span>
@@ -1999,7 +1902,6 @@
         </p>
     </div>
 
-    <!-- MODAL DIỄN ĐÀN MÔN HỌC -->
     <div id="forum-modal"
         class="hidden fixed inset-0 z-[280] flex items-center justify-center pointer-events-auto bg-slate-900/90 backdrop-blur-sm transition-opacity duration-300 py-6 px-2 sm:px-4">
         <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl w-full max-w-3xl h-[85vh] flex flex-col shadow-2xl relative overflow-hidden">
@@ -2015,13 +1917,10 @@
                         class="fa-solid fa-xmark text-lg"></i></button>
             </div>
 
-            <!-- Khu vực hiển thị tin nhắn -->
             <div id="forum-messages-list"
                 class="flex-1 overflow-y-auto custom-scrollbar p-4 sm:p-6 bg-slate-50/60 dark:bg-slate-900/40 flex flex-col">
-                <!-- Tin nhắn sẽ tự động nảy vào đây -->
             </div>
 
-            <!-- Khu vực nhập tin nhắn -->
             <div class="p-3 sm:p-4 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-700 shrink-0 flex gap-2.5 items-end">
                 <textarea id="forum-input" rows="1"
                     class="flex-1 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white p-3 rounded-xl border border-slate-300 dark:border-slate-600 text-sm focus:outline-none resize-none custom-scrollbar min-h-[46px] max-h-[120px]"
@@ -2035,7 +1934,6 @@
         </div>
     </div>
 
-    <!-- MODAL CẤU HÌNH API KEY AI -->
     <div id="ai-config-modal"
         class="hidden fixed inset-0 z-[275] flex items-center justify-center pointer-events-auto bg-slate-900/90 backdrop-blur-sm transition-opacity duration-300 py-6 px-4">
         <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl w-full max-w-md flex flex-col shadow-2xl relative overflow-hidden">
@@ -2084,7 +1982,6 @@
         </div>
     </div>
 
-    <!-- MODAL LỘ TRÌNH AI -->
     <div id="ai-path-modal"
         class="hidden fixed inset-0 z-[265] flex items-center justify-center pointer-events-auto bg-slate-900/90 backdrop-blur-sm transition-opacity duration-300 py-6 px-4">
         <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl w-full max-w-4xl max-h-[90vh] flex flex-col shadow-2xl relative overflow-hidden">
@@ -2102,12 +1999,10 @@
             </div>
             <div id="ai-path-content"
                 class="flex-1 overflow-y-auto custom-scrollbar p-6 space-y-4 text-slate-700 dark:text-slate-200 leading-relaxed text-sm md:text-base text-left">
-                <!-- Nội dung AI trả về sẽ hiện ở đây -->
             </div>
         </div>
     </div>
 
-    <!-- PHẦN 2: KHUNG ĐĂNG NHẬP -->
     <div id="auth-section"
         class="w-full max-w-md ueh-surface rounded-2xl p-7 sm:p-8 relative overflow-hidden">
         <div id="loading-overlay"
@@ -2159,10 +2054,8 @@
         </form>
     </div>
 
-    <!-- SẢNH CHÍNH (HUB) SAU KHI ĐĂNG NHẬP -->
     <div id="main-hub-section" class="hidden w-full max-w-6xl px-2 sm:px-4 mt-4 flex-col items-center">
 
-        <!-- Khung Header: Tên + Ví KD Coin chuẩn Coursera/Canvas + Lucian Labs Ambient Surface -->
         <div class="w-full flex flex-col mb-6 gap-4 ueh-surface lucian-ambient-banner p-6 sm:p-7 rounded-2xl border-l-4 border-l-[#005f69]">
             <div class="w-full flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                 <div class="text-left">
@@ -2174,7 +2067,6 @@
                     <p class="text-slate-500 dark:text-slate-400 text-sm mt-1">Chọn phân hệ bên dưới để bắt đầu ôn luyện học phần, tra cứu tài liệu hoặc theo dõi lịch thi.</p>
                 </div>
 
-                <!-- Nút Ví KD Coin -->
                 <button onclick="window.openQuestCenter()"
                     class="group flex items-center bg-amber-50/90 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-700/60 hover:border-amber-400 px-4 py-2.5 rounded-2xl transition-all shrink-0 shadow-sm">
                     <div class="w-9 h-9 bg-amber-500 rounded-xl flex items-center justify-center mr-3 text-white ueh-keep-white font-bold text-sm shadow-sm">
@@ -2187,7 +2079,6 @@
                 </button>
             </div>
 
-            <!-- Thanh Tùy Chỉnh Trải Nghiệm Lucian Labs & Công Tắc iOS Liquid Glass -->
             <button type="button" class="sm:hidden self-start min-h-[44px] text-sm font-semibold text-[#005f69] dark:text-teal-400" aria-expanded="false" aria-controls="hub-prefs"
                 onclick="this.setAttribute('aria-expanded', String(document.getElementById('hub-prefs').classList.toggle('is-open')))"><i class="fa-solid fa-sliders mr-2"></i>Tuỳ chỉnh giao diện</button>
             <div id="hub-prefs" class="hub-prefs w-full pt-3.5 border-t border-slate-200/70 dark:border-slate-700/70 flex flex-wrap items-center justify-between gap-3 text-xs">
@@ -2222,7 +2113,6 @@
             </div>
         </div>
 
-        <!-- Vá lỗ hổng: hai lối vào chính. Phải có id để K.renderHub không nhầm với lưới 3 phân hệ bên dưới -->
         <div id="hub-va" class="grid grid-cols-1 md:grid-cols-2 gap-5 w-full mb-5">
             <button type="button" onclick="window.openVa('onthi')" class="p-6 rounded-2xl text-left bg-[#005f69] hover:bg-[#004850] text-white ueh-keep-white transition-colors">
                 <span class="block text-sm font-semibold opacity-90">Ôn thi</span>
@@ -2236,7 +2126,6 @@
             </button>
         </div>
 
-        <!-- Lưới 3 phân hệ chính chuẩn LMS Bento (24px radius, 1px hairline, spring physics) -->
         <div class="grid grid-cols-1 md:grid-cols-3 gap-5 w-full">
             <button onclick="window.openQuizDashboard()"
                 class="hub-card ueh-card-interactive p-6 rounded-2xl flex flex-col items-start text-left group relative overflow-hidden">
@@ -2284,7 +2173,6 @@
             </button>
         </div>
 
-        <!-- Nút sang trang nội bộ cho mentor: chỉ hiện và chỉ gắn đường dẫn với tài khoản admin (server vẫn kiểm quyền lại) -->
         <a id="btn-baocaomentor"
             class="hidden mt-8 px-5 py-2.5 items-center gap-2 rounded-xl text-sm font-semibold bg-[#005f69] text-white ueh-keep-white hover:bg-[#004850] transition-colors">
             <i class="fa-solid fa-clipboard-check"></i> Báo cáo mentor (nội bộ)
@@ -2296,7 +2184,6 @@
         </button>
     </div>
 
-    <!-- ÔN THI + GIẢNG LẠI: nội dung do giasuai/onthiview.js và giasuai/giangview.js dựng -->
     <div id="onthi-section" class="hidden w-full max-w-4xl px-2 sm:px-4 mt-4 flex-col pb-24">
         <div class="flex items-center justify-between gap-3 mb-5">
             <button type="button" onclick="window.closeVa()"
@@ -2311,7 +2198,6 @@
         <div id="onthi-root" class="w-full"></div>
     </div>
 
-    <!-- KHO TÀI LIỆU -->
     <div id="document-section" class="hidden w-full max-w-7xl px-2 sm:px-4 mt-4 flex-col text-center">
         <div class="flex items-center justify-between mb-6 ueh-surface p-4 sm:p-5 rounded-2xl">
             <button onclick="window.backToHub()"
@@ -2349,7 +2235,6 @@
         </div>
     </div>
 
-    <!-- LỊCH CÁ NHÂN -->
     <div id="schedule-section" class="hidden w-full max-w-6xl px-2 sm:px-4 mt-4 flex-col text-center pb-10">
         <div class="flex items-center justify-between mb-6 ueh-surface p-4 sm:p-5 rounded-2xl">
             <button onclick="window.backToHub()"
@@ -2372,13 +2257,11 @@
 
         <div class="ueh-surface rounded-2xl p-5 sm:p-8">
             <div id="schedule-list" class="grid grid-cols-1 gap-3 text-left">
-                <!-- Các item lịch trình sẽ được chèn vào đây qua JS -->
                 <div class="text-center text-slate-500 text-sm py-10">Đang tải lịch trình của bạn...</div>
             </div>
         </div>
     </div>
 
-    <!-- MODAL AI XẾP LỊCH TỰ ĐỘNG -->
     <div id="ai-schedule-modal"
         class="hidden fixed inset-0 z-[305] flex items-center justify-center pointer-events-auto bg-slate-900/90 backdrop-blur-sm transition-opacity duration-300 py-6 px-4">
         <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl w-full max-w-lg flex flex-col shadow-2xl relative overflow-hidden">
@@ -2410,7 +2293,6 @@
         </div>
     </div>
 
-    <!-- MODAL THÊM/SỬA LỊCH CÁ NHÂN -->
     <div id="schedule-modal"
         class="hidden fixed inset-0 z-[300] flex items-center justify-center pointer-events-auto bg-slate-900/90 backdrop-blur-sm transition-opacity duration-300 py-6 px-4">
         <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl w-full max-w-md flex flex-col shadow-2xl relative overflow-hidden">
@@ -2470,7 +2352,6 @@
             </div>
         </div>
     </div>
-    <!-- PHẦN 3: DASHBOARD KHU VỰC CHÍNH -->
     <div id="dashboard-section" class="hidden w-full max-w-7xl px-4 text-center mt-6 pb-12">
         <div
             class="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 bg-white dark:bg-slate-800 p-5 md:p-6 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm gap-4">
@@ -2555,7 +2436,6 @@
         </div>
     </div>
 
-    <!-- PHẦN TOOL NẠP ĐỀ -->
     <div id="admin-tool-section" class="hidden w-full max-w-5xl px-4 mt-6 text-center pb-12">
         <div class="bg-white dark:bg-slate-800 rounded-2xl p-6 md:p-8 border border-slate-200 dark:border-slate-700 shadow-sm text-left">
             <div class="flex justify-between items-center mb-6 pb-4 border-b border-slate-200 dark:border-slate-700">
@@ -2606,7 +2486,6 @@
         </div>
     </div>
 
-    <!-- PHẦN CHỌN LEVEL ĐƯỢC CHIA CỘT THÊM PHÒNG HỒI SỨC -->
     <div id="level-selection-section" class="hidden w-full max-w-6xl px-4 mt-6 text-left pb-12">
         <div class="lms-card bg-white dark:bg-slate-800 rounded-2xl p-6 md:p-8 border border-slate-200 dark:border-slate-700 shadow-sm">
             <div class="lms-topline" aria-hidden="true"></div>
@@ -2664,7 +2543,6 @@
         </div>
     </div>
 
-    <!-- KHU VỰC LÀM BÀI CHÍNH -->
     <div id="quiz-section" class="hidden w-full max-w-6xl px-4 mt-6 flex-col lg:flex-row gap-6 mb-12">
         <div class="flex-1 flex flex-col">
             <div
@@ -2674,7 +2552,6 @@
                         class="fa-solid fa-arrow-left mr-1.5"></i> Thoát bài</button>
                 <h2 id="quiz-title" class="text-sm sm:text-base font-bold text-[#005f69] dark:text-teal-400 truncate max-w-[42%]">Học phần
                 </h2>
-                <!-- Thanh công tắc iPhone iOS Liquid Glass cho Khu vực Thi / Ôn luyện -->
                 <div class="hidden sm:flex items-center gap-3.5 px-3 py-1 rounded-full bg-slate-100/80 dark:bg-slate-900/80 border border-slate-200/80 dark:border-slate-700/80 text-[11px] font-medium text-slate-600 dark:text-slate-300">
                     <span class="inline-flex items-center gap-1.5" title="Tự động chuyển sang câu tiếp theo khi chọn đáp án ở chế độ thi thử">
                         <span>Tự chuyển câu</span>
@@ -2756,7 +2633,6 @@
         </div>
     </div>
 
-    <!-- MÀN LÀM BÀI THI KIỂU LMS (chỉ dùng cho chế độ thi thử) -->
     <div id="lmsx" class="hidden" role="dialog" aria-modal="true" aria-label="Làm bài thi">
         <div class="x-top">
             <div class="x-head">
@@ -2796,7 +2672,6 @@
         </div>
     </div>
 
-    <!-- PHẦN KẾT QUẢ ĐIỂM SỐ -->
     <div id="result-section" class="hidden w-full max-w-4xl px-4 mt-6 text-center pb-12">
         <div
             class="bg-white dark:bg-slate-800 rounded-2xl p-8 md:p-10 border border-slate-200 dark:border-slate-700 shadow-sm relative overflow-hidden">
@@ -2854,7 +2729,6 @@
         </div>
     </div>
 
-    <!-- MODAL QUẢN LÝ CÂU HỎI VÀ SỬA -->
     <div id="manage-questions-modal"
         class="hidden fixed inset-0 z-[280] flex items-center justify-center pointer-events-auto bg-slate-900/60 backdrop-blur-sm transition-opacity duration-200 py-6 px-4">
         <div
@@ -2941,7 +2815,6 @@
             </div>
         </div>
     </div>
-    <!-- MODAL TỔNG KẾT THÁNG (WRAPPED) -->
     <div id="wrapped-section"
         class="hidden fixed inset-0 z-[500] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm transition-opacity duration-300 px-4">
         <div id="wrapped-card"
@@ -2951,8 +2824,6 @@
                 class="mt-6 px-6 py-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 font-semibold rounded-lg text-sm transition-all focus:outline-none">Đóng báo cáo</button>
         </div>
     </div>
-    <!-- MÃ NGUỒN HỆ THỐNG -->
-    <!-- NÚT GỌI TRỢ GIẢNG AI NỔI Ở GÓC DƯỚI PHẢI -->
     <button id="ai-fab" onclick="window.openUEHAILab()" title="Trợ giảng học thuật AI" aria-label="Trợ giảng học thuật AI"
         class="fixed bottom-6 right-6 z-[90] h-12 px-4 bg-[#005f69] hover:bg-[#004850] rounded-full flex items-center gap-2.5 text-white shadow-lg transition-all border border-white/20 ueh-keep-white">
         <i class="fa-solid fa-graduation-cap text-base"></i>
@@ -2960,13 +2831,11 @@
         <span class="flex h-2 w-2 rounded-full bg-emerald-400"></span>
     </button>
 
-    <!-- MODAL PHÒNG THÍ NGHIỆM AI CHUẨN UEH -->
     <div id="ueh-ai-modal"
         class="hidden fixed inset-0 z-[400] flex items-center justify-center pointer-events-auto bg-slate-900/60 backdrop-blur-sm transition-opacity duration-200 py-6 px-4">
         <div
             class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl w-full max-w-4xl h-[88vh] flex flex-col shadow-xl relative overflow-hidden">
 
-            <!-- Header AI UEH -->
             <div class="bg-slate-50 dark:bg-slate-900/80 px-6 py-4 flex justify-between items-center border-b border-slate-200 dark:border-slate-700 shrink-0">
                 <div class="flex items-center gap-3.5 text-left">
                     <div
@@ -2989,8 +2858,6 @@
                 <button type="button" data-ai-tab="tutor" onclick="window.showAITab('tutor')" class="px-3.5 py-2 rounded-lg text-xs font-semibold">Hỏi theo ngân hàng đề</button>
                 <button type="button" data-ai-tab="lecture" onclick="window.showAITab('lecture')" class="px-3.5 py-2 rounded-lg text-xs font-semibold">Phân tích bài giảng</button>
             </div>
-            <!-- Cấp độ AI, nhẹ tới mạnh: flash = Bạn học, hydro = Giảng viên, heli = Chuyên gia. Mọi lượt hỏi đang chạy Flash;
-                 mở khoá hydro/heli thì phải nối model thật ở callGeminiGenerate và giasuai/app.js rồi mới bỏ "disabled". -->
             <div role="group" aria-label="Cấp độ AI" class="grid grid-cols-3 gap-2 px-4 sm:px-6 py-3 border-b border-slate-200 dark:border-slate-700 shrink-0">
                 <button type="button" data-ai-level="flash" aria-pressed="true" class="flex flex-col min-w-0 rounded-xl border-2 border-[#005f69] dark:border-teal-400 bg-teal-50 dark:bg-teal-950/60 px-2 sm:px-2.5 py-2 text-left">
                     <span class="block text-sm font-bold tracking-tight whitespace-nowrap text-[#005f69] dark:text-teal-300">Bạn học</span>
@@ -3008,12 +2875,9 @@
                     <span class="block text-xs font-semibold mt-0.5 text-[#c2410c] dark:text-orange-300">Sắp ra mắt</span>
                 </button>
             </div>
-            <!-- Hỏi theo nguồn: nội dung do giasuai/app.js dựng -->
             <div id="ueh-ai-tutor" class="flex-1 overflow-y-auto custom-scrollbar p-4 sm:p-6"></div>
 
-            <!-- Khung tương tác -->
             <div id="ueh-ai-lecture" class="hidden flex flex-col lg:flex-row flex-1 overflow-hidden text-left">
-                <!-- Cột nhập liệu -->
                 <div
                     class="w-full lg:w-1/2 p-6 flex flex-col gap-4 border-b lg:border-b-0 lg:border-r border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 overflow-y-auto custom-scrollbar">
                     <div>
@@ -3044,7 +2908,6 @@
                     </div>
                 </div>
 
-                <!-- Cột kết quả AI -->
                 <div class="w-full lg:w-1/2 p-6 flex flex-col bg-slate-50 dark:bg-slate-900 relative">
                     <div id="ueh-ai-result"
                         class="flex-1 overflow-y-auto custom-scrollbar text-slate-700 dark:text-slate-300 text-sm leading-relaxed space-y-4">
@@ -3057,7 +2920,6 @@
             </div>
         </div>
     </div>
-    <!-- MODAL TRUNG TÂM NHIỆM VỤ & KD COIN -->
     <div id="quest-center-modal"
         class="hidden fixed inset-0 z-[400] flex items-center justify-center pointer-events-auto bg-slate-900/60 backdrop-blur-sm transition-opacity duration-200 py-6 px-4">
         <div
@@ -3083,7 +2945,6 @@
                 </div>
             </div>
 
-            <!-- Danh sách Nhiệm Vụ (Design) -->
             <div class="flex-1 overflow-y-auto custom-scrollbar p-6 space-y-3 bg-white dark:bg-slate-900/50 text-left">
                 <h4 class="font-bold text-slate-700 dark:text-slate-300 text-sm mb-2 border-b border-slate-200 dark:border-slate-700 pb-2"><i
                         class="fa-solid fa-list-check mr-2 text-[#005f69] dark:text-teal-400"></i>Nhiệm vụ tân thủ (Demo Thiết kế)</h4>
@@ -3146,9 +3007,6 @@
         import { getAuth, signInWithCustomToken, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import { getFirestore, doc, setDoc, getDoc, updateDoc, deleteField, collection, onSnapshot, deleteDoc, query, orderBy, serverTimestamp, addDoc, getDocs, where } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-        // ==========================================
-        // CÁC HÀM TIỆN ÍCH QUAN TRỌNG VÀ ĐIỀU HƯỚNG
-        // ==========================================
         window.toggleVisibility = function (elementsToHide, elementsToShow) {
             elementsToHide.forEach(id => {
                 const el = document.getElementById(id);
@@ -3168,7 +3026,6 @@
             });
         };
 
-        // ĐIỀU HƯỚNG SẢNH CHÍNH
         window.openQuizDashboard = function () { window.toggleVisibility(['main-hub-section'], ['dashboard-section']); }
         window.openDocumentArchive = function () { window.toggleVisibility(['main-hub-section'], ['document-section']); }
         window.openScheduleDashboard = function () {
@@ -3255,7 +3112,6 @@
                             widget.classList.remove('morph-center');
                             widget.classList.add('morph-corner');
                             supportMorphTimer = null;
-                            // điện thoại: sau vài giây tự thu về nút nhỏ để không che nội dung
                             if (window.matchMedia && window.matchMedia('(max-width: 640px)').matches) {
                                 supportMorphTimer = setTimeout(() => {
                                     supportMorphTimer = null;
@@ -3272,7 +3128,6 @@
                     listenToScoresFromCloud();
                     listenToQuestionsFromCloud();
 
-                    // AUTO-TRIGGER TỔNG KẾT CUỐI THÁNG
                     const today = new Date();
                     if (today.getDate() >= 25) {
                         const monthKey = today.getFullYear() + "-" + (today.getMonth() + 1);
@@ -3301,7 +3156,6 @@
         if (!auth) window.endAuthPending();
         if (auth) {
             onAuthStateChanged(auth, async (u) => {
-                // Lần báo đầu tiên mà đã có user = phiên được khôi phục sau F5 -> vào thẳng Sảnh, bỏ hiệu ứng chào
                 const restored = firstAuthEvent && !!u;
                 firstAuthEvent = false;
                 window.quickWelcome = restored;
@@ -3319,7 +3173,6 @@
                             if (snap.exists()) {
                                 userProfile = snap.data();
                                 if ('geminiApiKey' in userProfile) {
-                                    // Never reuse a previously exposed key. Remove only this legacy field.
                                     delete userProfile.geminiApiKey;
                                     try { await updateDoc(snap.ref, { geminiApiKey: deleteField() }); }
                                     catch { console.warn('Chưa xóa được API key cũ; cần quản trị viên dọn dữ liệu.'); }
@@ -3329,7 +3182,6 @@
                                 fullNameToDisplay = userProfile.fullname || currentUsername || "Người dùng";
                                 isNew = !isLoginMode;
                             } else {
-                                // [FIX TRỌNG TÂM] Lấy fallback từ form HOẶC từ email nếu form trống (trường hợp F5)
                                 const fallbackId = currentUser.email ? currentUser.email.split('@')[0] : "Khach";
                                 currentUsername = document.getElementById('username').value.trim() || fallbackId;
                                 fullNameToDisplay = document.getElementById('fullname').value.trim() || currentUsername;
@@ -3339,7 +3191,6 @@
                             window.userKdCoins = userProfile.kdCoins || 0;
                             document.querySelectorAll('.kd-coin-display').forEach(el => el.innerText = window.userKdCoins);
 
-                            // [SECURITY FIX] Xác định ID theo email đăng nhập thực tế (chống sửa userProfile.username để mạo danh)
                             const authEmailPrefix = currentUser.email ? currentUser.email.split('@')[0].toLowerCase().replace(/[^a-z0-9]/g, '') : '';
                             const safeUsername = authEmailPrefix;
                             const tokenRes = await currentUser.getIdTokenResult().catch(() => ({ claims: {} }));
@@ -3371,7 +3222,6 @@
                                             triggerWelcomeAnimation(fullNameToDisplay, isNew);
                                         }
                                     }, (error) => {
-                                        // Fix 1: Lỗi kẹt login do chặn quyền đọc Database thì vẫn cho vào Sảnh
                                         console.warn("Lỗi đọc Database Role, bỏ qua kiểm tra quyền: ", error);
                                         isAdmin = false; userRole = 'user'; window.isInitialRoleCheckDone = true;
                                         triggerWelcomeAnimation(fullNameToDisplay, isNew);
@@ -3382,7 +3232,6 @@
                                 }
                             }
                         } catch (e) {
-                            // Fix 2: Bắt toàn bộ lỗi phát sinh, ép hệ thống mở cửa vào Sảnh chính
                             console.error("Lỗi tải thông tin User: ", e);
                             document.getElementById('loading-overlay').classList.add('hidden');
                             triggerWelcomeAnimation(currentUsername || "Người dùng", false);
@@ -3790,7 +3639,6 @@
 
             document.getElementById('loading-overlay').classList.remove('hidden');
 
-            // Chỉnh lại định dạng email chuẩn để không bị Firebase chặn
             const cleanUsername = usernameVal.toLowerCase().replace(/[^a-z0-9]/g, '');
             if (!cleanUsername) {
                 alert("ID đăng nhập phải chứa ít nhất 1 chữ cái hoặc số!");
@@ -3999,7 +3847,6 @@
             box.classList.remove('hidden');
         }
 
-        // ===== Màn làm bài thi kiểu LMS: mọi câu trên một trang, bảng câu hỏi bên phải =====
         function lmsxShuffle(q) {
             if (q.type === 'fill-in' || q.shuffledOptions) return;
             const objs = (q.options || []).map((opt, i) => ({ originalIndex: i, text: String(opt).replace(/^[A-D]\.\s*/i, ''), isCorrect: i === q.correctIndex, rationale: (q.rationales || [])[i] }));
@@ -4025,7 +3872,6 @@
             const cnt = document.getElementById('lmsx-count'); if (cnt) cnt.textContent = `Đã trả lời ${done}/${currentQuestions.length} câu`;
             const mc = document.getElementById('lmsx-mcount'); if (mc) mc.textContent = `${done}/${currentQuestions.length}`;
         }
-        // Điện thoại: mở / đóng bảng câu hỏi dạng tấm trượt từ đáy màn hình
         function lmsxNav(open) {
             const root = document.getElementById('lmsx'); if (!root) return;
             root.classList.toggle('nav-open', open);
@@ -4288,7 +4134,6 @@
             if (typeof currentQuestionIndex === 'undefined' || !currentQuestions[currentQuestionIndex]) return;
             const q = currentQuestions[currentQuestionIndex];
 
-            // Lưu lại phần chữ câu hỏi khi có thẻ <mark>, ngược lại xóa bản lưu cũ để render chuẩn
             const qEl = document.getElementById('question-text');
             if (qEl && !qEl.innerText.includes('Đang tải câu hỏi...')) {
                 if (qEl.querySelector('mark')) {
@@ -4298,7 +4143,6 @@
                 }
             }
 
-            // Lưu lại phần đáp án trắc nghiệm có chứa thẻ <mark>
             if (q.type !== 'fill-in') {
                 const opts = document.querySelectorAll('#options-container button.option-btn');
                 if (opts.length > 0) {
@@ -4487,7 +4331,6 @@
         window.closeReviewModal = function () { document.getElementById('review-mistakes-modal').classList.add('hidden'); }
         window.backToDashboard = function () { if (window.examTimerInterval) clearInterval(window.examTimerInterval); if (window.lmsExamClose) window.lmsExamClose(); window.toggleVisibility(['quiz-section', 'result-section'], ['level-selection-section']); }
 
-        // QUẢN LÝ CÂU HỎI
         let editingData = { subject: null, chapterIdx: null, qIdx: null, type: null };
 
         window.openManageQuestionsModal = function () {
@@ -4555,7 +4398,6 @@
             } catch (e) { document.getElementById('loading-overlay').classList.add('hidden'); alert("Lỗi khi lưu: " + e.message); }
         }
 
-        // TÌM KIẾM TOÀN CẦU CHO TẤT CẢ
         let dashboardQuestionSearchTimer = null;
         function escapeDashboardSearchHTML(value) { return String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;'); }
         function normalizeDashboardSearchText(value) { return String(value ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim(); }
@@ -4650,13 +4492,8 @@
             });
         }
 
-        // =========================================================
-        // TÍNH NĂNG BYOK - CẤU HÌNH API VÀ GỌI AI
-        // =========================================================
-        // Điền URL Cloudflare Worker Proxy (H1) nếu triển khai (để chuỗi rỗng "" nếu chỉ dùng BYOK H3)
         window.UEHNEST_AI_PROXY_URL = window.UEHNEST_AI_PROXY_URL || "";
 
-        // Hàm lọc sạch HTML bằng DOMPurify (kèm bộ lọc DOM fallback an toàn khi offline/thiếu thư viện)
         window.kdSanitizeHTML = function (dirtyHTML) {
             const raw = String(dirtyHTML ?? '');
             const allowedTags = ['b', 'i', 'u', 'em', 'strong', 'ul', 'ol', 'li', 'h3', 'h4', 'br', 'p', 'div', 'span', 'code', 'pre', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'mark', 'sub', 'sup'];
@@ -4716,7 +4553,6 @@
             cachedAIMistakesCount = -1; cachedAIResponse = '';
         }
 
-        // Mã hóa cục bộ bằng WebCrypto AES-GCM + PBKDF2 (600.000 vòng) khi người dùng đặt mật khẩu nhớ Key
         async function deriveAesKey(passphrase, saltBytes) {
             const enc = new TextEncoder();
             const baseKey = await crypto.subtle.importKey('raw', enc.encode(passphrase), 'PBKDF2', false, ['deriveKey']);
@@ -4794,7 +4630,6 @@
             const uid = currentUser.uid;
             const key = document.getElementById('user-gemini-api-key').value.trim();
             const passphrase = document.getElementById('user-gemini-passphrase').value;
-            // Key Gemini mới dạng "AQ.…", key cũ dạng "AIza…": chỉ chặn ký tự lạ, không ép tiền tố.
             if (!/^[A-Za-z0-9][\w.-]{19,199}$/.test(key)) return alert('API Key không đúng định dạng (key Gemini thường bắt đầu bằng AQ. hoặc AIza).');
             try {
                 if (passphrase) await encryptApiKeyToLocal(key, passphrase);
@@ -4815,12 +4650,10 @@
             alert('Đã xóa API Key của tài khoản này trên trình duyệt.');
         };
 
-        // Gọi Gemini an toàn: Truyền key qua Header x-goog-api-key (tuyệt đối không nối ?key= vào URL) hoặc qua Proxy H1
         window.callGeminiGenerate = async function (promptText, modelName = 'gemini-3.5-flash-lite') {
             const activeKey = await window.ensureUserApiKey();
             if (activeKey) {
                 const cleanApiKey = activeKey.replace(/[^a-zA-Z0-9_.-]/g, '');
-                // Model đang chọn quá tải (503) hoặc hết lượt (429) thì thử lại một lần, rồi chuyển sang model dự phòng.
                 const models = [modelName, ...['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.6-flash', 'gemini-3.8-flash'].filter(m => m !== modelName)];
                 let busy = false, lastErr = null;
                 for (const m of models) {
@@ -4846,7 +4679,7 @@
                             break;
                         }
                         lastErr = new Error("Lỗi máy chủ Gemini (Mã lỗi: " + response.status + ").");
-                        break; // model này không dùng được với key → thử model khác
+                        break;
                     }
                 }
                 if (busy) throw new Error("Gemini đang quá tải hoặc hết lượt miễn phí ở mọi model. Đợi 1–2 phút rồi bấm lại nhé!");
@@ -4872,13 +4705,11 @@
             throw new Error("Bạn chưa cấu hình Gemini API Key. Vui lòng bấm nút Cấu Hình AI để gắn chìa khóa nhé!");
         };
 
-        // Biến lưu trữ đệm (Cache) để khỏi gọi API nhiều lần
         let isFetchingAI = false;
         let cachedAIMistakesCount = -1;
         let cachedAIResponse = "";
 
         window.generateAIStudyPath = async function () {
-            // Khóa nút bấm nếu đang gọi API để chống spam
             if (isFetchingAI) return;
 
             const keyCheck = await window.ensureUserApiKey();
@@ -4895,16 +4726,14 @@
             const aiModal = document.getElementById('ai-path-modal'), aiContent = document.getElementById('ai-path-content');
             aiModal.classList.remove('hidden');
 
-            // TỐI ƯU: NẾU SỐ LƯỢNG CÂU SAI KHÔNG ĐỔI -> LẤY LUÔN KẾT QUẢ CŨ ĐỂ KHỎI ĐỢI VÀ KHỎI TỐN TOKEN
             if (totalMistakes === cachedAIMistakesCount && cachedAIResponse !== "") {
                 aiContent.innerHTML = cachedAIResponse;
                 return;
             }
 
-            isFetchingAI = true; // Bắt đầu khóa chống spam
+            isFetchingAI = true;
             aiContent.innerHTML = `<div class="flex flex-col items-center justify-center py-10 text-[#005f69] dark:text-teal-400"><i class="fa-solid fa-circle-notch fa-spin text-4xl mb-4"></i><h3 class="text-base font-bold mb-1">Trợ giảng AI đang phân tích bài làm của bạn...</h3><p class="text-slate-500 text-xs">Quá trình này mất khoảng 5–10 giây.</p></div>`;
 
-            // Gộp tất cả câu sai vào 1 prompt duy nhất, đồng thời lột sạch HTML rác để tiết kiệm token
             let mistakesList = Object.values(window.userMistakesDB);
             let promptData = mistakesList.map((q, i) => {
                 return `Câu ${i + 1}: ${String(q.question).replace(/<[^>]*>?/gm, '')}\n- ĐA đúng: ${q.exactAnswer || 'Xem đáp án trong bài'}`;
@@ -4930,9 +4759,6 @@
             }
         }
 
-        // =========================================================
-        // TÍNH NĂNG DIỄN ĐÀN (REAL-TIME CHAT) THEO TỪNG MÔN HỌC
-        // =========================================================
         let unsubscribeForum = null;
 
         window.openSubjectForum = function () {
@@ -4943,7 +4769,6 @@
             const listEl = document.getElementById('forum-messages-list');
             listEl.innerHTML = '<div class="text-center text-slate-500 mt-10 text-sm"><i class="fa-solid fa-circle-notch fa-spin text-2xl mb-2"></i><p>Đang tải nội dung thảo luận...</p></div>';
 
-            // Gọi Firestore tải tin nhắn của MÔN HỌC NÀY, sắp xếp theo thời gian cũ -> mới
             const q = query(collection(db, 'artifacts', appId, 'public', 'forums', currentSubject), orderBy('createdAt', 'asc'));
 
             unsubscribeForum = onSnapshot(q, (snapshot) => {
@@ -4959,7 +4784,6 @@
 
                 snapshot.forEach((docSnap) => {
                     const data = docSnap.data();
-                    // Kiểm tra xem tin nhắn này có phải của mình gửi không để thiết kế UI nằm bên phải
                     const isMe = currentUser && currentUser.uid === data.uid;
                     const timeString = data.createdAt ? new Date(data.createdAt.toMillis()).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : 'Vừa xong';
 
@@ -4973,7 +4797,6 @@
                         ? 'bg-[#005f69] text-white rounded-2xl rounded-tr-sm shadow-sm ueh-keep-white'
                         : 'bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-2xl rounded-tl-sm shadow-sm';
 
-                    // Tự động tìm link trong tin nhắn và biến nó thành thẻ <a> có thể bấm được
                     let formatText = kdEscapeHTML(data.text).replace(/\n/g, '<br/>');
                     formatText = formatText.replace(/(https?:\/\/[^\s"'<>`]+)/g, '<a href="$1" target="_blank" rel="noopener noreferrer" class="underline font-medium break-all">$1</a>');
 
@@ -4986,19 +4809,17 @@
                     listEl.appendChild(msgDiv);
                 });
 
-                // Tự động cuộn xuống tin nhắn mới nhất
                 setTimeout(() => listEl.scrollTop = listEl.scrollHeight, 100);
             }, (error) => {
                 listEl.innerHTML = `<div class="text-center text-rose-500 mt-10">Lỗi kết nối Diễn đàn: ${error.message}</div>`;
             });
 
-            // Tự focus vào ô nhập text cho tiện
             setTimeout(() => document.getElementById('forum-input').focus(), 200);
         }
 
         window.closeSubjectForum = function () {
             document.getElementById('forum-modal').classList.add('hidden');
-            if (unsubscribeForum) { unsubscribeForum(); unsubscribeForum = null; } // Ngắt kết nối để đỡ tốn băng thông Firebase
+            if (unsubscribeForum) { unsubscribeForum(); unsubscribeForum = null; }
         }
 
         window.postForumMessage = async function () {
@@ -5006,38 +4827,31 @@
             const text = input.value.trim();
             if (!text || !currentUser || !db || !currentSubject) return;
 
-            input.value = ''; // Xóa chữ ngay lập tức để tạo cảm giác mượt mà
-            input.style.height = 'auto'; // Reset chiều cao textarea
+            input.value = '';
+            input.style.height = 'auto';
 
             try {
-                // Tên hiển thị sẽ ưu tiên Fullname, nếu không có thì lấy Username
                 const authorName = userProfile.fullname || userProfile.username || "Học viên ẩn danh";
 
                 await addDoc(collection(db, 'artifacts', appId, 'public', 'forums', currentSubject), {
                     uid: currentUser.uid,
                     authorName: authorName,
                     text: text,
-                    createdAt: serverTimestamp() // Lấy giờ chuẩn từ máy chủ Google
+                    createdAt: serverTimestamp()
                 });
             } catch (error) {
                 alert("Gửi lỗi rùi: " + error.message);
-                input.value = text; // Nhả lại text cho người dùng đỡ phải gõ lại
+                input.value = text;
             }
         }
 
-        // Tự động mở rộng chiều cao của ô nhập tin nhắn khi gõ dài
         document.getElementById('forum-input').addEventListener('input', function () {
             this.style.height = 'auto';
             this.style.height = (this.scrollHeight) + 'px';
             if (this.value === '') this.style.height = '50px';
         });
-        // =========================================================
-        // TÍNH NĂNG HIGHLIGHT TỪ KHÓA ĐA SẮC
-        // =========================================================
-
-        // 1. Bắt sự kiện bôi đen chữ để hiện bảng màu
         document.addEventListener('mouseup', function (e) {
-            const quizSection = document.getElementById('quiz-section'); // Cho phép bôi đen toàn bộ khu vực thi
+            const quizSection = document.getElementById('quiz-section');
             const tooltip = document.getElementById('highlight-tooltip');
             if (!tooltip || !quizSection) return;
             if (window.uxHighlightEnabled === false) {
@@ -5046,17 +4860,14 @@
                 return;
             }
 
-            // Nếu bấm ra ngoài vùng làm bài VÀ cũng không bấm vào bảng màu thì giấu bảng màu đi
             if (!quizSection.contains(e.target) && !tooltip.contains(e.target)) {
                 tooltip.classList.add('hidden');
                 tooltip.classList.remove('flex');
                 return;
             }
 
-            // Nếu người dùng đang bấm vào chính các nút màu thì bỏ qua để hàm tô màu chạy
             if (tooltip.contains(e.target)) return;
 
-            // Đợi 10 mili-giây để trình duyệt chốt xong vùng bôi đen
             setTimeout(() => {
                 const selection = window.getSelection();
                 const selectedText = selection.toString().trim();
@@ -5065,7 +4876,6 @@
                     const range = selection.getRangeAt(0);
                     const rect = range.getBoundingClientRect();
 
-                    // Canh giữa bảng màu ngay trên đầu chữ
                     tooltip.style.left = (rect.left + rect.width / 2) + 'px';
                     tooltip.style.top = (rect.top - 10) + 'px';
 
@@ -5078,7 +4888,6 @@
             }, 10);
         });
 
-        // 2. Chức năng tô màu theo ý thích
         window.applyHighlight = function (colorClass) {
             const selection = window.getSelection();
             if (!selection || !selection.rangeCount) return;
@@ -5141,13 +4950,11 @@
 
             if (typeof window.saveHighlights === 'function') window.saveHighlights();
 
-            // Xóa bôi đen & giấu bảng màu đi
             selection.removeAllRanges();
             document.getElementById('highlight-tooltip').classList.add('hidden');
             document.getElementById('highlight-tooltip').classList.remove('flex');
         };
 
-        // 3. Cục tẩy: Bấm thẳng vào cục màu để nhả chữ về bình thường
         document.addEventListener('click', function (e) {
             const markEl = e.target && e.target.closest ? e.target.closest('mark') : (e.target && e.target.tagName === 'MARK' ? e.target : null);
             if (markEl) {
@@ -5164,15 +4971,11 @@
                 if (typeof window.saveHighlights === 'function') window.saveHighlights();
             }
         }, true);
-        // =========================================================
-        // TÍNH NĂNG LỊCH CÁ NHÂN (PERSONAL SCHEDULE)
-        // =========================================================
-        window.userSchedulesDB = []; // Lưu đệm các lịch trình
+        window.userSchedulesDB = [];
 
         window.openAddScheduleModal = function (id = '', title = '', date = '', time = '', type = 'exam') {
             document.getElementById('schedule-id').value = id;
             document.getElementById('schedule-title').value = title;
-            // Nếu không truyền date, lấy ngày hôm nay làm mặc định
             document.getElementById('schedule-date').value = date || new Date().toISOString().split('T')[0];
             document.getElementById('schedule-time').value = time;
             document.querySelector(`input[name="schedule-type"][value="${type}"]`).checked = true;
@@ -5198,7 +5001,6 @@
 
             document.getElementById('loading-overlay').classList.remove('hidden');
             try {
-                // Tạo ID ngẫu nhiên nếu là tạo mới
                 const targetId = id || 'sch_' + Date.now();
                 const scheduleRef = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'schedules', targetId);
 
@@ -5213,7 +5015,7 @@
                 }, { merge: true });
 
                 window.closeScheduleModal();
-                window.loadUserSchedules(); // Load lại giao diện
+                window.loadUserSchedules();
                 document.getElementById('loading-overlay').classList.add('hidden');
             } catch (error) {
                 document.getElementById('loading-overlay').classList.add('hidden');
@@ -5244,7 +5046,6 @@
             } catch (error) { console.error("Lỗi cập nhật trạng thái:", error); }
         }
 
-        // Lấy dữ liệu lịch từ Firebase và vẽ lên màn hình
         document.getElementById('schedule-list').addEventListener('click', e => {
             const target = e.target.closest('[data-sch-action]');
             if (!target) return;
@@ -5260,15 +5061,11 @@
 
             try {
                 const q = query(collection(db, 'artifacts', appId, 'users', currentUser.uid, 'schedules'), orderBy('date', 'asc'));
-                // Lấy snapshot một lần (có thể dùng onSnapshot để realtime nếu muốn, nhưng ở đây lấy 1 lần cho nhẹ)
-                const snapshot = await getDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'schedules', 'dummy')).catch(() => { }); // Dummy call to wake up connection if needed
-
-                // Vì ta chưa thiết lập Index orderBy kết hợp where, dùng onSnapshot lấy toàn bộ rồi sort trên JS cho an toàn
+                const snapshot = await getDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'schedules', 'dummy')).catch(() => { });
                 onSnapshot(collection(db, 'artifacts', appId, 'users', currentUser.uid, 'schedules'), (querySnapshot) => {
                     let schedules = [];
                     querySnapshot.forEach((doc) => { schedules.push(doc.data()); });
 
-                    // Sort mảng: Chưa hoàn thành lên trước, Ngày gần nhất lên trước
                     schedules.sort((a, b) => {
                         if (a.isDone === b.isDone) {
                             if (a.date === b.date) return (a.time || '23:59').localeCompare(b.time || '23:59');
@@ -5293,16 +5090,13 @@
                         return;
                     }
 
-                    // Hôm nay là ngày nào? Để bôi đỏ nếu quá hạn
                     const todayStr = new Date().toISOString().split('T')[0];
 
                     schedules.forEach(item => {
-                        // Xác định màu sắc theo loại
                         let icon = 'fa-thumbtack', color = 'text-[#005f69] dark:text-teal-400', bgBorder = 'border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/80';
                         if (item.type === 'exam') { icon = 'fa-pen-ruler'; color = 'text-rose-600 dark:text-rose-400'; }
                         else if (item.type === 'deadline') { icon = 'fa-stopwatch'; color = 'text-amber-600 dark:text-amber-400'; }
 
-                        // Xử lý Gạch ngang khi Done, và Cảnh báo đỏ khi trễ hạn
                         let textStyle = "text-slate-900 dark:text-white";
                         let dateStyle = "text-slate-500 dark:text-slate-400";
                         if (item.isDone) {
@@ -5317,7 +5111,6 @@
                             dateStyle = "text-amber-700 dark:text-amber-400 font-semibold";
                         }
 
-                        // Chuyển format ngày DD/MM/YYYY
                         const dateParts = item.date.split('-');
                         const displayDate = `${dateParts[2]}/${dateParts[1]}/${dateParts[0]}`;
                         const displayTime = item.time ? ` • ${item.time}` : '';
@@ -5325,7 +5118,6 @@
                         const safeType = ['exam', 'deadline', 'other'].includes(item.type) ? item.type : 'other';
                         listEl.innerHTML += `
                             <div class="flex flex-col sm:flex-row items-start sm:items-center p-4 rounded-xl border ${bgBorder} transition-all group gap-3.5 relative">
-                                <!-- Nút Checkmark -->
                                 <button data-sch-action="toggle" data-id="${kdEscapeHTML(item.id)}" data-done="${item.isDone ? '1' : '0'}" class="w-6 h-6 shrink-0 rounded-full border-2 ${item.isDone ? 'bg-emerald-600 border-emerald-600 text-white ueh-keep-white' : 'border-slate-300 dark:border-slate-500 text-transparent hover:border-[#005f69]'} flex items-center justify-center transition-all mt-1 sm:mt-0">
                                     <i class="fa-solid fa-check text-[10px]"></i>
                                 </button>
@@ -5349,9 +5141,6 @@
                 listEl.innerHTML = `<div class="text-center text-rose-500 py-10">Lỗi tải dữ liệu: ${error.message}</div>`;
             }
         }
-        // =========================================================
-        // TÍNH NĂNG AI XẾP LỊCH TỰ ĐỘNG BẰNG NGÔN NGỮ TỰ NHIÊN
-        // =========================================================
         window.openAIScheduleModal = async function () {
             const keyCheck = await window.ensureUserApiKey();
             if (!keyCheck && !window.UEHNEST_AI_PROXY_URL) {
@@ -5372,7 +5161,6 @@
             document.getElementById('loading-overlay').classList.remove('hidden');
             document.getElementById('loading-text').innerText = "AI đang vắt óc sắp xếp lịch cho bạn...";
 
-            // Lấy ngày giờ hiện tại để AI có context thời gian chính xác
             const todayISO = new Date().toISOString().split('T')[0];
             const currentDayOfWeek = new Date().toLocaleDateString('vi-VN', { weekday: 'long' });
 
@@ -5394,7 +5182,6 @@
             try {
                 let aiText = await window.callGeminiGenerate(systemPrompt, 'gemini-3.5-flash-lite');
 
-                // Dọn dẹp markdown rác nếu AI lỡ xuất ra
                 aiText = aiText.replace(/```json/gi, '').replace(/```/gi, '').trim();
                 const schedules = JSON.parse(aiText);
 
@@ -5404,7 +5191,6 @@
 
                 document.getElementById('loading-text').innerText = "Đang lưu lịch trình vào Cloud...";
 
-                // Lưu từng lịch trình vào Firebase
                 for (let i = 0; i < schedules.length; i++) {
                     const sch = schedules[i];
                     const targetId = 'sch_' + Date.now() + '_' + i;
@@ -5421,10 +5207,9 @@
                     });
                 }
 
-                window.loadUserSchedules(); // Reset lại bảng hiển thị
+                window.loadUserSchedules();
                 document.getElementById('loading-overlay').classList.add('hidden');
 
-                // Hiệu ứng ăn mừng
                 alert(`✨ Tuyệt vời! AI đã phân tích và tự động thêm ${schedules.length} sự kiện vào Lịch của bạn.`);
 
             } catch (error) {
@@ -5434,10 +5219,7 @@
             }
         }
         window.openWrapped = function (isAutoOpen = false) {
-            // Nếu chưa có điểm nào trong Cloud
             if (!userScoresDB || Object.keys(userScoresDB).length === 0) {
-                // Chỉ báo lỗi nếu người dùng tự bấm nút (hiện tại đã xóa nút nên không bao giờ báo)
-                // Nếu tự động chạy cuối tháng thì bỏ qua trong im lặng
                 if (!isAutoOpen) alert("Hệ thống thấy bạn chưa làm đề nào cả! Cày thêm vài bài rồi vào lại để xem Tổng Kết nhé.");
                 return;
             }
@@ -5447,7 +5229,6 @@
             let totalQuestions = 0;
             let subjectStats = {};
 
-            // Quét não Cloud lấy dữ liệu
             Object.values(userScoresDB).forEach(record => {
                 totalQuizzes++;
                 totalCorrect += record.score;
@@ -5463,7 +5244,6 @@
 
             const accuracy = ((totalCorrect / totalQuestions) * 100).toFixed(1);
 
-            // Tìm môn học "Cưng" nhất (làm nhiều nhất)
             let topSubject = "Chưa rõ";
             let maxAttempts = 0;
             for (const [sub, stats] of Object.entries(subjectStats)) {
@@ -5473,7 +5253,6 @@
                 }
             }
 
-            // Định nghĩa danh hiệu
             let title = "Tân Binh Chăm Chỉ";
             let titleColor = "from-emerald-400 to-cyan-400";
             if (totalQuestions > 200 && accuracy >= 80) {
@@ -5487,7 +5266,6 @@
                 titleColor = "from-amber-400 to-orange-500";
             }
 
-            // Biên dịch thành các Slide trình chiếu
             const studentName = userProfile.fullname || userProfile.username;
             window.wrappedSlides = [
                 `
@@ -5526,7 +5304,6 @@
             window.currentWrappedIndex = 0;
             document.getElementById('wrapped-section').classList.remove('hidden');
 
-            // Xử lý Animation xuất hiện
             const card = document.getElementById('wrapped-card');
             card.classList.remove('scale-100', 'opacity-100');
             card.classList.add('scale-95', 'opacity-0');
@@ -5551,9 +5328,6 @@
             window.currentWrappedIndex++;
             window.renderWrappedSlide();
         }
-        // =========================================================
-        // HỆ THỐNG KHAIDAYY COIN (KD CREDIT) & NHIỆM VỤ
-        // =========================================================
         window.openQuestCenter = function () {
             document.getElementById('quest-center-modal').classList.remove('hidden');
         }
@@ -5572,11 +5346,9 @@
             try {
                 const newCoins = (window.userKdCoins || 0) + amount;
 
-                // Lưu lên Cloud
                 const profileRef = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'profile', 'info');
                 await setDoc(profileRef, { kdCoins: newCoins }, { merge: true });
 
-                // Cập nhật giao diện
                 window.userKdCoins = newCoins;
                 document.querySelectorAll('.kd-coin-display').forEach(el => el.innerText = window.userKdCoins);
 
@@ -5590,9 +5362,6 @@
                 alert("Lỗi kết nối máy chủ: " + e.message);
             }
         }
-        // =========================================================
-        // TÍNH NĂNG GIA SƯ AI CHUẨN "GU" UEH
-        // =========================================================
         window.openUEHAILab = async function () {
             const keyCheck = await window.ensureUserApiKey();
             if (!keyCheck && !window.UEHNEST_AI_PROXY_URL) {
@@ -5604,7 +5373,6 @@
             window.showAITab('tutor');
         }
 
-        // Hỏi theo ngân hàng đề + bể ngân hàng đề: code nằm ở giasuai/app.js, chỉ tải khi mở.
         const giaSu = { tutor: null, pool: null };
         window.showAITab = function (tab) {
             document.querySelectorAll('[data-ai-tab]').forEach(b => {
@@ -5643,17 +5411,14 @@
             closeVaView();
             document.getElementById('hub-va-title').textContent = 'Còn mấy ngày, học gì trước?';
         }
-        // Ôn thi + Giảng lại (giasuai/onthiview.js, giasuai/giangview.js): chỉ tải khi mở.
         let va = null;
         window.kdCurrentSubject = () => currentSubject;
-        // Ngày thi gần nhất của một môn trong Lịch trình ('' nếu chưa có).
         function examDateOf(subject) {
             const K = window.KDX; if (!K) return '';
             const name = K.norm(subject), today = K.today(), others = Object.keys(questionDatabase).map(K.norm);
             return (K.schedules || []).filter(s => {
                 if (s.type !== 'exam' || s.isDone || !s.date || s.date < today) return false;
                 const t = ' ' + K.norm(s.title) + ' ';
-                // "Thi Kế toán tài chính" thuộc môn Kế toán tài chính, không thuộc môn Kế toán.
                 return name && t.includes(' ' + name + ' ') && !others.some(o => o.length > name.length && (' ' + o + ' ').includes(' ' + name + ' ') && t.includes(' ' + o + ' '));
             }).map(s => s.date).sort()[0] || '';
         }
@@ -5697,7 +5462,6 @@
         function closeVaView() { va?.view?.destroy(); va = null; }
         window.closeVa = function () { closeVaView(); window.toggleVisibility(['onthi-section'], ['main-hub-section']); window.scrollTo({ top: 0 }); };
 
-        // Bể ngân hàng đề: đúng một tài khoản admin chính, không tính phó tướng, CTV hay tài khoản có claim admin.
         const isPoolOwner = () => String(currentUser?.email || '').toLowerCase() === MAIN_ADMIN + '@khaidayyhub.com';
 
         window.runUEH_AI = async function (mode) {
@@ -5710,7 +5474,6 @@
                 return;
             }
 
-            // Giao diện loading
             resultBox.innerHTML = `
                 <div class="flex flex-col items-center justify-center h-full text-[#005f69] dark:text-teal-400">
                     <i class="fa-solid fa-circle-notch fa-spin text-3xl mb-3"></i>
@@ -5718,7 +5481,6 @@
                 </div>
             `;
 
-            // KỸ NGHỆ PROMPT ĐỊNH HÌNH NHÂN VẬT (PERSONA)
             let systemPersona = `Bạn là một Giảng viên kỳ cựu tại Đại học Kinh tế TP.HCM (UEH), người nổi tiếng với sự nghiêm khắc, uyên bác và hay ra đề thi cực kỳ lắt léo, đòi hỏi sinh viên phải tư duy logic thay vì học vẹt. Xưng hô thân thiện nhưng nghiêm túc là "Thầy/Cô" và "bạn/em".\n`;
 
             if (mode === 'quiz') {
@@ -5748,16 +5510,6 @@
             }
         }
 
-            // ╔══════════════════════════════════════════════════════════════════╗
-            // ║  UEHNEST · BỔ SUNG TÍNH NĂNG (KDX)  — BẮT ĐẦU                    ║
-            // ║  Dán nguyên khối này NGAY TRÊN dòng đóng script cuối của file   ║
-            // ╚══════════════════════════════════════════════════════════════════╝
-            /* ═══════════════════════════════════════════════════════════════════
-               KDX · PHẦN LÕI  (BẮT BUỘC — dán đầu tiên, trước mọi module khác)
-               Cung cấp: hàm tiện ích, hộp thoại, thông báo, KD Credit, ô chức năng
-               ở Sảnh, banner sự kiện, đồng bộ dữ liệu Firestore.
-               Không sửa/ghi đè bất kỳ dòng code có sẵn nào của bạn.
-               ═══════════════════════════════════════════════════════════════════ */
             ; (function () {
                 if (window.KDX) return;
                 const K = window.KDX = {
@@ -5766,19 +5518,15 @@
                     event: null, booted: null, schedules: [], timers: [], started: {}
                 };
 
-                /* ── đăng ký module: lỗi ở module nào chỉ dừng module đó ── */
                 window.KDX_MOD = function (name, fn) {
                     if (K.mods[name]) return;
                     K.mods[name] = true;
                     try { fn(K); } catch (e) { K.mods[name] = false; console.error('[KDX] Module "' + name + '" lỗi:', e); }
                 };
 
-                /* ── phân quyền (dùng biến có sẵn của web) ── */
-                K.staff = () => ['mod', 'admin', 'main_admin'].includes(userRole);   // CTV trở lên
-                K.admin = () => ['admin', 'main_admin'].includes(userRole);          // Phó tướng trở lên
-                K.main = () => !!isMainAdmin;                                       // Admin chính
-
-                /* ── tiện ích ── */
+                K.staff = () => ['mod', 'admin', 'main_admin'].includes(userRole);
+                K.admin = () => ['admin', 'main_admin'].includes(userRole);
+                K.main = () => !!isMainAdmin;
                 K.esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
                 K.col = (...p) => collection(db, 'artifacts', appId, 'public', 'data', ...p);
                 K.doc = (...p) => doc(db, 'artifacts', appId, 'public', 'data', ...p);
@@ -5790,7 +5538,6 @@
                 K.myName = () => (userProfile && (userProfile.fullname || userProfile.username)) || 'Ẩn danh';
                 K.safeUrl = u => /^https?:\/\//i.test(String(u || '').trim()) ? String(u).trim() : '#';
 
-                /* ── thông báo nhỏ (toast) ── */
                 K.toast = function (msg, kind) {
                     let box = document.getElementById('kdx-toast-box');
                     if (!box) {
@@ -5804,7 +5551,6 @@
                     setTimeout(() => el.remove(), 4200);
                 };
 
-                /* ── hộp thoại dùng chung ── */
                 K.modal = function (id, o) {
                     let m = document.getElementById(id);
                     if (m) return document.getElementById(id + '-body');
@@ -5827,7 +5573,7 @@
                     if (cb) { K.close(cb.dataset.kdxClose); return; }
                     const tb = e.target.closest('[data-kdx-tile]');
                     if (tb) { const t = K.tiles.find(x => x.id === tb.dataset.kdxTile); if (t && t.onClick) t.onClick(); return; }
-                    if (e.target.hasAttribute && e.target.hasAttribute('data-kdx-modal')) K.close(e.target.id);   // bấm nền để đóng
+                    if (e.target.hasAttribute && e.target.hasAttribute('data-kdx-modal')) K.close(e.target.id);
                 });
                 document.addEventListener('keydown', function (e) {
                     if (e.key !== 'Escape') return;
@@ -5835,7 +5581,6 @@
                     if (open.length) K.close(open[open.length - 1].id);
                 });
 
-                /* ── hồ sơ & KD Credit ── */
                 K.saveProfile = async function (patch) {
                     if (!currentUser || !db) return;
                     await setDoc(K.myProfileRef(), patch, { merge: true });
@@ -5855,12 +5600,10 @@
                     return next;
                 };
 
-                /* ── sự kiện / flash sale do admin đăng (xem Module Quản trị) ── */
                 K.eventActive = () => (K.event && K.event.endsAt > Date.now()) ? K.event : null;
                 K.mult = () => { const e = K.eventActive(); return e && e.coinMult > 1 ? Number(e.coinMult) : 1; };
                 K.discount = () => { const e = K.eventActive(); return e && e.discountPct > 0 ? Number(e.discountPct) : 0; };
 
-                /* ── đồng bộ Firestore dùng chung (mỗi bộ sưu tập chỉ mở 1 listener) ── */
                 K.watch = function (name, path, cb) {
                     (K.watchers[name] = K.watchers[name] || []).push(cb);
                     if (!K.listeners[name]) {
@@ -5877,7 +5620,6 @@
                 };
                 K.listen = unsub => { K.timers.push(unsub); };
 
-                /* ── khu vực banner trên đầu Sảnh + ô chức năng dưới lưới chính ── */
                 K.setTop = function (key, html) {
                     if (html) K.top[key] = html; else delete K.top[key];
                     const el = document.getElementById('kdx-top');
@@ -5906,7 +5648,6 @@
                     }).join('');
                 };
 
-                /* ── banner sự kiện / flash sale ── */
                 function leftText(ms) {
                     const s = Math.max(0, Math.floor(ms / 1000)), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60), ss = s % 60;
                     const p = n => String(n).padStart(2, '0');
@@ -5939,7 +5680,6 @@
                     K.listen(() => clearInterval(iv));
                 };
 
-                /* ── khởi động sau khi đăng nhập & dọn dẹp khi đăng xuất ── */
                 function boot() {
                     if (!currentUser || !db || K.booted === currentUser.uid) return;
                     K.booted = currentUser.uid;
@@ -5969,22 +5709,12 @@
                 console.info('[KDX] Phần lõi đã nạp.');
             })();
 
-        /* ═══════════════════════════════════════════════════════════════════
-           KDX · MODULE 1 — KHO TÀI LIỆU THẬT  (dành cho tài khoản thường)
-           • Thay khối "Khu vực đang xây dựng" trong Kho Tài Liệu
-           • Tìm theo môn / giảng viên / loại tài liệu
-           • Chia sẻ tài liệu (link) → chờ duyệt → +20 KD khi được duyệt
-           • Quét trùng lặp khi đăng, đánh giá độ tin cậy 1–5 sao, báo cáo sai/rác
-           • Tài liệu Premium: dùng thử phần mô tả, mở khóa bằng KD Credit
-           Cần dán sau PHẦN LÕI.
-           ═══════════════════════════════════════════════════════════════════ */
         ; (window.KDX_MOD || function () { console.warn('[KDX] Chưa dán PHẦN LÕI'); })('docs', function (K) {
             const TYPES = ['Đề cương', 'Slide bài giảng', 'Đề thi cũ', 'Tóm tắt', 'Khác'];
             const FLAG_REASONS = ['Sai nội dung / đáp án', 'Lệch trọng tâm đề thi', 'Trùng lặp / tài liệu rác', 'Link hỏng', 'Vi phạm quy chế (đề thi rò rỉ)'];
             const REWARD = 20;
             const ui = { q: '', subject: '', teacher: '', type: '', sort: 'trust', mine: false };
 
-            /* ── khóa chống trùng: link (nhận diện cả Google Drive) + tiêu đề chuẩn hóa ── */
             K.docKeys = function (title, url) {
                 const u = String(url || '').trim().toLowerCase();
                 const m = u.match(/\/d\/([a-z0-9_-]{15,})/) || u.match(/[?&]id=([a-z0-9_-]{15,})/);
@@ -6008,7 +5738,6 @@
                 return null;
             };
 
-            /* ── độ tin cậy cộng đồng ── */
             K.trust = function (d) {
                 const r = Object.values(d.ratings || {}).map(Number).filter(n => n >= 1 && n <= 5);
                 const n = r.length, avg = n ? r.reduce((a, b) => a + b, 0) / n : 0, reset = d.flagsResetAt || 0;
@@ -6024,11 +5753,10 @@
             const unlocked = d => !!((userProfile.kdUnlocked || {})[d.id]);
             const canOpen = d => !d.premium || d.uid === (currentUser && currentUser.uid) || K.staff() || unlocked(d);
 
-            /* ── dựng giao diện trong #document-section ── */
             function mount() {
                 const sec = document.getElementById('document-section');
                 if (!sec || document.getElementById('kdx-docs-root')) return;
-                [...sec.children].forEach((c, i) => { if (i > 0) c.classList.add('hidden'); });      // ẩn khối "đang xây dựng"
+                [...sec.children].forEach((c, i) => { if (i > 0) c.classList.add('hidden'); });
                 sec.insertAdjacentHTML('beforeend',
                     '<div id="kdx-docs-root" class="w-full text-left mt-2">' +
                     '<div class="bg-slate-800/60 border border-slate-600 rounded-2xl p-4 mb-4 grid grid-cols-1 md:grid-cols-6 gap-3">' +
@@ -6141,7 +5869,6 @@
                     '<div class="flex gap-2 mt-auto pt-1">' + main + rate + del + '</div></div>';
             }
 
-            /* ── hành động trên thẻ ── */
             async function onAct(e) {
                 const b = e.target.closest('[data-kdx-act]'); if (!b) return;
                 const act = b.dataset.kdxAct, id = b.dataset.id, d = (K.data.docs || []).find(x => x.id === id);
@@ -6172,7 +5899,6 @@
                 K.toast('Đã mở khóa! Bấm "Mở tài liệu" để xem.');
             }
 
-            /* ── hộp thoại chia sẻ tài liệu ── */
             function openShare() {
                 const body = K.modal('kdx-share-modal', { title: 'Chia sẻ tài liệu', icon: 'fa-cloud-arrow-up', color: 'cyan', z: 300, width: 'max-w-xl' });
                 const inp = 'w-full bg-slate-900/80 border border-slate-600 rounded-xl py-2.5 px-3 text-white text-sm focus:outline-none focus:border-cyan-500';
@@ -6214,7 +5940,6 @@
                 } catch (err) { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-paper-plane mr-2"></i>Gửi tài liệu'; bad('Không gửi được: ' + K.esc(err.message || err)); }
             }
 
-            /* ── hộp thoại đánh giá + báo cáo ── */
             function openRate(d) {
                 const body = K.modal('kdx-rate-modal', { title: 'Đánh giá & báo cáo', icon: 'fa-star', color: 'amber', z: 300, width: 'max-w-lg' });
                 const mine = Number((d.ratings || {})[currentUser.uid]) || 0, flagged = !!(d.flags || {})[currentUser.uid];
@@ -6238,7 +5963,6 @@
                 K.open('kdx-rate-modal');
             }
 
-            /* ── móc vào web có sẵn ── */
             K.onBoot.push(() => K.watch('docs', ['documents'], () => render()));
             const oldOpen = window.openDocumentArchive;
             window.openDocumentArchive = function () {
@@ -6248,14 +5972,6 @@
             K.addTile({ id: 'docs', icon: 'fa-share-nodes', color: 'cyan', title: 'Chia sẻ tài liệu', desc: 'Đóng góp tài liệu, nhận KD Credit', onClick: () => { window.openDocumentArchive(); setTimeout(openShare, 50); } });
         });
 
-        /* ═══════════════════════════════════════════════════════════════════
-           KDX · MODULE 2 — TÍCH ĐIỂM ĐỔI THƯỞNG THẬT  (dành cho tài khoản thường)
-           • Điểm danh hằng ngày + chuỗi ngày liên tiếp (thưởng mốc 7 ngày)
-           • Thưởng KD khi hoàn thành bài (có trần mỗi ngày, chống cày vô hạn)
-           • Nhiệm vụ thật: điểm 10, 100 câu, chuỗi 7 ngày... thay cho bản demo
-           • Đổi thưởng: dùng KD để mở khóa tài liệu Premium (Module 1)
-           • Chịu ảnh hưởng của sự kiện "Flash sale" do admin đăng (nhân KD)
-           ═══════════════════════════════════════════════════════════════════ */
         ; (window.KDX_MOD || function () { console.warn('[KDX] Chưa dán PHẦN LÕI'); })('coins', function (K) {
             const CHECKIN = 5, STREAK_BONUS = 30, QUIZ_DAILY_CAP = 30;
 
@@ -6267,7 +5983,6 @@
             const checkedToday = () => streak().last === K.today();
             const liveStreak = () => { const s = streak(); return (s.last === K.today() || s.last === yesterday()) ? (s.count || 0) : 0; };
 
-            /* ── danh sách nhiệm vụ (module khác có thể thêm bằng KDX.quests.push) ── */
             K.quests.push(
                 { id: 'perfect', icon: 'fa-star', color: 'amber', title: 'Thợ săn điểm 10', desc: 'Đạt điểm tuyệt đối ở 1 bài từ 5 câu trở lên.', target: 1, progress: () => stats().perfect || 0, reward: 50 },
                 { id: 'bee', icon: 'fa-book-open', color: 'cyan', title: 'Con ong chăm chỉ', desc: 'Làm ít nhất 100 câu trắc nghiệm trên hệ thống.', target: 100, progress: () => answered(), reward: 80 },
@@ -6292,7 +6007,6 @@
                 renderQuest();
             }
 
-            /* ── thay phần "Nhiệm vụ tân thủ (Demo)" trong hộp KD Coin có sẵn ── */
             function mountQuest() {
                 const modal = document.getElementById('quest-center-modal');
                 if (!modal || document.getElementById('kdx-quest-root')) return;
@@ -6337,9 +6051,8 @@
                 mountQuest(); renderQuest();
             };
 
-            /* ── thưởng KD khi hoàn thành bài: bọc hàm showResults có sẵn ── */
             async function onQuizFinished(sc, total) {
-                if (!currentUser || total < 5) return;                       // bài quá ngắn không tính
+                if (!currentUser || total < 5) return;
                 const st = stats(), today = K.today(), d = userProfile.kdDaily || {};
                 const usedToday = d.date === today ? (d.quiz || 0) : 0;
                 const acc = sc / total;
@@ -6360,7 +6073,6 @@
                 return r;
             };
 
-            /* ── ô điểm danh ở Sảnh ── */
             K.addTile({
                 id: 'checkin', icon: 'fa-calendar-check', color: 'rose',
                 title: () => checkedToday() ? 'Đã điểm danh hôm nay' : 'Điểm danh hôm nay',
@@ -6369,17 +6081,9 @@
             });
         });
 
-        /* ═══════════════════════════════════════════════════════════════════
-           KDX · MODULE 3 — TIẾN ĐỘ ÔN TẬP + CẢNH BÁO LỊCH THI + CHẾ ĐỘ NƯỚC RÚT
-           • Thước đo "độ sẵn sàng" từng môn, chỉ ra lỗ hổng kiến thức (chương yếu)
-           • Banner cảnh báo ở Sảnh khi sắp tới ngày thi trong Lịch Trình
-           • Còn ≤ 7 ngày: Chế độ Nước Rút (banner đỏ) + nút "Làm ngay 50 câu hay sai"
-           Cần dán sau PHẦN LÕI. Dùng dữ liệu có sẵn (điểm, câu sai, lịch thi).
-           ═══════════════════════════════════════════════════════════════════ */
         ; (window.KDX_MOD || function () { console.warn('[KDX] Chưa dán PHẦN LÕI'); })('progress', function (K) {
             const mistakeCache = {};
 
-            /* ── tính toán ── */
             function subjectStats(name) {
                 const data = questionDatabase[name] || {}, chapters = data.chapters || [];
                 let sum = 0, done = 0;
@@ -6409,7 +6113,6 @@
                 return mistakeCache[subject];
             }
 
-            /* ── lịch thi → banner cảnh báo ở Sảnh ── */
             const dayDiff = dateStr => {
                 const [y, m, d] = String(dateStr).split('-').map(Number), t = new Date(), a = new Date(y, m - 1, d), b = new Date(t.getFullYear(), t.getMonth(), t.getDate());
                 return Math.round((a - b) / 86400000);
@@ -6455,7 +6158,6 @@
                 else if (b.dataset.kdxX === 'mistakes') window.kdxPanicStart(b.dataset.subject);
             });
 
-            /* ── vào ôn / nước rút ── */
             window.kdxGoStudy = function (subject) {
                 if (!questionDatabase[subject]) return;
                 window.toggleVisibility(['main-hub-section', 'document-section', 'schedule-section', 'dashboard-section'], []);
@@ -6486,7 +6188,6 @@
                 document.getElementById('quiz-title').innerText = 'Nước Rút • ' + currentQuestions.length + ' câu hay sai';
             };
 
-            /* ── hộp thoại Tiến độ ôn tập ── */
             function ring(p, color) {
                 const hex = { emerald: '#34d399', cyan: '#22d3ee', amber: '#fbbf24', rose: '#fb7185' }[color];
                 return '<div class="relative w-20 h-20 shrink-0 rounded-full flex items-center justify-center" style="background:conic-gradient(' + hex + ' ' + p * 3.6 + 'deg,#334155 0deg)"><div class="absolute inset-[6px] rounded-full bg-slate-800 flex items-center justify-center"><span class="text-lg font-black text-white">' + p + '%</span></div></div>';
@@ -6527,30 +6228,19 @@
                 K.open('kdx-progress-modal'); renderProgress();
             }
 
-            /* ── móc vào web có sẵn ── */
             K.onBoot.push(() => {
                 K.listen(onSnapshot(collection(db, 'artifacts', appId, 'users', currentUser.uid, 'schedules'), snap => {
                     K.schedules = snap.docs.map(d => d.data()); renderAlert();
                     if (K.isOpen('kdx-progress-modal')) renderProgress();
                 }, err => console.warn('[KDX] lịch:', err.message)));
-                K.listen(onSnapshot(collection(db, 'artifacts', appId, 'users', currentUser.uid, 'scores'), () => setTimeout(() => { renderAlert(); if (K.isOpen('kdx-progress-modal')) renderProgress(); }, 80), () => { }));   // chờ code có sẵn nạp xong userScoresDB
+                K.listen(onSnapshot(collection(db, 'artifacts', appId, 'users', currentUser.uid, 'scores'), () => setTimeout(() => { renderAlert(); if (K.isOpen('kdx-progress-modal')) renderProgress(); }, 80), () => { }));
             });
             K.addTile({ id: 'progress', icon: 'fa-chart-line', color: 'emerald', title: 'Tiến độ ôn tập', desc: 'Độ sẵn sàng, lỗ hổng kiến thức', onClick: openProgress });
         });
 
-        /* ═══════════════════════════════════════════════════════════════════
-           KDX · MODULE 4 — TRUNG TÂM QUẢN TRỊ  (dành cho Admin / Phó Tướng / CTV)
-           • Tổng quan: số thành viên, môn, câu hỏi, tài liệu, báo cáo
-           • Kiểm duyệt tài liệu: duyệt / xác thực / từ chối, đặt giá Premium
-           • Xử lý tài liệu bị cộng đồng báo cáo hoặc đánh giá thấp
-           • Quét trùng lặp tự động (thanh lọc dữ liệu)
-           • Sự kiện & Flash sale: giảm giá mở khóa, nhân KD Credit, có đếm ngược
-           • Phân quyền: xem danh sách và THU HỒI quyền Phó Tướng / CTV (Admin chính)
-           Cần dán sau PHẦN LÕI + MODULE 1.
-           ═══════════════════════════════════════════════════════════════════ */
         ; (window.KDX_MOD || function () { console.warn('[KDX] Chưa dán PHẦN LÕI'); })('admin', function (K) {
             const state = { tab: 'overview', docFilter: 'pending', dup: null };
-            const drafts = {};                                           // giữ giá đang gõ dở khi danh sách tự làm mới
+            const drafts = {};
             const ROLE = { admin: 'Phó Tướng', mod: 'Cộng Tác Viên' };
             const HOURS = [[1, '1 giờ'], [3, '3 giờ'], [6, '6 giờ'], [12, '12 giờ'], [24, '24 giờ'], [48, '2 ngày'], [72, '3 ngày']];
             const FIELD = 'w-full bg-slate-900/80 border border-slate-600 rounded-xl py-2.5 px-3 text-white text-sm focus:outline-none focus:border-fuchsia-500';
@@ -6574,7 +6264,6 @@
                 '<i class="fa-solid ' + t.icon + ' mr-2"></i>' + t.label +
                 (t.badge ? '<span class="absolute -top-2 -right-2 min-w-[1.4rem] h-6 px-1.5 rounded-full bg-rose-500 text-white text-xs font-black flex items-center justify-center">' + t.badge + '</span>' : '') + '</button>').join('');
 
-            /* ───────────── khung hộp thoại ───────────── */
             function openCenter() {
                 if (!K.staff()) return K.toast('Bạn không có quyền truy cập Trung tâm quản trị.', 'warn');
                 const body = K.modal('kdx-center', { title: 'Trung tâm quản trị', icon: 'fa-shield-halved', color: 'fuchsia', width: 'max-w-5xl', z: 285 });
@@ -6593,7 +6282,7 @@
                 const v = document.getElementById('kdx-center-view'); if (!v) return;
                 ({ overview: vOverview, docs: vDocs, event: vEvent, perms: vPerms }[state.tab] || vOverview)(v);
             }
-            function refresh() {                                         // gọi mỗi khi dữ liệu Firestore đổi
+            function refresh() {
                 K.renderHub();
                 if (!K.isOpen('kdx-center')) return;
                 const t = document.getElementById('kdx-center-tabs'); if (t) t.innerHTML = tabsHtml();
@@ -6602,7 +6291,6 @@
             }
             function onInput(e) { const id = e.target.dataset && e.target.dataset.kdxPrice; if (id) drafts[id] = e.target.value; }
 
-            /* ───────────── TAB 1: TỔNG QUAN ───────────── */
             const stat = (icon, color, label, value, sub) =>
                 '<div class="p-4 rounded-2xl bg-slate-900/60 border border-slate-700"><div class="flex items-center gap-3"><div class="w-11 h-11 rounded-xl bg-' + color + '-500/20 flex items-center justify-center shrink-0"><i class="fa-solid ' + icon + ' text-xl text-' + color + '-400"></i></div>' +
                 '<div class="min-w-0"><div class="text-2xl font-black text-white leading-none">' + value + '</div><div class="text-xs text-slate-400 mt-1">' + label + '</div></div></div>' + (sub ? '<div class="text-[11px] text-slate-500 mt-2">' + sub + '</div>' : '') + '</div>';
@@ -6632,7 +6320,6 @@
                     (top.length ? top.map((x, i) => '<div class="flex items-center gap-3 py-2 border-b border-slate-800 last:border-0"><span class="w-6 text-center font-black text-amber-300">' + (i + 1) + '</span><div class="flex-1 min-w-0"><div class="text-sm font-semibold text-white truncate">' + K.esc(x.d.title) + '</div><div class="text-[11px] text-slate-400 truncate">' + K.esc(x.d.subject) + '</div></div><span class="text-sm font-bold text-amber-300 shrink-0">★ ' + x.t.avg.toFixed(1) + ' <span class="text-slate-500 font-normal">(' + x.t.n + ')</span></span></div>').join('') : '<div class="text-sm text-slate-500">Chưa có tài liệu nào được đánh giá.</div>') + '</div></div></div>';
             }
 
-            /* ───────────── TAB 2: KIỂM DUYỆT TÀI LIỆU ───────────── */
             const FILTERS = [['pending', 'Chờ duyệt', 'sky'], ['review', 'Cần xem xét', 'rose'], ['live', 'Đang hiển thị', 'emerald'], ['rejected', 'Đã từ chối', 'slate']];
             const inFilter = (d, f) => f === 'pending' ? d.status === 'pending' : f === 'review' ? needReview(d) : f === 'live' ? d.status === 'approved' : d.status === 'rejected';
             function docRow(d) {
@@ -6684,7 +6371,6 @@
                 return Object.values(groups).filter(g => g.length > 1).map(g => g.sort((a, b) => (K.ts(a.createdAt) || Date.now()) - (K.ts(b.createdAt) || Date.now())));
             }
 
-            /* ───────────── TAB 3: SỰ KIỆN & FLASH SALE ───────────── */
             function evLive() {
                 const e = K.eventActive();
                 if (!e) return '<div class="p-5 rounded-2xl bg-slate-900/60 border border-slate-700 text-slate-400 text-sm h-full"><i class="fa-regular fa-moon text-3xl mb-3 block text-slate-600"></i>Hiện không có sự kiện nào đang chạy.</div>';
@@ -6705,7 +6391,6 @@
                     '<div id="kdx-ev-live">' + evLive() + '</div></div>';
             }
 
-            /* ───────────── TAB 4: PHÂN QUYỀN (Admin chính) ───────────── */
             function vPerms(v) {
                 const list = (K.data.admins || []).slice().sort((a, b) => b.expiresAt - a.expiresAt), now = Date.now();
                 v.innerHTML = '<div class="text-left space-y-4"><div class="p-4 rounded-2xl bg-slate-900/60 border border-slate-700 text-sm text-slate-300"><i class="fa-solid fa-circle-info text-violet-400 mr-2"></i>Cấp quyền mới: dùng ô <b>"Cấp Quyền Hệ Thống"</b> có sẵn trong Khu Vực Huấn Luyện. Ở đây bạn xem danh sách và <b class="text-rose-300">thu hồi</b> quyền bất cứ lúc nào.</div>' +
@@ -6720,7 +6405,6 @@
                         : '<div class="text-center py-12 text-slate-500"><i class="fa-solid fa-user-shield text-4xl mb-3 block opacity-50"></i>Chưa cấp quyền cho ai.</div>') + '</div>';
             }
 
-            /* ───────────── XỬ LÝ NÚT BẤM ───────────── */
             const upd = (id, f) => setDoc(K.doc('documents', id), Object.assign({ reviewedBy: K.myName(), reviewedAt: Date.now() }, f), { merge: true });
             const priceOf = d => Math.max(0, Math.round(Number(drafts[d.id] != null ? drafts[d.id] : d.price) || 0));
             async function onClick(e) {
@@ -6754,7 +6438,6 @@
                 } catch (err) { K.toast('Lỗi: ' + (err.message || err) + ' — kiểm tra Firestore Rules.', 'err'); }
             }
 
-            /* ───────────── MÓC VÀO WEB ───────────── */
             K.addTile({ id: 'admin', icon: 'fa-shield-halved', color: 'fuchsia', title: 'Trung tâm quản trị', desc: () => bell() ? bell() + ' việc cần xử lý' : 'Kiểm duyệt, sự kiện, thống kê', when: () => K.staff(), badge: bell, onClick: openCenter });
             K.addTile({
                 id: 'pool', icon: 'fa-database', color: 'cyan', title: 'Bể ngân hàng đề', desc: 'Thêm, kiểm tra, xóa đề cho Gia sư AI', when: isPoolOwner,
@@ -6764,27 +6447,19 @@
                     K.open('kdx-pool'); mountGiaSu('pool', body);
                 }
             });
-            K.onBoot.push(() => { (K.watchers.eventChange = K.watchers.eventChange || []).push(refresh); });   // tab Sự kiện tự cập nhật khi đổi sự kiện
+            K.onBoot.push(() => { (K.watchers.eventChange = K.watchers.eventChange || []).push(refresh); });
             K.roleHooks.push(() => {
                 if (K.staff() && !K.started.adminDocs) { K.started.adminDocs = 1; K.watch('docs', ['documents'], refresh); }
                 if (!K.staff()) K.close('kdx-center');
             });
         });
 
-        /* ═══════════════════════════════════════════════════════════════════
-           KDX · MODULE 5 — CHUYỂN TÀI LIỆU THÀNH AUDIO  (dành cho tài khoản thường)
-           • Thêm thanh "Nghe" vào Gia Sư AI: đọc to tài liệu đã dán, hoặc kết quả AI
-           • Tải file Word (.docx) lên để nghe thay vì đọc
-           • Nút "Nghe giải thích" ngay trong hộp phản hồi đúng/sai khi làm bài
-           • Dùng giọng đọc có sẵn của trình duyệt (miễn phí, không cần API)
-           Chỉ cần PHẦN LÕI (dùng hộp thông báo).
-           ═══════════════════════════════════════════════════════════════════ */
         ; (window.KDX_MOD || function () { console.warn('[KDX] Chưa dán PHẦN LÕI'); })('audio', function (K) {
             const synth = window.speechSynthesis;
             let rate = 1, session = 0;
 
             const viVoice = () => (synth ? synth.getVoices() : []).find(v => /^vi([-_]|$)/i.test(v.lang)) || null;
-            function pieces(text) {                                        // cắt nhỏ để trình duyệt không bị ngắt giữa chừng
+            function pieces(text) {
                 const clean = String(text || '').replace(/<[^>]*>/g, ' ').replace(/[*_#`]/g, '').replace(/\s+/g, ' ').trim();
                 const raw = clean.match(/[^.!?;:…]+[.!?;:…]?/g) || [clean], out = [];
                 let cur = '';
@@ -6814,7 +6489,6 @@
                 next();
             };
 
-            /* ── thanh "Nghe" trong Gia Sư AI ── */
             function mountAI() {
                 const modal = document.getElementById('ueh-ai-modal'); if (!modal || document.getElementById('kdx-audio-bar')) return;
                 const grid = modal.querySelector('.grid-cols-2'); if (!grid) return;
@@ -6839,7 +6513,6 @@
                     fr.readAsArrayBuffer(f); e.target.value = '';
                 };
             }
-            /* ── nút "Nghe giải thích" trong hộp phản hồi khi làm bài ── */
             function mountFeedback() {
                 const body = document.getElementById('feedback-body'); if (!body || document.getElementById('kdx-fb-listen')) return;
                 body.insertAdjacentHTML('afterend', '<div class="flex gap-2 -mt-4 mb-5"><button id="kdx-fb-listen" data-kdx-aud="fb" class="flex-1 py-2.5 bg-indigo-600/25 hover:bg-indigo-600 text-indigo-100 text-sm font-bold rounded-xl border border-indigo-500/50"><i class="fa-solid fa-headphones mr-2"></i>Nghe giải thích</button><button data-kdx-aud="stop" class="px-4 py-2.5 bg-slate-700 hover:bg-slate-600 text-slate-200 text-sm font-bold rounded-xl border border-slate-600"><i class="fa-solid fa-stop"></i></button></div>');
@@ -6854,17 +6527,10 @@
             });
             const oldClose = window.closeFeedbackModal;
             window.closeFeedbackModal = function () { K.stopSpeak(); return oldClose ? oldClose.apply(this, arguments) : undefined; };
-            if (synth && synth.addEventListener) synth.addEventListener('voiceschanged', () => { });   // nạp sẵn danh sách giọng
+            if (synth && synth.addEventListener) synth.addEventListener('voiceschanged', () => { });
             mountAI(); mountFeedback();
         });
 
-        /* ═══════════════════════════════════════════════════════════════════
-           KDX · MODULE 6 — TỔNG KẾT ÔN TẬP: THẺ KHOE THÀNH TÍCH + QUOTE TRENDING
-           • Thêm ô "Tổng kết của tôi" ở Sảnh (hiện web chỉ tự bật vào cuối tháng)
-           • Thêm slide cuối vào Tổng kết có sẵn: câu quote hài hước + nút chia sẻ
-           • Tải thẻ ảnh (PNG) để đăng mạng xã hội, hoặc sao chép lời khoe
-           Cần PHẦN LÕI. Dùng dữ liệu điểm có sẵn (userScoresDB).
-           ═══════════════════════════════════════════════════════════════════ */
         ; (window.KDX_MOD || function () { console.warn('[KDX] Chưa dán PHẦN LÕI'); })('wrapped', function (K) {
             const QUOTES = [
                 'Tôi không lười, tôi chỉ đang tiết kiệm năng lượng cho đêm trước ngày thi.',
@@ -6955,14 +6621,10 @@
             });
         });
 
-        /* ═══════════════════════════════════════════════════════════════════
-            KDX · MODULE 7 — ĐĂNG NHẬP BẰNG EMAIL UEH (@st.ueh.edu.vn) - ĐÃ FIX
-            ═══════════════════════════════════════════════════════════════════ */
         ; (window.KDX_MOD || function () { console.warn('[KDX] Chưa dán PHẦN LÕI'); })('login', function (K) {
             const ALLOWED = ['st.ueh.edu.vn'];
             const AUTH_URL = 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
 
-            // Lấy email chuẩn từ cả user.email, providerData và reloadUserInfo (chống lỗi rỗng email của mail SV)
             const getStudentEmail = (user, res) => {
                 const pMail = ((user && user.providerData) || []).map(p => p && p.email).find(Boolean);
                 const tMail = res && res._tokenResponse && res._tokenResponse.email;
@@ -7010,7 +6672,6 @@
 
                     console.info('[KDX] Email SV nhận được:', email);
 
-                    // Nếu không phải @st.ueh.edu.vn -> Đăng xuất, giữ nguyên trang và báo lỗi (không F5)
                     if (!mailOk(email)) {
                         await signOut(auth);
                         document.getElementById('loading-overlay').classList.add('hidden');
@@ -7022,13 +6683,11 @@
                     const id = idOf(email);
                     const displayName = user.displayName || id;
 
-                    // Điền sẵn ID và Họ tên vào ô input để bộ lắng nghe onAuthStateChanged lấy đúng tên SV
                     const uInput = document.getElementById('username');
                     const fInput = document.getElementById('fullname');
                     if (uInput) uInput.value = id;
                     if (fInput) fInput.value = displayName;
 
-                    // Lưu thông tin hồ sơ sinh viên lên Firestore
                     const ref = doc(db, 'artifacts', appId, 'users', user.uid, 'profile', 'info');
                     const snap = await getDoc(ref);
                     if (!snap.exists()) {
@@ -7051,20 +6710,15 @@
 
             mount();
         });
-        /* ═══════════════════════════════════════════════════════════════════
-           KDX · MODULE 8 — KHAIDAYY PROVJP  (Admin: tặng KD theo ID + Event phát KD)
-           Cần PHẦN LÕI. Trao quyền / Tra mật khẩu chỉ hiện cho Admin chính.
-           ═══════════════════════════════════════════════════════════════════ */
         ; (window.KDX_MOD || function () { console.warn('[KDX] Chưa dán PHẦN LÕI'); })('provjp', function (K) {
             const FS = 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
-            const MAX_GIFT = 50000;                       // trần mỗi lần cho Admin thường
+            const MAX_GIFT = 50000;
             const evRef = () => K.doc('kdDrops', 'current');
             const myId = () => String((userProfile && userProfile.username) || '').toLowerCase().replace(/[^a-z0-9]/g, '');
             let ev = null, tick = null, busy = false;
             const inFly = new Set();
             const F = 'w-full bg-slate-900 border border-slate-600 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-yellow-400';
 
-            /* ── 1. Nhận quà tặng (mọi user): tự cộng KD khi có quà gửi tới ID của mình ── */
             K.onBoot.push(() => {
                 K.watch('gifts', ['kdGifts'], async list => {
                     for (const g of list.filter(x => x.to === myId() && !x.claimed && !inFly.has(x.id))) {
@@ -7075,7 +6729,6 @@
                         } catch (e) { console.warn(e); }
                     }
                 });
-                /* ── 2. Event: lắng nghe realtime ── */
                 K.listen(onSnapshot(evRef(), s => { ev = s.exists() ? s.data() : null; drawBanner(); drawMonitor(); },
                     e => console.warn('[provjp] event:', e.message)));
                 tick = setInterval(() => {
@@ -7100,7 +6753,6 @@
                     '<button data-pj-claim ' + (got ? 'disabled' : '') + ' class="px-5 py-3 rounded-xl font-black text-sm ' + (got ? 'bg-slate-700 text-emerald-300 cursor-not-allowed' : 'bg-yellow-400 hover:bg-yellow-300 text-slate-900') + '">' + (got ? 'Bạn đã nhận' : 'Đớp KD ngay!') + '</button></div>');
             }
 
-            /* ── 3. Nhận KD: transaction chống bấm đúp / nhận trùng / vượt slot ── */
             async function claim() {
                 if (busy || !currentUser) return; busy = true;
                 try {
@@ -7118,7 +6770,6 @@
             }
             document.addEventListener('click', e => { if (e.target.closest('[data-pj-claim]')) claim(); });
 
-            /* ── 4. Hộp thoại KhaiDayy provjp ── */
             function openPJ() {
                 if (!K.admin()) return K.toast('Chỉ Admin mới vào được.', 'warn');
                 const body = K.modal('kdx-pj', { title: 'KhaiDayy provjp', icon: 'fa-crown', color: 'yellow', width: 'max-w-4xl' });
@@ -7138,7 +6789,6 @@
                         '<div id="pj-secret" class="mt-5"></div>';
                     body.addEventListener('click', onPJ);
                 }
-                // 2 tính năng cũ: chỉ khaianhxuanai được chuyển vào đây, người khác thì gỡ hẳn khỏi DOM
                 const p = document.getElementById('main-admin-panel');
                 if (p) { if (K.main()) { document.getElementById('pj-secret').appendChild(p); p.classList.remove('hidden'); p.classList.add('grid'); } else p.remove(); }
                 drawMonitor(); K.open('kdx-pj');
@@ -7178,17 +6828,6 @@
             K.addTile({ id: 'provjp', icon: 'fa-crown', color: 'yellow', title: 'KhaiDayy provjp', desc: 'Tặng KD, Event phát KD, đặc quyền', when: () => K.admin(), onClick: openPJ });
             K.roleHooks.push(() => { if (!K.admin()) K.close('kdx-pj'); });
         });
-        /* ═══════════════════════════════════════════════════════════════════
-           KDX · MODULE 9 — NGƯỜI BẢO CHỨNG & NHÃN "VERIFIED"  (theo Hợp đồng Tích hợp v3)
-           • Đăng ký bảo chứng theo môn (điểm ≥ 8.0 + ảnh bảng điểm) → main_admin duyệt
-           • Nhận duyệt tài liệu → checklist → gắn nhãn "Verified bởi … · UEH · Môn · Học kỳ" (+15 KD, trần 60/ngày)
-           • Báo cáo sai sót (đủ N báo cáo tự tạm gỡ nhãn) → main_admin phúc tra
-           • Mọi thao tác đặc quyền đi qua Cloud Functions (onCall Gen 2, asia-southeast1)
-           • Client KHÔNG tự ghi kdCoins / m9Badge / contentVersion / sổ cái
-           • Chỉ dùng đúng 6 đường dẫn dữ liệu M9 (COO #11). Cần dán sau Module 8 (provjp).
-           Feature Flag: đặt window.KDX_M9_FLAGS = { functions:false } TRƯỚC khối này để tắt.
-           Rollback: xóa đúng khối MODULE 9 này — không module nào khác phụ thuộc.
-           ═══════════════════════════════════════════════════════════════════ */
         ; (window.KDX_MOD || function () { console.warn('[KDX] Chưa dán PHẦN LÕI'); })('reviewer', function (K) {
             const FS = 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
             const FN = 'https://www.gstatic.com/firebasejs/11.6.1/firebase-functions.js';
@@ -7210,7 +6849,6 @@
             const FNM = () => _fn || (_fn = import(FN));
             const STM = () => _st || (_st = import(ST));
 
-            /* ── gọi Cloud Function (onCall) ── */
             async function call(name, data) {
                 if (!FLAGS.functions) throw new Error('Cloud Functions của Module 9 đang tắt (Feature Flag).');
                 const m = await FNM();
@@ -7221,12 +6859,10 @@
                 }
             }
 
-            /* ── điều kiện hiển thị nhãn: AND trên RAM, 0 lượt đọc phụ ── */
             const isActive = (uid, subject) => { const p = profilesMap[uid], s = p && p.activeSubjects && p.activeSubjects[subjectCode(subject)]; return !!s && s.status === 'active'; };
             K.m9Valid = d => { const b = d && d.m9Badge; return !!(b && b.status === 'verified' && b.contentVersion === verOf(d) && isActive(b.reviewerUid, d.subject)); };
             const mySubjects = () => { const p = profilesMap[myUid()]; return p && p.activeSubjects ? Object.keys(p.activeSubjects).filter(c => p.activeSubjects[c].status === 'active') : []; };
 
-            /* ── Cửa ngõ chỉ-đọc cho Module 10 & 11 ── */
             window.KDX_M9_GATEWAY = Object.freeze({
                 getActiveReviewersBySubject: async subject => {
                     const c = subjectCode(subject);
@@ -7260,7 +6896,6 @@
             }
             const io = ('IntersectionObserver' in window) ? new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting && en.target._m9doc) { pushImpression(en.target._m9doc); io.unobserve(en.target); } }), { threshold: 0.5 }) : null;
 
-            /* ── 1. Gắn nhãn lên thẻ tài liệu có sẵn của Module 1 (không sửa mã Module 1) ── */
             function decorate() {
                 const list = document.getElementById('kdx-docs-list'); if (!list) return;
                 const idx = new Map(); (K.data.docs || []).forEach(d => idx.set(K.norm(d.title) + '|' + K.norm(d.subject), d));
@@ -7299,7 +6934,6 @@
             const oldOpen = window.openDocumentArchive;
             window.openDocumentArchive = function () { const r = oldOpen ? oldOpen.apply(this, arguments) : undefined; try { attachDocs(); setTimeout(attachDocs, 120); } catch (e) { console.warn('[M9]', e); } return r; };
 
-            /* ── 2. Nhãn phụ cho nút Admin cũ (không đổi hành vi) ── */
             function decorateAdmin() {
                 document.querySelectorAll('#kdx-center-body [data-kdx-a="approve"], #kdx-center-body [data-kdx-a="verify"], #kdx-center-body [data-kdx-a="verifyonly"]').forEach(b => {
                     if (b.dataset.m9) return; b.dataset.m9 = '1';
@@ -7312,7 +6946,6 @@
                 if (c && !c._m9obs) { c._m9obs = new MutationObserver(decorateAdmin); c._m9obs.observe(c, { childList: true, subtree: true }); decorateAdmin(); }
             }).observe(document.body, { childList: true });
 
-            /* ── 3. Chặn luồng thưởng KD cũ (client không còn được tự cộng kdCoins) — mặc định TẮT ── */
             document.addEventListener('click', async function (e) {
                 if (!FLAGS.interceptLegacyReward) return;
                 const dBtn = e.target.closest('#kdx-docs-root [data-kdx-act="claim"]'), qBtn = e.target.closest('#kdx-quest-root [data-kdx-q]');
@@ -7325,7 +6958,6 @@
                 } catch (err) { K.toast('Lỗi: ' + (err.message || err), 'err'); }
             }, true);
 
-            /* ── 4. Giao diện chính ── */
             const F = 'w-full bg-slate-900/80 border border-slate-600 rounded-xl py-2.5 px-3 text-white text-sm focus:outline-none focus:border-emerald-500';
             const pill = (t, c) => '<span class="px-2 py-0.5 rounded-full text-[10px] font-black border bg-' + c + '-500/20 text-' + c + '-300 border-' + c + '-500/50">' + t + '</span>';
             const appBadge = a => pill(a.status === 'approved' ? 'ĐÃ DUYỆT' : a.status === 'rejected' ? 'BỊ TỪ CHỐI' : 'CHỜ DUYỆT', a.status === 'approved' ? 'emerald' : a.status === 'rejected' ? 'rose' : 'sky') + ' ' +
@@ -7351,7 +6983,7 @@
             function draw() {
                 const body = document.getElementById('kdx-m9-body'); if (!body) return;
                 if (!TABS().some(t => t.id === ui.tab)) ui.tab = 'apply';
-                if (body.contains(document.activeElement) && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && ui.tab === 'apply') return;   // đang gõ dở: không vẽ lại
+                if (body.contains(document.activeElement) && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && ui.tab === 'apply') return;
                 body.innerHTML = '<div class="flex flex-wrap gap-2 mb-5">' + TABS().map(t =>
                     '<button data-m9-a="tab" data-t="' + t.id + '" class="relative px-4 py-2.5 rounded-xl text-sm font-bold border transition-all ' + (t.id === ui.tab ? 'bg-emerald-500 text-white border-emerald-400 shadow-lg' : 'bg-slate-900/60 text-slate-300 border-slate-600 hover:border-emerald-400') + '"><i class="fa-solid ' + t.icon + ' mr-2"></i>' + t.label +
                     (t.badge ? '<span class="absolute -top-2 -right-2 min-w-[1.4rem] h-6 px-1.5 rounded-full bg-rose-500 text-white text-xs font-black flex items-center justify-center">' + t.badge + '</span>' : '') + '</button>').join('') + '</div>' +
@@ -7423,7 +7055,6 @@
                         '<div class="text-center py-10 text-slate-500"><i class="fa-solid fa-flag-checkered text-4xl mb-3 block opacity-50"></i>Không có báo cáo nào đang mở.</div>');
             }
 
-            /* ── 5. Hành động ── */
             async function submitApply() {
                 const g = id => document.getElementById(id), msg = g('m9-msg'), say = (t, bad) => { msg.innerHTML = '<span class="' + (bad ? 'text-rose-400' : 'text-emerald-300') + '">' + K.esc(t) + '</span>'; };
                 const subject = g('m9-subj').value.trim(), gpa = Number(g('m9-gpa').value), sem = g('m9-sem').value.trim() || 'chưa xác định', file = g('m9-file').files[0];
@@ -7481,7 +7112,6 @@
                 } catch (err) { K.toast('Lỗi: ' + (err.message || err), 'err'); }
                 ui.busy = false; redraw();
             }
-            /* nút "Báo sai" trên thẻ tài liệu + ô lọc "Chỉ Verified" */
             document.addEventListener('click', async function (e) {
                 const b = e.target.closest('[data-m9-report]'); if (!b) return;
                 const d = (K.data.docs || []).find(x => x.id === b.dataset.m9Report); if (!d || ui.busy) return;
@@ -7493,7 +7123,6 @@
             });
             document.addEventListener('change', e => { if (e.target.id === 'm9-only-verified') { ui.onlyVerified = e.target.checked; decorate(); } });
 
-            /* ── 6. Đồng bộ dữ liệu: mỗi bộ sưu tập 1 listener duy nhất ── */
             K.onBoot.push(async () => {
                 profilesMap = {}; verifs = []; myApps = [];
                 K.watch('m9_profiles', ['m5_reviewer_profiles'], list => { profilesMap = {}; list.forEach(p => { profilesMap[p.id] = p; }); redraw(); });
@@ -7511,13 +7140,9 @@
             K.roleHooks.push(() => { if (!K.admin() && !mySubjects().length && ui.tab !== 'apply') ui.tab = 'apply'; });
         });
 
-        // ╔══════════════════════════════════════════════════════════════════╗
-        // ║  UEHNEST · BỔ SUNG TÍNH NĂNG (KDX)  — KẾT THÚC                   ║
-        // ╚══════════════════════════════════════════════════════════════════╝
     </script>
     <script src="/assets/ueh-mascot.js" defer></script>
     <script>
-        // Linh vật pixel màn đăng nhập + nút xem mật khẩu
         window.addEventListener('DOMContentLoaded', function () {
             var pass = document.getElementById('password'), btn = document.getElementById('password-toggle');
             if (pass && btn) btn.addEventListener('click', function () {
@@ -7528,7 +7153,7 @@
                 btn.firstElementChild.className = (show ? 'fa-regular fa-eye-slash' : 'fa-regular fa-eye') + ' text-sm';
             });
             var form = document.getElementById('auth-form');
-            if (form && pass && btn) form.addEventListener('submit', function () { // gửi xong thì che lại mật khẩu
+            if (form && pass && btn) form.addEventListener('submit', function () {
                 if (pass.type === 'text') btn.click();
             });
             if (window.UehMascot) {

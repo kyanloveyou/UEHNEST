@@ -1,4 +1,3 @@
-/* Giao diện "Giảng lại cho linh vật" (Ôn tập). ctx: xem openVa trong ueh-dashboard.html. */
 import * as T from './onthi.js';
 import * as G from './giang.js';
 import { frame, at, esc, questionCard } from './khung.js';
@@ -30,7 +29,6 @@ export function mountGiang(root, ctx) {
         subject = list.includes(ctx.subject) ? ctx.subject : list[0];
         await choose(ctx.chapter);
     }
-    /* Câu đang giảng lại: đáp án sai lấy từ lần làm gần nhất. */
     function focusOf(id) {
         const q = bank.q.get(id); if (!q) return null;
         const x = plan0?.q[id]?.x, wrong = T.wrongPick(q, x);
@@ -69,7 +67,6 @@ export function mountGiang(root, ctx) {
         };
         at(el, 'self').onclick = () => talk(chapter(), '', focus);
     }
-    /* Giảng lại đúng một câu: linh vật mắc cùng lỗi với người học. */
     function one(f) {
         run++;
         el.innerHTML = `${petHtml(`<h2>${f.wrong ? 'Mình cũng nhầm y như bạn' : 'Câu này mình cũng chưa ra'}</h2><p class="mut" style="margin-top:6px">${f.wrong ? 'Mình sẽ giữ đáp án sai đó, tới khi bạn chỉ ra được vì sao nó sai.' : 'Bạn giảng cách nghĩ, mình hỏi lại chỗ chưa rõ.'}</p>`)}
@@ -113,7 +110,7 @@ export function mountGiang(root, ctx) {
             const r = await call(() => brain.start(), 'Để mình nghĩ xem hỏi gì…');
             if (!live()) return;
             if (r) { ask(r); left(); at(el, 'text').focus({ preventScroll: true }); return; }
-            at(el, 'send').textContent = 'Thử lại'; // chưa có câu hỏi nào: nút gửi thành nút thử lại
+            at(el, 'send').textContent = 'Thử lại';
         }
         at(el, 'form').onsubmit = async e => {
             e.preventDefault();
@@ -122,7 +119,7 @@ export function mountGiang(root, ctx) {
             if (G.wordCount(text) < G.MIN_WORDS && !dunno) { at(el, 'msg').textContent = 'Bạn giảng thêm một chút nhé, ít nhất một câu trọn ý.'; return; }
             const bubble = add(esc(text), 'me'), r = await call(() => brain.reply(text), 'Mình đang so với tài liệu…');
             if (!live()) return;
-            if (!r) { bubble.remove(); return; } // lỗi: lời giảng vẫn còn trong ô để gửi lại
+            if (!r) { bubble.remove(); return; }
             box.value = ''; got.turns++;
             const [cls, head] = HEAD[r.verdict], topic = last;
             add(`<div class="note ${cls}" style="margin:0"><b class="h">${head}</b>${ctx.rich(r.say)}${r.unsure ? '<div class="mut">Mình chưa tìm được đoạn nguồn cho nhận xét này, bạn kiểm lại giúp mình.</div>' : ''}</div>`);
@@ -136,7 +133,6 @@ export function mountGiang(root, ctx) {
             b.onclick = ev => { const v = ev.target.closest('[data-r]')?.dataset.r; if (v === undefined || !live()) return; b.remove(); lock(false); if (v === '1') got.good++; else fail(); go(); };
         };
 
-        /* Ba câu đã duyệt để kiểm tra. Kết quả vào chung tiến độ với Ôn thi: câu sai ở đây cũng thành lỗ hổng cần vá. */
         async function checks() {
             const ids = G.pickChecks(bank, ch, shown, weak), day = T.dayOf();
             const foot = at(el, 'foot'); foot.innerHTML = '';

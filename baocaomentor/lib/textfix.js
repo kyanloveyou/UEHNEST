@@ -1,17 +1,10 @@
-/*
- * Tiện ích dùng chung khi dựng lại Markdown từ Word/PDF:
- *  - attachScript: chữ nhỏ trên/dưới dòng (CF + "t" dưới) → $CF_{t}$, (1+r) + "t" trên → $(1+r)^{t}$
- *  - latexToPlain: LaTeX → chữ thường dễ đọc (Σ, √, x², CFₜ) cho công cụ không hiển thị được LaTeX.
- */
 import { mathText } from './omml.js';
 import { MATH_RE } from './markdown.js';
 
-/* Tách phần "gốc" ở cuối chuỗi để gắn chỉ số vào. */
 function splitBase(text) {
-    // Đã là công thức $...$ ở cuối: gắn thêm vào trong.
     const mm = /(?<!\\)\$((?:\\[^\n]|[^$\\\n])+)\$$/.exec(text);
     if (mm) return { before: text.slice(0, mm.index), base: mm[1], isTex: true };
-    if (/https?:\/\/\S*$/.test(text)) return { before: text, base: '', isTex: false }; // số chú thích sau link: không cắt link
+    if (/https?:\/\/\S*$/.test(text)) return { before: text, base: '', isTex: false };
     if (text.endsWith(')') || text.endsWith(']')) {
         const open = text.endsWith(')') ? '(' : '[', close = text.slice(-1);
         let depth = 0;
@@ -26,7 +19,6 @@ function splitBase(text) {
     const m = /[\p{L}\d.,]*[\p{L}\d]$/u.exec(text);
     if (m && m[0].length <= 24) {
         const tok = m[0];
-        // "Năm" + mũ 2 là số chú thích, không phải biến: không cắt chữ "m" ra khỏi từ tiếng Việt.
         if (/[^\x00-\x7F]/.test(tok) && /\p{Script=Latin}/u.test(tok.replace(/[\x00-\x7F]/g, ''))) return { before: text, base: '', isTex: false };
         const ascii = /[A-Za-z0-9.,]+$/.exec(tok)?.[0] || tok;
         return { before: text.slice(0, text.length - ascii.length), base: ascii, isTex: false };
@@ -35,14 +27,13 @@ function splitBase(text) {
 }
 
 export function attachScript(text, script, kind) {
-    const money = x => x.replace(/\\\$/g, '$'); // \$ là cách ghi ký hiệu tiền trong Markdown, mathText tự thêm \ lại
+    const money = x => x.replace(/\\\$/g, '$');
     const s = money(String(script).trim());
     if (!s) return text;
     const { before, base, isTex } = splitBase(text);
     let b = isTex ? base : base ? mathText(money(base)) : '{}';
     const op = kind === 'sup' ? '^' : '_';
     const sc = mathText(s);
-    // Gốc đã có sẵn chỉ số cùng loại ("x_{1}" thêm "2"): nối vào chỉ số cũ, vì x_{1}_{2} là công thức lỗi.
     const G = String.raw`\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\}`;
     const tail = new RegExp(`(?:[_^]${G})+$`).exec(b)?.[0] || '';
     const old = new RegExp(`\\${op}${G}`).exec(tail);
@@ -53,7 +44,6 @@ export function attachScript(text, script, kind) {
     return `${before}$${b}${op}{${sc}}$`;
 }
 
-/* ---------- LaTeX → chữ thường ---------- */
 const SUP = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '+': '⁺', '-': '⁻', '=': '⁼', '(': '⁽', ')': '⁾', 'n': 'ⁿ', 'i': 'ⁱ', 't': 'ᵗ' };
 const SUB = { '0': '₀', '1': '₁', '2': '₂', '3': '₃', '4': '₄', '5': '₅', '6': '₆', '7': '₇', '8': '₈', '9': '₉', '+': '₊', '-': '₋', '=': '₌', '(': '₍', ')': '₎', 'n': 'ₙ', 't': 'ₜ', 'i': 'ᵢ', 'k': 'ₖ', 'm': 'ₘ', 'j': 'ⱼ', 'e': 'ₑ', 'a': 'ₐ', 'o': 'ₒ', 'x': 'ₓ', 'p': 'ₚ', 's': 'ₛ' };
 const CMD = {
@@ -72,7 +62,6 @@ const CMD = {
     quad: ' ', qquad: '  ', hat: '', bar: '', overline: '', underline: '', tilde: '', vec: '', dot: '', boxed: '', displaystyle: '', textstyle: '',
 };
 
-/* Dấu bao quanh của từng loại ma trận; loại khác (aligned, gathered...) không có. */
 const ENV = { bmatrix: '[]', pmatrix: '()', vmatrix: '||', Vmatrix: '‖‖', Bmatrix: '{}', cases: ['{', ''] };
 
 const CMD_RE = /^\\([a-zA-Z]+|[\s\S]|$)/;
@@ -101,7 +90,7 @@ export function texToPlain(tex) {
         if (c === '\\') {
             const m = CMD_RE.exec(s.slice(i)); i += m[0].length;
             const name = m[1];
-            if (!name) { out += '\\'; continue; } // dấu \ lẻ ở cuối chuỗi
+            if (!name) { out += '\\'; continue; }
             if (['frac', 'dfrac', 'tfrac'].includes(name)) { const a = texToPlain(readArg()), b = texToPlain(readArg()); out += `${P(a)}/${P(b)}`; }
             else if (name === 'genfrac') { readArg(); readArg(); readArg(); readArg(); const a = texToPlain(readArg()), b = texToPlain(readArg()); out += `${P(a)} / ${P(b)}`; }
             else if (name === 'sqrt') { let n = ''; const j = s[i] === '[' ? s.indexOf(']', i) : -1; if (j > 0) { n = s.slice(i + 1, j); i = j + 1; } else if (s[i] === '[') { out += '√'; continue; } out += (n ? script(n, SUP, '^') : '') + '√' + P(texToPlain(readArg())); }
@@ -111,14 +100,14 @@ export function texToPlain(tex) {
             else if (['underbrace', 'overbrace', 'hat', 'bar', 'overline', 'underline', 'tilde', 'widehat', 'widetilde', 'overrightarrow', 'vec', 'dot', 'ddot', 'boxed', 'phantom', 'acute', 'grave', 'check', 'breve'].includes(name)) out += name === 'phantom' ? (readArg(), '') : texToPlain(readArg());
             else if (name === 'begin' || name === 'end') {
                 const env = readArg();
-                if (env === 'array' && name === 'begin') readArg(); // cách căn cột
+                if (env === 'array' && name === 'begin') readArg();
                 out += (ENV[env] || ['', ''])[name === 'begin' ? 0 : 1];
             }
             else if (name === '\\') out += '; ';
             else if ([',', ';', ':', '!', ' '].includes(name)) out += name === '!' ? '' : ' ';
             else if (name.length === 1) out += name;
             else out += CMD[name] ?? name;
-            if (/^[lr]?vert$/i.test(name) && s[i] === ' ') i++; // LaTeX bỏ dấu cách ngay sau lệnh: |x|, không phải | x|
+            if (/^[lr]?vert$/i.test(name) && s[i] === ' ') i++;
             if (/^[a-zA-Z]+$/.test(name) && CMD[name] && /^[a-zA-Z]{2,}$/.test(CMD[name]) && /[\p{L}\d(]/u.test(s[i] || '')) out += ' ';
         } else if (c === '^' || c === '_') { i++; out += script(readArg(), c === '^' ? SUP : SUB, c); }
         else if (c === '{') { out += texToPlain(readArg()); }
@@ -129,11 +118,6 @@ export function texToPlain(tex) {
     return out.replace(/[ ]{2,}/g, ' ');
 }
 
-/*
- * Đổi mọi công thức trong Markdown sang chữ thường. Theo thứ tự ưu tiên tại mỗi vị trí:
- * khối mã / mã trong dòng / URL (giữ nguyên) → \$ → $$...$$, \[...\], \(...\) → $...$ (cùng luật với phần hiển thị,
- * nên "Giá $100 và giảm còn $80" không bị coi là công thức) → $...$ dính liền chữ nhưng có ký hiệu LaTeX.
- */
 const PLAIN_RE = new RegExp([
     '(```[\\s\\S]*?```|`[^`\\n]+`|https?:\\/\\/[^\\s<>)]+)',
     '(\\\\\\$)',
@@ -144,12 +128,11 @@ export function latexToPlain(md) {
     return String(md).replace(PLAIN_RE, (all, keep, dollar, ...g) => keep ? all : dollar ? '$' : texToPlain((g[0] ?? g[1] ?? g[2] ?? g[3] ?? g[4]).trim()));
 }
 
-/* Gộp các công thức liền nhau chỉ cách bởi phép toán: "$CF_{1}$/$(1+r)^{1}$" → "$CF_{1}/(1+r)^{1}$". */
 export function mergeAdjacentMath(line) {
     let prev;
     do {
         prev = line;
-        line = line.replace(/(?<!\\)\$([^$\n]+)\$([ ]*[+\-−=/*×·<>≤≥][ ]*|[ ]*)\$([^$\n]+)\$/, (_, a, op, b) => `$${a}${op.trim() ? ` ${mathText(op.trim())} ` : op ? '\\ ' : ' '}${b}$`); // có dấu cách giữa hai công thức thì giữ, để "x y" không thành "xy"
+        line = line.replace(/(?<!\\)\$([^$\n]+)\$([ ]*[+\-−=/*×·<>≤≥][ ]*|[ ]*)\$([^$\n]+)\$/, (_, a, op, b) => `$${a}${op.trim() ? ` ${mathText(op.trim())} ` : op ? '\\ ' : ' '}${b}$`);
     } while (line !== prev);
     return line;
 }

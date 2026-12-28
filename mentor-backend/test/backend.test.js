@@ -6,7 +6,6 @@ const { generate, createGen, LlmError } = require('../src/gemini');
 const { fileProblem } = require('../src/validate');
 const { runTranscribe } = require('../src/pipelines');
 
-/* ---------- Gemini ---------- */
 const res = (status, body, headers = {}) => ({ ok: status < 400, status, headers: { get: k => headers[k] ?? null }, text: async () => (typeof body === 'string' ? body : JSON.stringify(body)) });
 const say = text => res(200, { candidates: [{ content: { parts: [{ text }] }, finishReason: 'STOP' }] });
 const setup = (replies, extra = {}) => {
@@ -32,7 +31,7 @@ test('Gemini: hạn chung và hết giờ', async () => {
     let n = 0;
     const hang = (_, { signal }) => { n++; return new Promise((_, no) => signal.addEventListener('abort', () => no(Object.assign(new Error('x'), { name: 'AbortError' })))); };
     await assert.rejects(createGen({ ...s.opt, deadline: Infinity, timeoutMs: 20, models: ['a', 'b'], fetchImpl: hang })({}), e => e.status === 504);
-    assert.equal(n, 1); // hết giờ thì không thử lại, không đổi model
+    assert.equal(n, 1);
 });
 
 test('Gemini: đổi model dự phòng rồi giữ nguyên, key sai thì dừng ngay', async () => {
@@ -70,7 +69,6 @@ test('XML của file Word nằm giữa hai mốc ngẫu nhiên', async () => {
     assert.ok(sent.generationConfig.maxOutputTokens > 0);
 });
 
-/* ---------- index.js với Firebase giả ---------- */
 const store = new Map(), reads = [];
 const INC = Symbol('inc');
 const merge = (old, v) => { const o = { ...old }; for (const [k, x] of Object.entries(v)) o[k] = x && x[INC] !== undefined ? (o[k] || 0) + x[INC] : x; return o; };
@@ -139,7 +137,7 @@ test('Hàm chỉ nhận trang UEHNEST và bật App Check', () => {
 });
 
 test('Lượt AI: tính theo số lần gọi thật, lỗi thì hoàn', async () => {
-    const r = await call('compare', { question: 'NPV là gì', expected: 'B' }); // kho trống: cột B từ chối, không gọi AI
+    const r = await call('compare', { question: 'NPV là gì', expected: 'B' });
     assert.equal(r.b.refused, true); assert.equal(r.a.model, 'gemini-3.5-flash-lite');
     assert.deepEqual([usage('u1'), usage('_all_')], [1, 1]);
     reply = () => res(400, { error: { message: 'bí mật nội bộ' } });
@@ -158,7 +156,7 @@ test('Lượt AI: gọi nhiều vòng thì tính thêm; giới hạn ngày, phú
     let n = 0;
     reply = (_, o) => (JSON.parse(o.body).tools && n++ < 2 ? res(200, { candidates: [{ content: { role: 'model', parts: [{ functionCall: { name: 'calc', args: { expression: '1+1' } } }] } }] }) : say('ĐÁP ÁN CUỐI: 2 [S1]'));
     await call('compare', { question: 'NPV' });
-    assert.equal(usage('u1'), 4); // cột A 1 lần, cột B 3 lần
+    assert.equal(usage('u1'), 4);
     params.MENTOR_DAILY_LIMIT = 5; await assert.rejects(call('compare', { question: 'NPV' }), /hết 5 lượt/); delete params.MENTOR_DAILY_LIMIT;
     params.MENTOR_GLOBAL_DAILY_LIMIT = 5; await assert.rejects(call('compare', { question: 'NPV' }), /Cả nhóm/); delete params.MENTOR_GLOBAL_DAILY_LIMIT;
     params.MENTOR_PER_MINUTE = 1; await assert.rejects(call('compare', { question: 'NPV' }), /quá nhanh/); delete params.MENTOR_PER_MINUTE;
@@ -177,8 +175,7 @@ test('Kho: danh sách không đọc nội dung, có trang sau', async () => {
 test('Kho: chỉ mục nạp lại ngay khi instance khác sửa, dừng khi quá lớn', async () => {
     const { id } = await call('kb.save', { title: 'A', source: 'S', content: 'nội dung', verified: true });
     assert.equal((await call('whoami')).kbVerified, 1);
-    reads.length = 0; await call('whoami'); assert.deepEqual(reads, ['mentorLab/root/meta/kb']); // không đọc lại kho
-    // instance khác thêm tài liệu: chỉ thấy qua rev
+    reads.length = 0; await call('whoami'); assert.deepEqual(reads, ['mentorLab/root/meta/kb']);
     for (let i = 0; i < 45; i++) store.set('mentorLab/root/kb/k' + i, { title: 'k', subject: 'tcdn', verified: true, content: 'c' + i });
     store.set('mentorLab/root/meta/kb', { rev: 99 });
     assert.equal((await call('whoami')).kbVerified, 46);

@@ -9,7 +9,6 @@ const P = require('../src/pipelines');
 const near = (a, b, eps = 1e-6) => assert.ok(Math.abs(a - b) < eps, `${a} != ${b}`);
 
 test('NPV / IRR khớp kết quả tính tay', () => {
-    // -1000 + 400/1.1 + 400/1.1^2 + 400/1.1^3 = -5.2592...
     near(F.npv(0.1, [-1000, 400, 400, 400]), -5.259203606311015, 1e-9);
     const r = F.irr([-1000, 400, 400, 400]);
     near(F.npv(r.irr, [-1000, 400, 400, 400]), 0, 1e-7);
@@ -69,7 +68,6 @@ test('Soát số tự nhẩm: số không có nguồn bị đánh dấu', () => 
     assert.deepEqual(bad, ['123,45']);
 });
 
-/* Giả lập Gemini để kiểm vòng gọi công cụ mà không cần mạng/key. */
 test('Cột B: gọi công cụ, ghi nguồn, không trả lời khi thiếu tài liệu', async () => {
     const idx = R.buildIndex([{ id: 'd1', title: 'Thẩm định dự án', source: 'GT TCDN tr.112', content: 'Công thức NPV: tổng CF_t/(1+r)^t, dự án đáng làm khi NPV dương.' }]);
     const seen = [];
@@ -106,11 +104,9 @@ test('Tìm nguồn: chữ có dấu trùng từ đệm và từ viết tắt v�
     for (const q of ['tài chính', 'tài sản', 'báo cáo', 'tai chinh']) assert.equal(top(q), '0', q);
     for (const q of ['cổ phiếu', 'cổ tức', 'cung cầu', 'co phieu']) assert.equal(top(q), '1', q);
     for (const q of ['NPV', 'wacc', 'NPV là gì', 'giải thích NPV giúp mình']) assert.equal(top(q), '2', q);
-    // Khớp mỗi một từ thường, hoặc chỉ khớp từ đệm: vẫn coi là không liên quan.
     assert.equal(R.search(idx, 'giá vàng hôm nay').length, 0);
     assert.equal(R.search(idx, 'thủ đô nước Pháp là gì').length, 0);
     assert.equal(R.search(idx, 'là và của').length, 0);
-    // Từ có ở mọi đoạn (IDF gần 0) vẫn tìm được.
     const all = R.buildIndex(Array.from({ length: 30 }, (_, i) => ({ id: 'x' + i, title: 'T', content: 'tài chính ' + i })));
     assert.ok(R.search(all, 'tài chính').length > 0);
 });
@@ -143,7 +139,6 @@ test('Tài chính: từ chối tham số trống hoặc số nhập nhằng', ()
     assert.throws(() => F.npv(0.1, ['-1000', '1,500']), /hàng nghìn/);
     near(F.npv('0,1', ['-1.000.000', '1.234.567,5']), -1000000 + 1234567.5 / 1.1, 1e-6);
     near(F.npv('0.125', ['-1,000.5', '1200']), -1000.5 + 1200 / 1.125, 1e-9);
-    // Tham số không bắt buộc bằng null thì bỏ qua như trước.
     near(F.pv(0.1, 1, null, 110), 100, 1e-9);
 });
 

@@ -1,4 +1,3 @@
-/* Phần giao diện dùng chung của "Ôn thi" và "Giảng lại": khung, màu, thẻ câu hỏi có chấm và giải thích. */
 import { sameAnswer, answerOf, whyOf, SURE } from './onthi.js';
 
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -50,13 +49,6 @@ export const at = (el, name) => el.querySelector(`[data-x="${name}"]`);
 export const LEVEL = { red: 'Yếu', yellow: 'Chưa chắc', green: 'Vững', new: 'Chưa thử', none: 'Chưa có câu chấm máy' };
 const LETTERS = 'ABCDEF';
 
-/*
- * Vẽ một câu vào el, chấm và gọi onDone(đúng?) đúng một lần khi người dùng bấm tiếp.
- * onGraded(đúng?) chạy ngay lúc chấm, để tiến độ được lưu dù người dùng đóng trang trước khi bấm tiếp.
- * quiet: đề đo, không hiện đáp án ngay.
- * askSure: chọn đáp án xong còn chọn độ chắc rồi mới chấm; độ chắc là tham số thứ ba của onGraded.
- * Phương án giữ nguyên thứ tự gốc vì lời giải thích trong ngân hàng đề hay nhắc tới chữ A, B, C, D.
- */
 export function questionCard(el, q, { rich, typeset, quiet = false, askSure = false, nextLabel = 'Câu tiếp', onGraded, onDone }) {
     el.innerHTML = `<div class="qt">${rich(q.text)}</div>` + (q.kind === 'mcq'
         ? `<div class="opts">${q.options.map((o, i) => o ? `<button type="button" class="opt" data-o="${i}"><b>${LETTERS[i] || i + 1}.</b><span>${esc(o)}</span></button>` : '').join('')}</div>`
@@ -74,7 +66,6 @@ export function questionCard(el, q, { rich, typeset, quiet = false, askSure = fa
             + `<div class="row" style="margin-top:14px"><button type="button" class="btn pri wide" data-x="next">${nextLabel}</button>${!ok && q.kind === 'fill' ? '<button type="button" class="btn wide" data-x="same">Mình đúng, chỉ khác cách ghi</button>' : ''}</div>`;
         typeset(fb);
         let result = ok;
-        // Câu điền số: người học được sửa kết quả chấm trước khi đi tiếp, nên chỉ ghi nhận câu sai lúc rời câu.
         const pending = !ok && q.kind === 'fill';
         if (!pending) onGraded(ok, chosen, sure);
         at(fb, 'next').onclick = () => { if (pending && !left) onGraded(result, chosen, sure); leave(result); };

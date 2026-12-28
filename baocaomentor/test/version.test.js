@@ -4,13 +4,12 @@ import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { onRequest } from '../../functions/_middleware.js';
 
 const ROOT = new URL('../../', import.meta.url), M = '/ef22f1y62zcs777r';
-/* Một lần deploy: file thật trong repo, có thể sửa vài file. */
 const deploy = (patch = {}) => {
     const ASSETS = { fetch: async r => {
         let p = new URL(r.url).pathname; if (p.endsWith('/')) p += 'index.html';
         if (r.headers.get('if-none-match')) return new Response(null, { status: 304 });
         const f = new URL('.' + p, ROOT);
-        if (patch[p] === null || !existsSync(f)) return new Response('<html>trang chủ</html>', { headers: { 'content-type': 'text/html; charset=utf-8' } }); // Pages làm vậy thật
+        if (patch[p] === null || !existsSync(f)) return new Response('<html>trang chủ</html>', { headers: { 'content-type': 'text/html; charset=utf-8' } });
         return new Response(readFileSync(f, 'utf8') + (patch[p] || ''), { headers: { 'content-type': p.endsWith('.js') ? 'application/javascript' : 'text/html', etag: '"x"', 'cache-control': 'public, max-age=14400' } });
     } };
     return (path, init) => onRequest({ request: new Request('https://x.test' + M + path, init), env: { ASSETS }, next: async () => new Response('NEXT') });
@@ -21,7 +20,7 @@ test('Phiên bản: đổi bất kỳ file JS nào của trang thì địa chỉ
     const base = await verOf(deploy()); assert.ok(base);
     assert.equal(await verOf(deploy()), base);
     const seen = new Set([base]);
-    const files = ['app.js', ...readdirSync(new URL('baocaomentor/lib/', ROOT)).filter(f => f !== 'pool.js').map(f => 'lib/' + f)] /* pool.js: chỉ Gia sư AI của dashboard dùng */;
+    const files = ['app.js', ...readdirSync(new URL('baocaomentor/lib/', ROOT)).filter(f => f !== 'pool.js').map(f => 'lib/' + f)] ;
     for (const f of files) seen.add(await verOf(deploy({ ['/baocaomentor/' + f]: '\n// đổi' })));
     assert.equal(seen.size, files.length + 1);
 });

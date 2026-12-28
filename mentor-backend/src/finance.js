@@ -1,14 +1,7 @@
 'use strict';
-/*
- * Các hàm tài chính dùng làm "công cụ" cho AI ở cột UEHNEST.
- * AI không tự nhẩm: mọi con số phải đi qua các hàm dưới đây.
- * Quy ước: lãi suất ở dạng thập phân (10% = 0.1), giá trị tiền dương (không dùng quy ước dấu của Excel),
- * dòng tiền cashflows[0] nằm ở thời điểm t = 0 (không chiết khấu).
- */
 
 class ToolError extends Error {}
 
-/* Đọc số dạng chuỗi theo kiểu Việt (1.234,5) hoặc Anh (1,234.5). "1.500" có thể là 1500 hoặc 1,5 nên báo lỗi thay vì đoán. */
 function parseNum(str, name) {
     const s = str.trim().replace(/−/g, '-').replace(/(\d)[ \u00a0\u202f](?=\d{3}(?!\d))/g, '$1');
     if (/^[+-]?(\d+|\d*\.\d+)e[+-]?\d+$/i.test(s)) return Number(s);
@@ -31,7 +24,6 @@ function num(v, name) {
     if (!Number.isFinite(n)) throw new ToolError(`Tham số ${name} không phải số hợp lệ`);
     return n;
 }
-/* Tham số không bắt buộc: AI hay gửi null khi không dùng tới. */
 const optNum = (v, name) => v === null || v === undefined || v === '' ? 0 : num(v, name);
 
 function rateArg(v, name = 'rate') {
@@ -63,7 +55,6 @@ function irr(cashflows) {
         if (s !== 0) { if (prev !== 0 && s !== prev) signChanges++; prev = s; }
     }
     const f = r => cf.reduce((s, c, t) => s + c / Math.pow(1 + r, t), 0);
-    // Quét tìm khoảng đổi dấu rồi chia đôi: ổn định hơn Newton với dòng tiền xấu.
     const grid = [];
     for (let k = -999; k < -990; k++) grid.push(k / 1000);
     for (let k = -99; k <= 100; k++) grid.push(k / 100);
@@ -84,7 +75,6 @@ function irr(cashflows) {
     for (let i = 0; i < grid.length; i++) {
         if (ys[i] === 0) { roots.push(grid[i]); continue; }
         if (i + 1 < grid.length && Number.isFinite(ys[i]) && Number.isFinite(ys[i + 1]) && ys[i] * ys[i + 1] < 0) roots.push(bisect(grid[i], grid[i + 1]));
-        // Ba điểm cùng dấu mà điểm giữa gần 0 nhất: có thể giấu nghiệm kép hoặc hai nghiệm sát nhau.
         if (i === 0 || i + 1 >= grid.length) continue;
         const sg = Math.sign(ys[i]), g = r => sg * f(r);
         if (!(sg * ys[i - 1] >= sg * ys[i] && sg * ys[i + 1] >= sg * ys[i] && Number.isFinite(ys[i - 1]) && Number.isFinite(ys[i + 1]))) continue;
@@ -101,7 +91,6 @@ function irr(cashflows) {
     roots.sort((x, y) => x - y);
     if (!roots.length) throw new ToolError('Không tìm được IRR trong khoảng -99,9% đến 100000%');
     const uniq = roots.filter((x, i) => i === 0 || Math.abs(x - roots[i - 1]) > 1e-6);
-    // Nhiều nghiệm: lấy nghiệm không âm nhỏ nhất; toàn nghiệm âm thì lấy nghiệm gần 0 nhất.
     const best = uniq.find(x => x > -1e-9) ?? uniq[uniq.length - 1];
     return {
         irr: best,
@@ -140,7 +129,6 @@ function fv(rate, nper, pmt = 0, pv0 = 0, when) {
 function pmt(rate, nper, pv0 = 0, fv0 = 0, when) {
     const r = rateArg(rate), n = nperArg(nper), v = optNum(pv0, 'pv'), f = optNum(fv0, 'fv'), w = whenArg(when);
     if (r === 0) return (v + f) / n;
-    // Khoản trả đều để trả hết pv và (hoặc) tích lũy đủ fv.
     const fromPv = v * r / (1 - Math.pow(1 + r, -n));
     const fromFv = f * r / (Math.pow(1 + r, n) - 1);
     return (fromPv + fromFv) / (1 + r * w);
@@ -150,7 +138,6 @@ function payback(cashflows, rate) {
     const cf = flows(cashflows);
     const r = rate === undefined || rate === null || rate === '' ? null : rateArg(rate);
     const d = cf.map((c, t) => r === null ? c : c / Math.pow(1 + r, t));
-    // Cộng dồn số lẻ (10 lần 0,1) lệch cỡ 1e-16, nên so với 0 phải có sai số.
     const eps = 1e-9 * Math.max(...d.map(Math.abs));
     const discounted = r !== null;
     let cum = 0, years = null, wasNeg = false, negAgain = false;
@@ -165,14 +152,11 @@ function payback(cashflows, rate) {
     return negAgain ? { years, discounted, note: 'Sau khi hoàn vốn, dòng tiền cộng dồn lại âm: thời gian hoàn vốn này chưa chắc chắn' } : { years, discounted };
 }
 
-/* ---- Máy tính biểu thức an toàn (không dùng eval) ---- */
-/* Số tham số [ít nhất, nhiều nhất]; hàm không có trong bảng nhận đúng 1. */
 const ARITY = { min: [1, Infinity], max: [1, Infinity], pow: [2, 2], round: [1, 2] };
 const FUNCS = {
     sqrt: Math.sqrt, ln: Math.log, log10: Math.log10, exp: Math.exp, abs: Math.abs,
     min: Math.min, max: Math.max, pow: Math.pow, round: roundTo,
 };
-/* Làm tròn d chữ số lẻ, nửa thì lên (xa số 0), kể cả số âm và số viết dạng 1e-7. */
 function roundTo(x, d = 0) {
     if (!Number.isInteger(d) || Math.abs(d) > 15) throw new ToolError('round(x, d): d phải là số nguyên từ -15 đến 15');
     if (!Number.isFinite(x)) return x;
@@ -254,7 +238,6 @@ function calc(expression) {
     return v;
 }
 
-/* ---- Khai báo công cụ cho Gemini (function calling) ---- */
 const TOOL_DECLARATIONS = [
     {
         name: 'npv',
@@ -293,7 +276,6 @@ const TOOL_DECLARATIONS = [
     },
 ];
 
-/* Lũy thừa quá lớn cho ra Infinity/NaN: báo lỗi để AI kiểm lại tham số, không đưa vào bài giải. */
 function runTool(name, args = {}) {
     const r = runToolRaw(name, args || {});
     if ('value' in r && !Number.isFinite(r.value)) throw new ToolError('Kết quả vượt giới hạn tính toán, hãy kiểm tra lại lãi suất và số kỳ');
@@ -312,7 +294,6 @@ function runToolRaw(name, args) {
     }
 }
 
-/* Chạy công cụ, không bao giờ ném lỗi ra ngoài: lỗi được trả về cho AI để nó gọi lại cho đúng. */
 function safeRunTool(name, args) {
     try { return { ok: true, result: runTool(name, args) }; }
     catch (e) { return { ok: false, error: e instanceof ToolError ? e.message : 'Lỗi tính toán' }; }

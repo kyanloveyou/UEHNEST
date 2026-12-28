@@ -23,7 +23,7 @@ test('Markdown: khối mã, trích dẫn, link, danh sách nhiều cấp', () =>
     assert.equal(html('> một\n> **hai**'), '<blockquote>một<br><strong>hai</strong></blockquote>');
     assert.equal(html('[UEH](https://ueh.edu.vn)'), '<p><a href="https://ueh.edu.vn" target="_blank" rel="noopener noreferrer">UEH</a></p>');
     assert.ok(!html('[x](javascript:alert(1))').includes('<a'));
-    assert.match(html('[x](https://a.vn/"onclick="alert)'), /href="https:\/\/a\.vn\/&quot;onclick=&quot;alert" target/); // dấu nháy không thoát ra khỏi href
+    assert.match(html('[x](https://a.vn/"onclick="alert)'), /href="https:\/\/a\.vn\/&quot;onclick=&quot;alert" target/);
     assert.equal(html('- a\n  - b\n  - c\n- d'), '<ul><li>a<ul><li>b</li><li>c</li></ul></li><li>d</li></ul>');
     assert.equal(html('1. a\n   - b\n2. c'), '<ol><li>a<ul><li>b</li></ul></li><li>c</li></ol>');
     assert.equal(html('1. a\n\nchữ\n\n2. b'), '<ol><li>a</li></ol><p>chữ</p><ol start="2"><li>b</li></ol>');
@@ -151,7 +151,7 @@ test('Thư viện: đáp án hỏng, câu rỗng, tên môn gần giống', () =
     assert.deepEqual(of('Kế toán'), ['Kế toán']);
     assert.deepEqual(of('Kế toán tài chính'), ['Kế toán tài chính']);
     assert.deepEqual(of('Kế toán tài chính 1'), ['Kế toán tài chính']);
-    assert.deepEqual(of('T'), ['Thuế']); // viết tắt đúng một chữ cái đầu
+    assert.deepEqual(of('T'), ['Thuế']);
     assert.deepEqual(of('Th'), []);
 });
 

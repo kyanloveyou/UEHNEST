@@ -1,10 +1,3 @@
-/*
- * Dựng lại văn bản PDF theo bố cục (dùng toạ độ chữ của pdf.js):
- *  - giải mã chữ phông TCVN3/VNI/Symbol theo tên phông nhúng, hoặc tự nhận diện,
- *  - chữ nhỏ lệch lên/xuống so với dòng → số mũ / chỉ số dưới ($(1+r)^{t}$, $CF_{t}$),
- *  - các dòng có cột cách xa nhau → bảng Markdown, cột được căn theo toạ độ x nên không lệch.
- * Kèm "bản thô" nối chữ theo thứ tự như các công cụ khác vẫn làm, để so sánh.
- */
 import { fixPrivateUse, autoDecode, normalizeText, fontKind, createFontJudge, mapOutsideMath, escapeCell } from './vnfont.js';
 import { attachScript, mergeAdjacentMath } from './textfix.js';
 
@@ -13,19 +6,15 @@ const median = arr => { const a = [...arr].sort((x, y) => x - y); return a.lengt
 const COL_GAP = 1.0, HARD_GAP = 2.5, STACK_PITCH = 1.05;
 const MATH_SIGN = /[=∑Σ√×÷±≤≥≠∫]|(?<!\\)\$/;
 const BRACKET_ONLY = /^[\[\](){}|⎡⎢⎣⎤⎥⎦⎛⎜⎝⎞⎟⎠⎧⎨⎩⎫⎬⎭]+$/;
-/* Ô bình thường của báo cáo tài chính dù trông như phép tính dở: "-" (không có số), "- Nợ vay", "Doanh thu,". */
 const PLAIN_CELL = /^[-−–—]+$|^[-−–—+]\s+\p{L}*\p{Ll}(?!.*=$)|\p{Ll}{2,},$/u;
 const DANGLING = /(^[=+×·÷,)\]])|(^[-−](?!\s*\d))|([=+\-−×·÷,(\[]$)/;
 
-/* Khối “bảng” thật ra là công thức nhiều tầng bị tách: ô chỉ có ngoặc, ô bắt đầu/kết thúc bằng dấu phép tính (“DOL =”, “PV = [1 −”). */
 function looksLikeMath(block) {
     const cells = block.flatMap(b => b.cells.map(c => c.text.replace(/(?<!\\)\$(?:\\.|[^$\\])+\$/g, 'x').trim()));
     const odd = cells.filter(t => !PLAIN_CELL.test(t) && (BRACKET_ONLY.test(t) || DANGLING.test(t))).length;
-    // Khối nhỏ: một ô là đủ nghi. Bảng lớn: vài ô lạ không làm hỏng cả bảng.
     return odd > 0 && (cells.length <= 12 || odd / cells.length >= 0.15);
 }
 
-/* Dựng bảng Markdown. Cột = hợp các khoảng [x, cuối ô] chồng nhau giữa các hàng, nên số căn phải hay căn giữa vẫn đúng cột. */
 function tableOf(block, rowsL, stats) {
     const size = median(block.map(b => b.size));
     const spans = rowsL.flatMap(b => b.cells.map(c => ({ x: c.x, end: c.end }))).sort((a, b) => a.x - b.x);
@@ -49,13 +38,11 @@ function tableOf(block, rowsL, stats) {
     return { y: block[0].y, size, md: [line(rows[0]), `|${' --- |'.repeat(cols.length)}`, ...rows.slice(1).map(line)].join('\n'), block: true, last: block[block.length - 1] };
 }
 
-/* Gom các item (đã có x, y, w, size, text) của một trang thành Markdown. */
 export function layoutPage(items, stats) {
     items = items.filter(it => it.text && it.text.trim());
     if (!items.length) return '';
     const med = median(items.flatMap(it => Array(Math.min(20, it.text.length)).fill(it.size)));
     const isSmall = it => it.size < 0.9 * med;
-    // 1. Dòng từ chữ cỡ thường
     const lines = [];
     const sorted = [...items].sort((a, b) => b.y - a.y || a.x - b.x);
     const hostOf = (it, tol) => {
@@ -71,7 +58,6 @@ export function layoutPage(items, stats) {
         if (l) { l.items.push(it); l.minX = Math.min(l.minX, it.x); l.maxX = Math.max(l.maxX, it.x + it.w); }
         else lines.push({ y: it.y, size: it.size, items: [it], minX: it.x, maxX: it.x + it.w });
     }
-    // 2. Chữ nhỏ: gắn vào dòng gần nhất làm mũ/chỉ số; không có dòng nào gần thì thành dòng riêng (chú thích)
     for (const it of sorted.filter(isSmall)) {
         const l = hostOf(it, l => 0.75 * l.size);
         if (l) {
@@ -86,8 +72,6 @@ export function layoutPage(items, stats) {
     }
     lines.sort((a, b) => b.y - a.y);
 
-    // 3. Ghép chữ trong dòng. Khoảng trống > 1 cỡ chữ có thể là ranh giới cột (ô bảng số liệu thường chỉ cách nhau chừng đó);
-    //    > 2,5 cỡ chữ thì chắc chắn là cột. Dòng không thành bảng thì ghép lại như cũ.
     for (const l of lines) {
         l.items.sort((a, b) => a.x - b.x);
         const cells = [{ x: l.items[0].x, end: l.items[0].x, text: '', hard: true }];
@@ -108,8 +92,6 @@ export function layoutPage(items, stats) {
     }
     const joinCells = l => l.cells.map((c, k) => (k ? (c.hard ? '   ' : ' ') : '') + c.text).join('');
 
-    // 4. Khối dòng nhiều cột liên tiếp → bảng. Ô chữ xuống dòng (vd “Dòng tiền / (CF)”) nằm riêng một dòng thì gộp vào hàng gần nhất.
-    //    Khối có dấu hiệu công thức nhiều tầng (ô chỉ có ngoặc, ô kết thúc bằng “=”…) thì không phải bảng.
     const out = [];
     let i = 0;
     while (i < lines.length) {
@@ -120,7 +102,6 @@ export function layoutPage(items, stats) {
                 const l = lines[j], prev = lines[j - 1];
                 if (prev.y - l.y > Math.max(pitch, 2.2 * l.size)) break;
                 if (l.cells.length >= 2) { j++; continue; }
-                // dòng một ô: chỉ nhận khi ngắn, nằm trong cột đầu và ngay sau còn hàng bảng
                 const nx = lines[j + 1];
                 const firstCol = lines[i].cells[0];
                 const inFirst = l.cells.length === 1 && l.cells[0].end <= (lines[i].cells[1]?.x ?? Infinity) && l.cells[0].x < firstCol.end + l.size;
@@ -141,7 +122,6 @@ export function layoutPage(items, stats) {
         out.push({ y: lines[i].y, size: lines[i].size, md: joinCells(lines[i]), last: lines[i], line: lines[i] });
         i++;
     }
-    // 4b. Công thức nhiều tầng (phân số, Σ có cận, căn) bị tách thành nhiều dòng sát nhau: code chưa dựng lại được, báo cho người dùng.
     for (let k = 0; k < out.length; k++) {
         if (out[k].block) continue;
         let e = k;
@@ -156,7 +136,6 @@ export function layoutPage(items, stats) {
         }
         k = e;
     }
-    // 5. Khoảng cách dọc lớn → xuống đoạn
     let md = '', prev = null;
     for (const o of out) {
         if (prev) {
@@ -170,7 +149,6 @@ export function layoutPage(items, stats) {
     return md;
 }
 
-/* Chữ của một item: giải mã theo phông, trừ khi cả phông trong file cho thấy chữ đã là Unicode (PDF có ToUnicode đúng). */
 function fixItemText(str, fontName, stats, judge) {
     let t = str;
     const d = judge.decode(fontName, t, '');
@@ -191,7 +169,6 @@ export async function pdfToMarkdown(pdfjsLib, data, { maxPages = 30, onProgress 
         onProgress?.(p, pages);
         const page = await pdf.getPage(p);
         const tc = await page.getTextContent();
-        // Lấy tên phông thật (vd ABCDEF+.VnTime) để biết phải giải mã kiểu nào.
         const names = {};
         try {
             await page.getOperatorList();
@@ -202,8 +179,7 @@ export async function pdfToMarkdown(pdfjsLib, data, { maxPages = 30, onProgress 
                     names[it.fontName] = n || tc.styles?.[it.fontName]?.fontFamily || '';
                 }
             }
-        } catch { /* không có tên phông thì dùng tự nhận diện */ }
-        // Bản thô: nối chữ theo thứ tự, như các công cụ khác
+        } catch { }
         let line = '';
         const rawLines = [];
         for (const it of tc.items) { line += it.str; if (it.hasEOL) { rawLines.push(line); line = ''; } }
@@ -214,10 +190,8 @@ export async function pdfToMarkdown(pdfjsLib, data, { maxPages = 30, onProgress 
         texts.forEach(it => judge.add(names[it.fontName] || '', it.str + (it.hasEOL ? '\n' : '')));
         read.push({ p, names, texts });
     }
-    // Đọc hết các trang rồi mới giải mã, để biết mỗi phông trong file là mã cũ hay Unicode.
     let slanted = 0;
     for (const { p, names, texts } of read) {
-        // Chữ nằm xiên (không ngang, không dọc) là hình mờ đóng dấu: bỏ, để không chen vào giữa câu.
         const flat = texts.filter(it => { const deg = Math.abs(Math.atan2(it.transform[1], it.transform[0]) * 180 / Math.PI) % 90; return Math.min(deg, 90 - deg) < 8; });
         slanted += texts.filter(it => it.str.trim()).length - flat.filter(it => it.str.trim()).length;
         const items = flat.map(it => {
@@ -229,7 +203,6 @@ export async function pdfToMarkdown(pdfjsLib, data, { maxPages = 30, onProgress 
             return { x: e, y: f, w: it.width || it.str.length * size * 0.5, size, text: fixItemText(it.str, fname, stats, judge) };
         });
         let md = layoutPage(items, stats);
-        // Tự nhận diện chữ mã cũ còn sót (PDF không có tên phông), từng dòng, bỏ qua công thức
         md = md.split('\n').map(l => mapOutsideMath(l, seg => {
             const r = autoDecode(seg);
             if (r.enc === 'tcvn3') stats.autoTcvn3++;

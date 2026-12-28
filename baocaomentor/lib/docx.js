@@ -1,11 +1,3 @@
-/*
- * Đọc file Word (.docx) và dựng lại Markdown sạch:
- *  - giải mã chữ phông TCVN3/VNI theo tên phông của từng đoạn chữ (cả phông đặt trong Style),
- *  - đổi ký hiệu phông Symbol (w:sym, chữ phông Symbol) sang Unicode,
- *  - đổi công thức Equation (OMML) sang LaTeX,
- *  - giữ chỉ số trên/dưới (CF₀, (1+r)ᵗ) và bảng (đúng số cột, kể cả ô gộp).
- * Đồng thời trả về "bản thô" giống cách các công cụ khác đọc file để so sánh.
- */
 import { parseXml, kids, kid, attr, find, findAll, textOf } from './xml.js';
 import { fontKind, decodeByFont, decodeSymbol, fixPrivateUse, autoDecode, normalizeText, createFontJudge, isLegacyText, mapOutsideMath, escapeCell } from './vnfont.js';
 import { ommlToLatex, tidyLatex } from './omml.js';
@@ -47,7 +39,6 @@ function headingLevel(st, id) {
     return 0;
 }
 
-/* Đánh số tự động của Word ("Câu 1.", "A.", "1)"): số không nằm trong chữ nên phải tính lại, không thì mất. */
 const ROMAN = [[1000, 'm'], [900, 'cm'], [500, 'd'], [400, 'cd'], [100, 'c'], [90, 'xc'], [50, 'l'], [40, 'xl'], [10, 'x'], [9, 'ix'], [5, 'v'], [4, 'iv'], [1, 'i']];
 function numberText(n, fmt) {
     if (/Letter$/.test(fmt) && n > 0) { const s = String.fromCharCode(97 + (n - 1) % 26).repeat(Math.min(9, Math.ceil(n / 26))); return fmt === 'upperLetter' ? s.toUpperCase() : s; }
@@ -69,7 +60,6 @@ function readNumbering(xml) {
         }
         nums.set(attr(n, 'w:numId'), { lv, key: over.length ? 'n' + attr(n, 'w:numId') : 'a' + v(n, 'w:abstractNumId') });
     }
-    /* Nhãn của đoạn tiếp theo trong danh sách; '' nếu là dấu đầu dòng, null nếu không có thông tin. */
     return (numId, ilvl) => {
         const num = nums.get(numId), lvl = num?.lv.get(ilvl);
         if (!lvl) return null;
@@ -90,7 +80,6 @@ export async function docxToMarkdown(zip) {
     const body = find(root, 'w:body');
     if (!body) throw new Error('File Word không có nội dung (thiếu w:body): file có thể bị hỏng, hãy mở bằng Word rồi lưu lại');
     const nextLabel = readNumbering(await read('word/numbering.xml'));
-    // Chú thích cuối trang/cuối bài: đánh số theo thứ tự gặp, nội dung ghi ở cuối.
     const notes = new Map(), usedNotes = [];
     for (const [file, tag] of [['footnotes', 'w:footnote'], ['endnotes', 'w:endnote']]) {
         const x = await read(`word/${file}.xml`);
@@ -98,7 +87,7 @@ export async function docxToMarkdown(zip) {
     }
     const stats = { tcvn3: 0, vni: 0, symbol: 0, pua: 0, omml: 0, scripts: 0, mathtype: 0, images: 0, tables: 0, autoTcvn3: 0, autoVni: 0, fonts: new Set() };
     const warns = [];
-    const blocks = []; // { md, raw, list }
+    const blocks = [];
 
     const runFont = (r, paraFont) => {
         const rPr = kid(r, 'w:rPr');
@@ -107,19 +96,15 @@ export async function docxToMarkdown(zip) {
     };
     const paraFontOf = p => styleFont(st, attr(kid(kid(p, 'w:pPr'), 'w:pStyle'), 'w:val') || st.defaultPara) || st.defaultFont;
     const runChars = r => kids(r, 'w:t').map(textOf).join('');
-    // Word ghi rõ tên phông nên khi không đủ căn cứ thì tin tên phông.
     const judge = createFontJudge({ fallback: true });
     for (const p of [root, ...notes.values()].flatMap(x => findAll(x, 'w:p'))) { const pf = paraFontOf(p); for (const r of findAll(p, 'w:r')) judge.add(runFont(r, pf), runChars(r)); }
-    let boxes = []; // khung chữ (text box) gặp trong đoạn văn đang đọc
-    let near = new Map(); // phông → chữ cùng phông trong đoạn văn đang đọc
-
-    /* Chữ trong công thức: phông của đoạn văn không áp vào công thức; phông cũ khai báo riêng chỉ giải mã khi chắc chắn (a×b không phải aìb). */
+    let boxes = [];
+    let near = new Map();
     const mathCtx = { decodeSymbol, fixText: (t, font) => {
         const kind = fontKind(font);
         return fixPrivateUse(!kind || kind.enc === 'symbol' || isLegacyText(t, kind) ? decodeByFont(t, kind) : t);
     } };
 
-    /* Khung chữ ngoài cùng; khung lồng bên trong được đọc cùng khung cha. */
     const outerBoxes = n => kids(n).flatMap(c => c.name === 'w:txbxContent' ? [c] : outerBoxes(c));
 
     function runText(r, paraFont) {
@@ -143,7 +128,7 @@ export async function docxToMarkdown(zip) {
             else if (c.name === 'w:sym') {
                 const sf = attr(c, 'w:font') || '';
                 const code = parseInt(attr(c, 'w:char') || '', 16);
-                if (!(code >= 32 && code <= 0xFFFF)) continue; // mã hỏng
+                if (!(code >= 32 && code <= 0xFFFF)) continue;
                 const ch = String.fromCharCode(code);
                 raw += ch;
                 if (/symbol/i.test(sf)) { md += decodeSymbol(ch); stats.symbol++; }
@@ -158,7 +143,6 @@ export async function docxToMarkdown(zip) {
                 const note = notes.get(`${c.name.replace('Reference', '')}:${attr(c, 'w:id')}`);
                 if (note) { usedNotes.push(note); note.no = usedNotes.length; md += ` [chú thích ${note.no}]`; }
             } else if (c.name === 'w:drawing' || c.name === 'w:pict' || c.name === 'mc:AlternateContent') {
-                // AlternateContent chứa cùng một nội dung hai lần (bản mới và bản dự phòng): chỉ đọc một.
                 const box = c.name === 'mc:AlternateContent' ? kid(c, 'mc:Choice') || kid(c, 'mc:Fallback') : c;
                 const inBox = find(box, 'w:txbxContent');
                 if (inBox) { boxes.push(...outerBoxes(box)); continue; }
@@ -208,7 +192,6 @@ export async function docxToMarkdown(zip) {
         return acc;
     }
 
-    /* Sửa nốt chữ tiếng Việt mã cũ không khai báo phông (vd copy từ web), chỉ ở phần ngoài công thức. */
     function autoFix(md) {
         return mapOutsideMath(md, seg => {
             const r = autoDecode(seg);
@@ -233,12 +216,12 @@ export async function docxToMarkdown(zip) {
             const numPr = kid(pPr, 'w:numPr'), numId = attr(kid(numPr, 'w:numId'), 'w:val');
             const ilvl = Math.min(8, Number(attr(kid(numPr, 'w:ilvl'), 'w:val')) || 0);
             const label = numPr && numId !== '0' ? nextLabel(numId, ilvl) : null;
-            const named = /\p{L}{2,}/u.test(label || ''); // "Câu 1.", "Chương 2": là một dòng riêng, không phải mục gạch đầu dòng
+            const named = /\p{L}{2,}/u.test(label || '');
             const isList = !!numPr && numId !== '0' && !named, pad = '  '.repeat(ilvl);
             if (h) md = `${'#'.repeat(h)} ${label ? label + ' ' : ''}${md}`;
             else if (named) md = `${label} ${md}`;
             else if (isList) md = /^\d+[.)]$/.test(label || '') ? `${pad}${label} ${md}` : `${pad}- ${label ? label + ' ' : ''}${md}`;
-            else if (/^([-*+]|\d+[.)])\s/.test(md) || /^[#|>]/.test(md)) md = '\\' + md; // tránh hiểu nhầm là danh sách/bảng
+            else if (/^([-*+]|\d+[.)])\s/.test(md) || /^[#|>]/.test(md)) md = '\\' + md;
             out.push({ md, list: isList && !h });
         }
         for (const tex of acc.display) out.push({ md: `$$${tex}$$` });
@@ -263,7 +246,7 @@ export async function docxToMarkdown(zip) {
             const cells = [];
             for (const tc of kids(tr, 'w:tc')) {
                 const tcPr = kid(tc, 'w:tcPr');
-                const span = Math.min(63, Number(attr(kid(tcPr, 'w:gridSpan'), 'w:val')) || 1); // Word cho tối đa 63 cột
+                const span = Math.min(63, Number(attr(kid(tcPr, 'w:gridSpan'), 'w:val')) || 1);
                 const vm = kid(tcPr, 'w:vMerge');
                 const cont = vm && attr(vm, 'w:val') !== 'restart';
                 cells.push(cont ? '' : escapeCell(cellText(tc)));
@@ -289,7 +272,7 @@ export async function docxToMarkdown(zip) {
         }
     }
     walk(body, blocks);
-    for (let i = 0; i < usedNotes.length; i++) { // chú thích có thể trỏ tới chú thích khác
+    for (let i = 0; i < usedNotes.length; i++) {
         const sub = []; walk(usedNotes[i], sub);
         blocks.push({ md: `Chú thích ${i + 1}: ${sub.map(b => b.md).filter(Boolean).join(' ')}`, raw: sub.map(b => b.raw).filter(Boolean).join('\n') });
     }

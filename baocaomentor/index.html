@@ -66,7 +66,6 @@
         @media (max-width: 520px) { .grid2 { grid-template-columns: 1fr; } }
         .muted { color: var(--ink-3); font-size: 13px; }
         .hidden { display: none !important; }
-        /* Ẩn khỏi mắt nhưng phím Tab và trình đọc màn hình vẫn tới được */
         .sr-only { position: absolute !important; width: 1px !important; height: 1px !important; min-height: 0 !important; margin: -1px !important; padding: 0 !important; border: 0 !important; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
         .drop { position: relative; }
         .drop:focus-within, label.btn:has(+ .sr-only:focus-visible) { outline: 3px solid var(--teal); outline-offset: 2px; }
@@ -104,7 +103,6 @@
         .md .unk { background: var(--warn-soft); color: var(--warn); border-radius: 4px; padding: 0 3px; }
         .md .katex-display { overflow-x: auto; overflow-y: hidden; padding: 4px 0; }
         .pdf-host { position: fixed; left: -20000px; top: 0; }
-        /* bản in PDF: luôn nền trắng chữ đen, kể cả khi trang đang ở chế độ tối */
         .pdf-sheet { --ink: #1C1B1A; --ink-2: #5C5853; --ink-3: #8A847D; --line: #E3D6CA; --line-2: #CDBBAA; --surface: #fff; --surface-2: #FFF7F0;
             --bad: #C2264B; --bad-soft: #FFE4EA; --warn: #9A5B00; --warn-soft: #FFF1CC; --teal: #005f69; --mark: #FFF3B0;
             width: 690px; background: #fff; color: #1C1B1A; padding: 0; font-family: 'Be Vietnam Pro', system-ui, sans-serif; font-size: 14px; line-height: 1.6; }
@@ -133,7 +131,7 @@
         .src pre { white-space: pre-wrap; font-size: 12.5px; margin: 6px 0 0; color: var(--ink-2); }
         .tools td.md p { margin: 0; }
         .tools td:last-child { font-weight: 600; }
-        .md .katex .base { margin-block: 3px; } /* công thức dài xuống dòng không đè lên nhau */
+        .md .katex .base { margin-block: 3px; }
         .checks { display: flex; flex-wrap: wrap; gap: 8px; }
         .checks label { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: var(--surface-2); box-shadow: inset 0 0 0 2px var(--line); font-size: 13px; cursor: pointer; }
         .checks input:checked + span { color: var(--teal); font-weight: 700; }
@@ -149,7 +147,6 @@
         .kpi { display: flex; gap: 12px; flex-wrap: wrap; }
         .kpi .card { padding: 14px 18px; flex: 1 1 160px; }
         .kpi b { font-family: 'Lexend', 'Be Vietnam Pro', system-ui, sans-serif; font-size: 26px; display: block; }
-        /* ---- bổ sung cho bản notebook ---- */
         .pg { margin: 14px 0 6px; padding-top: 8px; border-top: 2px dashed var(--line-2); color: var(--ink-3); font-size: 12px; font-weight: 600; }
         .banner { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 12px 16px; border-radius: 18px; background: var(--warn-soft); color: var(--warn); font-size: 14px; margin-bottom: 16px; }
         .banner b { color: inherit; }
@@ -182,7 +179,6 @@
         .typing i:nth-child(2) { animation-delay: .2s; } .typing i:nth-child(3) { animation-delay: .4s; }
         @keyframes blink { 50% { opacity: .2; } }
         @media (prefers-reduced-motion: reduce) { .typing i { animation: none; } }
-        /* Điện thoại: chữ và nút lớn hơn, các phần xếp dọc, bớt lề */
         @media (max-width: 640px) {
             :root:not(.dark) { --ink-3: #6B655F; }
             body { font-size: 16px; }
@@ -275,7 +271,6 @@
                 <button class="tab" role="tab" id="tab-log" aria-controls="panel-log" aria-selected="false" type="button">3 · Nhật ký lỗi AI khác</button>
             </nav>
 
-            <!-- ============ 1. NẠP FILE ============ -->
             <section id="panel-file" role="tabpanel" aria-labelledby="tab-file" class="stack">
                 <div class="card stack">
                     <label class="drop" id="drop" for="file-in">
@@ -330,7 +325,6 @@
                 </div>
             </section>
 
-            <!-- ============ 2. GIẢI THÍCH CHUYÊN SÂU ============ -->
             <section id="panel-nb" role="tabpanel" aria-labelledby="tab-nb" class="stack hidden">
                 <div class="nb">
                     <aside class="card stack" aria-labelledby="src-h" style="gap:12px">
@@ -376,7 +370,6 @@
                 </details>
             </section>
 
-            <!-- ============ 3. NHẬT KÝ LỖI AI KHÁC ============ -->
             <section id="panel-log" role="tabpanel" aria-labelledby="tab-log" class="stack hidden">
                 <form class="card stack" id="log-form">
                     <div class="row">

@@ -17,7 +17,6 @@ test('giải mã TCVN3 và VNI', () => {
     assert.equal(decodeTcvn3('thÈm ®Þnh', { upper: true }), 'THẨM ĐỊNH');
     assert.equal(decodeVni('Taøi chính doanh nghieäp, ñöôïc tính baèng'), 'Tài chính doanh nghiệp, được tính bằng');
     assert.equal(decodeVni('Ngöôøi hoïc öôùc löôïng'), 'Người học ước lượng');
-    // byte dạng vùng riêng (PDF)
     assert.equal(decodeTcvn3('T\uF0B5i'), 'Tài');
 });
 
@@ -75,7 +74,7 @@ test('DOCX: phông cũ theo tên, phông trong Style, Symbol, OMML, chỉ số, 
     assert.equal(r.stats.omml, 1);
     assert.equal(r.stats.mathtype, 1);
     assert.equal(r.warns.length, 1);
-    assert.match(r.raw, /Gi¸ trÞ/); // bản thô vẫn là chữ lỗi như công cụ khác thấy
+    assert.match(r.raw, /Gi¸ trÞ/);
 });
 
 test('PDF: chữ nhỏ lệch dòng thành mũ/chỉ số, cột căn theo toạ độ', () => {
@@ -126,7 +125,6 @@ test('prompt chuyên gia được gửi ngầm theo nhu cầu, kèm công cụ t
     assert.ok(Math.abs(r.toolCalls[0].result.value - npv(0.1, [-1000, 400, 400, 400])) < 1e-9);
     assert.deepEqual(r.suspiciousNumbers, []);
     assert.equal(r.sources[0].tag, 'S1');
-    // hỏi ngoài thư viện → từ chối, không gọi AI
     const n = calls.length;
     const r2 = await runDeep({ gen, question: 'Lịch sử chiến tranh thế giới thứ hai', index, subjectName: 'TCDN' });
     assert.equal(r2.refused, true);
@@ -177,7 +175,6 @@ test('thư viện nguồn lấy từ ngân hàng đề và kho tài liệu có s
 
 test('PDF: công thức nhiều tầng bị tách dòng thì báo, không biến thành bảng giả', () => {
     const it = (x, y, text, size = 10) => ({ x, y, w: text.length * size * 0.5, size, text });
-    // F15: DOL = %ΔEBIT / %ΔQ ,   DFL = EBIT / (EBIT − I) — tử và mẫu cách dòng chính chưa tới 1 cỡ chữ
     const items = [
         it(30, 500, 'F15 – Đòn bẩy hoạt động và đòn bẩy tài chính.'),
         it(70, 476, '%ΔEBIT'), it(200, 476, 'EBIT'),

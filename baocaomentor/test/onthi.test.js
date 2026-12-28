@@ -22,7 +22,6 @@ test('Đọc câu hỏi: bỏ câu không rõ đáp án, bỏ tự luận dài, 
     assert.equal(T.answerOf(it), 'b'); assert.equal(T.whyOf(it), 'vì b');
     const b = T.buildBank({ chapters: [{ name: 'X', questions: [q(1), q(1), null] }, { name: 'Y', questions: [q(1), q(2)] }] });
     assert.equal(b.q.size, 2); assert.deepEqual(b.chapters.map(c => c.ids.length), [1, 1]); assert.equal(b.skipped, 1);
-    // Hai câu tiếng Việt khác nhau mà bỏ dấu giống nhau vẫn là hai câu.
     assert.notEqual(T.readQuestion(q(1, { question: 'Cầu là gì?' })).id, T.readQuestion(q(1, { question: 'Câu là gì?' })).id);
 });
 
@@ -64,7 +63,7 @@ test('Gói ôn: đủ số câu, có câu cần vá, không hỏi lại câu v�
     assert.equal(next.gaps, 6); assert.equal(next.ids.length, 14);
     assert.ok(T.packChapters(today, bank)[0].i !== 1 && today.ids.some(i => bank.q.get(i).ch === 0));
     p.exam = T.addDays(D, 2); bank.chapters[2].ids.forEach(i => T.record(p, i, false, D));
-    assert.equal(T.buildPack(p, bank, T.addDays(D, 1), rand).gaps, 10); // sát ngày thi: 70% gói là câu từng sai
+    assert.equal(T.buildPack(p, bank, T.addDays(D, 1), rand).gaps, 10);
 });
 
 test('Gói ôn: làm liên tục tới ngày thi vẫn vá hết và không treo khi hết câu', () => {
@@ -109,7 +108,6 @@ test('Lưu: gộp hai máy theo câu làm sau, mất mạng vẫn còn bản tr�
     const m = await s.load('M'); assert.ok(m.q[b]); assert.ok(m.q[a].f);
 });
 
-/* ---- Giảng lại ---- */
 test('Giảng lại: đọc câu trả lời của AI, bỏ nguồn bịa, chê sai mà không có nguồn thì hạ mức', () => {
     const src = G.chapterSources(bank, 0, rand); assert.equal(src.length, 12); assert.equal(src[0].tag, 'S1');
     const t = o => G.parseTurn(JSON.stringify({ nhan_xet: 'sai', phan_hoi: 'Sai ở chỗ này [S1].', trich: ['S1', 'S99'], hoi_tiep: 'Vì sao?', xong: false, ...o }), src);
@@ -136,7 +134,6 @@ test('Giảng lại không AI và câu kiểm tra: không hỏi lại câu đã 
     const b2 = T.buildBank(data); assert.equal(G.pickChecks(b2, 0, new Set(), ['mình chưa rõ thặng dư tiêu dùng'], 1, rand)[0], b2.chapters[0].ids[7]);
 });
 
-/* ---- Tưởng là biết: độ chắc ---- */
 test('Độ chắc: bốn ô bản đồ, câu làm từ bản cũ không bị xếp bừa', () => {
     const p = T.newPlan('M'), ids = [...bank.q.keys()], r = (i, ok, sure, chosen) => T.record(p, ids[i], ok, D, i + 1, { sure, chosen });
     r(0, false, T.SURE, 1); r(1, false, T.GUESS, 2); r(2, true, T.UNSURE, 0); r(3, true, T.SURE, 0); T.record(p, ids[4], true, D);
@@ -144,7 +141,7 @@ test('Độ chắc: bốn ô bản đồ, câu làm từ bản cũ không bị x
     assert.deepEqual([b.trap, b.gap, b.lucky, b.solid], [[ids[0]], [ids[1]], [ids[2]], [ids[3]]]);
     assert.equal(T.wrongPick(bank.q.get(ids[0]), p.q[ids[0]].x), bank.q.get(ids[0]).options[1]);
     assert.equal(T.wrongPick(bank.q.get(ids[0]), 0), ''); assert.equal(T.wrongPick(bank.q.get(ids[0]), undefined), '');
-    assert.ok(!JSON.stringify(p).includes('undefined') && Object.values(p.q).every(x => Object.values(x).every(v => v !== undefined))); // Firestore từ chối undefined
+    assert.ok(!JSON.stringify(p).includes('undefined') && Object.values(p.q).every(x => Object.values(x).every(v => v !== undefined)));
 });
 
 test('Độ chắc: đúng nhờ đoán ở ngày khác chưa tính là vá, mai hỏi lại', () => {
@@ -176,7 +173,6 @@ test('Giảng lại một câu: linh vật giữ đáp án sai của người h�
 });
 
 test('Các file giao diện không sai cú pháp', async () => {
-    // node --check bỏ sót lỗi của module .js, nên nạp thật; giangview cần ./lib/ chỉ có trên web nên lỗi thiếu file là bình thường.
     for (const f of ['onthiview', 'khung', 'giangview']) await import(`../../giasuai/${f}.js`).catch(e => { if (e.code !== 'ERR_MODULE_NOT_FOUND') throw e; });
 });
 

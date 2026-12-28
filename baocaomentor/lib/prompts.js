@@ -1,12 +1,5 @@
-/*
- * Prompt gửi kèm câu hỏi cho AI (không hiển thị trên trang).
- * Mỗi lần người dùng hỏi, trang ghép: [prompt chuyên gia + yêu cầu theo nhu cầu] + [tài liệu nguồn] + [câu hỏi].
- * Lưu ý: repo đang công khai nên ai đọc mã nguồn vẫn thấy nội dung prompt này.
- */
-
 export const FINAL_LINE = 'Kết thúc câu trả lời bằng đúng một dòng: "ĐÁP ÁN CUỐI: <đáp án ngắn gọn>".';
 
-/* Nhu cầu của người hỏi → cách AI trình bày. */
 export const NEEDS = {
     giai_chi_tiet: {
         label: 'Giải chi tiết từng bước',

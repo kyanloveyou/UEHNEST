@@ -1,7 +1,3 @@
-/*
- * Gia sư AI theo nguồn (mọi người dùng đã gắn Gemini key) và trang quản lý bể ngân hàng đề (chỉ admin chính).
- * Dashboard nạp file này khi cần. ./lib/ trên web chính là baocaomentor/lib/ (xem functions/_middleware.js).
- */
 import { renderMarkdown, esc, setKatex, linkCites } from './lib/markdown.js';
 import { docxToMarkdown } from './lib/docx.js';
 import { pdfToMarkdown } from './lib/pdf.js';
@@ -36,7 +32,6 @@ function load(url) {
     }));
     return loaded.get(url);
 }
-/* Không tải được KaTeX thì công thức hiện dạng chữ, vẫn dùng được. */
 const katexReady = () => Promise.all([load(KATEX), load(KATEX_CSS)]).then(() => setKatex(window.katex)).catch(() => { });
 
 const ACCEPT = '.pdf,.docx,.txt,.md,image/png,image/jpeg,image/webp';
@@ -45,7 +40,6 @@ const hasText = md => !!md.replace(/<!--[\s\S]*?-->/g, '').trim();
 const say = e => String(e?.message || e).replace(/“Cài đặt AI”( ở đầu trang)?/g, 'mục API Key AI');
 const base64 = buf => new Promise((ok, fail) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = () => fail(new Error('Không đọc được file.')); r.readAsDataURL(new Blob([buf])); });
 
-/* Đọc file thành Markdown (sửa phông, công thức, bảng). Ảnh và PDF scan nhờ Gemini chép lại bằng key của người dùng. */
 async function readFile(file, { gen, status }) {
     if (file.size > MAX_FILE_BYTES) throw new Error(`${file.name}: file lớn hơn 15 MB.`);
     const kind = fileKind(file);
@@ -108,10 +102,6 @@ function frame(root, html) {
     return { el, $: n => el.querySelector(`[data-x="${n}"]`) };
 }
 
-/*
- * ctx: { user, F, db, appId, subjects(): { tên môn: dữ liệu }, getKey(): Promise<key>, openKey() }
- * Trả về { destroy } để dashboard dọn khi đăng xuất.
- */
 export function mountTutor(root, ctx) {
     const { el, $ } = frame(root, `
       <h4>1. Chọn nguồn để tra và hỏi</h4>
@@ -143,8 +133,8 @@ export function mountTutor(root, ctx) {
     const abort = new AbortController(), F = ctx.F;
     const store = createLocalStore(`uehnest_giasu_${ctx.user.uid}`), pool = createPool(F, ctx.db);
     const PREF = `uehnest_giasu_${ctx.appId}_${ctx.user.uid}`;
-    let pref = {}; try { pref = JSON.parse(localStorage.getItem(PREF) || '{}') || {}; } catch { /* bỏ qua */ }
-    const savePref = () => { try { localStorage.setItem(PREF, JSON.stringify({ bank: $('use-bank').checked, mine: $('use-mine').checked, subject: $('subject').value })); } catch { /* bỏ qua */ } };
+    let pref = {}; try { pref = JSON.parse(localStorage.getItem(PREF) || '{}') || {}; } catch { }
+    const savePref = () => { try { localStorage.setItem(PREF, JSON.stringify({ bank: $('use-bank').checked, mine: $('use-mine').checked, subject: $('subject').value })); } catch { } };
     let alive = true, busy = false, key = '', mine = [], poolItems = [], poolRun = 0, poolJob = Promise.resolve(), history = [], cached = null;
     const gen = (body, opt) => makeGeminiGen({ getKey: () => key })(body, { ...opt, signal: abort.signal });
     const status = (t, bad = false) => { if (alive) { $('status').textContent = t; $('status').classList.toggle('err', bad); } };
@@ -153,7 +143,6 @@ export function mountTutor(root, ctx) {
         key = await ctx.getKey() || '';
         if (!key) { ctx.openKey(); throw new Error('Bạn cần gắn Gemini API Key trước khi dùng Gia sư AI.'); }
     }
-    /* Mỗi lúc chỉ làm một việc, để kết quả của việc trước không đè lên việc sau. */
     async function run(fn) {
         if (busy) return;
         lock(true);
@@ -162,7 +151,6 @@ export function mountTutor(root, ctx) {
         finally { if (alive) lock(false); }
     }
 
-    /* ---- nguồn ---- */
     const names = Object.keys(ctx.subjects()).sort((a, b) => a.localeCompare(b, 'vi'));
     const first = names.includes(pref.subject) ? pref.subject : defaultSubject(names);
     $('subject').innerHTML = names.map(n => `<option ${n === first ? 'selected' : ''}>${esc(n)}</option>`).join('') || '<option value="">(chưa có môn)</option>';
@@ -217,7 +205,6 @@ export function mountTutor(root, ctx) {
         try { await store.del('sources', id); await loadMine(); } catch (err) { status(say(err), true); }
     };
 
-    /* ---- hỏi và tra ---- */
     async function prepare() {
         const question = $('q').value.trim(), useBank = $('use-bank').checked, useMine = $('use-mine').checked;
         if (!question) throw new Error('Bạn chưa nhập câu hỏi.');
@@ -289,12 +276,11 @@ export function mountTutor(root, ctx) {
     return { destroy() { alive = false; abort.abort(); root.innerHTML = ''; } };
 }
 
-/* Trang quản lý bể: chỉ admin chính. Kiểm tra ở đây để ẩn giao diện, quyền thật nằm ở Firestore rules (POOL_RULES). */
 export function mountPool(root, ctx) {
     if (!isPoolAdmin(ctx.user)) { root.textContent = 'Chỉ admin chính mới vào được bể ngân hàng đề.'; return { destroy() { root.innerHTML = ''; } }; }
     const { el, $ } = frame(root, `
       <p class="mut">Chỉ tài khoản của bạn thêm, sửa, xoá được. Bộ đề đang mở được Gia sư AI dùng cho mọi người đã đăng nhập, nên đừng để tài liệu mật ở trạng thái mở.</p>
-      <div data-x="blocked" class="warn" hidden><b>Firebase chưa cho phép dùng bể.</b> Vào Firebase Console → Firestore → Rules, dán đoạn dưới đây rồi bấm Publish. <button type="button" class="btn sm" data-x="copy">Chép</button><pre class="rules">${esc(POOL_RULES)}</pre></div>
+      <div data-x="blocked" class="warn" hidden><b>Firebase chưa cho phép dùng bể.</b> Vào Firebase Console → Firestore → Rules, dán đoạn dưới đây vào <b>bên trong</b> khối <code>match /databases/{database}/documents { … }</code>, giữ nguyên rules cũ, rồi bấm Publish. <button type="button" class="btn sm" data-x="copy">Chép</button><pre class="rules">${esc(POOL_RULES)}</pre></div>
       <div class="row sec"><label class="btn pri">Nạp file vào bể<input type="file" multiple accept="${ACCEPT}" data-x="file"></label><button type="button" class="btn" data-x="new">Nhập tay</button><input type="text" data-x="filter" placeholder="Tìm bộ đề" aria-label="Tìm bộ đề" style="flex:1 1 160px;width:auto"></div>
       <p class="mut" data-x="status" role="status" style="min-height:20px"></p>
       <form class="box" data-x="form" hidden>
@@ -334,7 +320,7 @@ export function mountPool(root, ctx) {
         if (!f) return;
         busy = true; $('file').disabled = true;
         try {
-            key = await ctx.getKey() || ''; // chỉ cần khi file là ảnh hoặc bản scan
+            key = await ctx.getKey() || '';
             const r = await readFile(f, { gen, status });
             if (!alive) return;
             edit({ title: r.title, content: r.content });
@@ -369,7 +355,7 @@ export function mountPool(root, ctx) {
         b.disabled = true;
         try {
             if (rm) await pool.del(item.id); else await pool.put({ ...item, published: !item.published });
-            if (rm && cur?.id === rm) { cur = null; $('form').hidden = true; } // form đang mở bộ đề vừa xoá: lưu sẽ tạo lại nó
+            if (rm && cur?.id === rm) { cur = null; $('form').hidden = true; }
             status(rm ? 'Đã xoá.' : 'Đã đổi trạng thái.'); await refresh();
         } catch (err) { b.disabled = false; fail(err); }
     };

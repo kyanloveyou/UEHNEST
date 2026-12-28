@@ -1,14 +1,9 @@
-/*
- * Lõi "Giảng lại cho linh vật": người học giảng, linh vật hỏi vặn dựa trên câu hỏi đã duyệt của chương.
- * Thuần logic. Có hai "bộ não": Gemini (key của người dùng) hoặc tự đối chiếu với giải thích gốc khi không có key.
- */
 import { answerOf, whyOf, shuffle } from './onthi.js';
 
 export const MAX_TURNS = 4, CHECKS = 3, MIN_WORDS = 6;
 const MAX_SOURCES = 30, MAX_CHARS = 24000, MAX_SAY = 4000;
 export const wordCount = s => (String(s || '').match(/[\p{L}\p{N}]+/gu) || []).length;
 
-/* Nguồn: các câu có giải thích của chương, đánh số S1, S2... Giảng lại một câu thì câu đó luôn là S1. */
 export function chapterSources(bank, ch, rand = Math.random, first = '') {
     const out = []; let size = 0;
     for (const id of [...(first ? [first] : []), ...shuffle(bank.chapters[ch]?.ids || [], rand).filter(x => x !== first)]) {
@@ -31,7 +26,6 @@ export const SCHEMA = {
     },
     required: ['nhan_xet', 'phan_hoi', 'trich', 'hoi_tiep', 'xong'],
 };
-/* Giảng lại đúng một câu: linh vật tin vào đáp án sai mà người học đã chọn. focus = { q, wrong, whyWrong } */
 export const focusAsk = f => f.wrong
     ? `Mình gặp câu này: “${f.q.text}”\nMình chọn “${f.wrong}”, giống bạn lúc nãy. Sao lại sai vậy? Bạn sửa giúp mình với.`
     : `Mình gặp câu này: “${f.q.text}”\nMình làm mãi không ra. Bạn giảng giúp mình cách nghĩ với?`;
@@ -60,17 +54,15 @@ NGUỒN:
 ${sources.map(s => `[${s.tag}]\n${s.text}`).join('\n\n')}`;
 }
 
-/* AI trả JSON; hỏng thì báo lỗi để bấm gửi lại, không đoán bừa. */
 export function parseTurn(text, sources, first = false) {
     let o = null;
-    try { o = JSON.parse(String(text || '').replace(/^\s*```(?:json)?\s*|\s*```\s*$/g, '')); } catch { /* xử lý bên dưới */ }
+    try { o = JSON.parse(String(text || '').replace(/^\s*```(?:json)?\s*|\s*```\s*$/g, '')); } catch { }
     const str = v => typeof v === 'string' ? v.trim() : '';
     if (!o || typeof o !== 'object' || (first ? !str(o.hoi_tiep) : !str(o.phan_hoi))) throw new Error('AI trả lời lỗi định dạng. Bấm gửi lại giúp mình.');
     const tags = new Map(sources.map(s => [s.tag, s]));
     const cites = [...new Set((Array.isArray(o.trich) ? o.trich : []).flatMap(t => String(t).match(/S\d+/g) || []))].map(t => tags.get(t)).filter(Boolean).slice(0, 2);
     let verdict = VERDICTS.includes(o.nhan_xet) ? o.nhan_xet : 'thieu', unsure = false;
-    if (verdict === 'sai' && !cites.length) { verdict = 'thieu'; unsure = true; } // chê sai mà không dẫn được nguồn thì không tính là sai
-    // Mã nguồn đã hiện thành thẻ trích riêng nên bỏ khỏi câu chữ.
+    if (verdict === 'sai' && !cites.length) { verdict = 'thieu'; unsure = true; }
     const bare = s => str(s).replace(/\s*[[(]S\d+(?:\s*[,;]\s*S\d+)*[\])]/g, '');
     return { verdict, unsure, say: first ? '' : bare(o.phan_hoi), ask: bare(o.hoi_tiep), cites, done: o.xong === true };
 }
@@ -86,12 +78,11 @@ export function createAiBrain({ gen, subject, chapter, sources, focus = null }) 
         });
         const parts = resp?.candidates?.[0]?.content?.parts || [], raw = parts.filter(p => typeof p?.text === 'string' && !p.thought).map(p => p.text).join('');
         const out = parseTurn(raw, sources, first);
-        contents.push(user, { role: 'model', parts: [{ text: raw }] }); // chỉ nhớ lượt thành công, để gửi lại không bị lặp
+        contents.push(user, { role: 'model', parts: [{ text: raw }] });
         return out;
     }
     return {
         ai: true,
-        // Câu mở đầu của một câu cụ thể đã biết sẵn nên không cần gọi AI.
         start: focus ? async () => {
             const ask = focusAsk(focus);
             if (!contents.length) contents.push({ role: 'user', parts: [{ text: 'Mình sẵn sàng giảng câu [S1].' }] }, { role: 'model', parts: [{ text: JSON.stringify({ nhan_xet: 'chua_biet', phan_hoi: '', trich: [], hoi_tiep: ask, xong: false }) }] });
@@ -101,7 +92,6 @@ export function createAiBrain({ gen, subject, chapter, sources, focus = null }) 
     };
 }
 
-/* Không có key: linh vật đưa một câu đã duyệt kèm đáp án và nhờ giảng vì sao; người học tự so với giải thích gốc. */
 export function createSelfBrain({ sources, focus = null }) {
     const queue = sources.slice(0, focus ? 1 : 3); let k = 0;
     const ask = s => focus ? focusAsk(focus) : `Mình gặp câu này: “${s.q.text}”\nĐáp án là “${answerOf(s.q)}” mà mình chưa hiểu vì sao. Bạn giảng giúp mình với?`;
@@ -117,9 +107,6 @@ export function createSelfBrain({ sources, focus = null }) {
 
 const STOP = new Set('các của cho với này khi một những được không trong theo thì là và có câu sau đây nào'.split(' '));
 const words = s => new Set((String(s).toLowerCase().match(/[\p{L}\p{N}]{2,}/gu) || []).filter(w => !STOP.has(w)));
-/*
- * Câu kiểm tra cuối buổi, chỉ trong chương vừa giảng: bỏ những câu đã lộ đáp án lúc trích nguồn, ưu tiên câu gần chỗ còn hụt.
- */
 export function pickChecks(bank, ch, shown, weakTexts, n = CHECKS, rand = Math.random) {
     const weak = words(weakTexts.join(' ')), hit = id => { const q = bank.q.get(id); let k = 0; for (const w of words(q.text + ' ' + answerOf(q))) if (weak.has(w)) k++; return k; };
     return shuffle((bank.chapters[ch]?.ids || []).filter(id => !shown.has(id)), rand).map(id => [id, hit(id)]).sort((a, b) => b[1] - a[1]).map(([id]) => id).slice(0, n);

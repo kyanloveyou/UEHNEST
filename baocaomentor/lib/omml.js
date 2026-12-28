@@ -1,8 +1,3 @@
-/*
- * Chuyển công thức Word (OMML, Insert → Equation) sang LaTeX để KaTeX hiển thị
- * và để NotebookLM/ChatGPT đọc đúng (thay vì mất phân số, số mũ, chỉ số dưới).
- * Tự viết theo đặc tả ECMA-376 Part 1, §22.1 (Office Math).
- */
 import { kids, kid, attr, textOf } from './xml.js';
 
 const GREEK = {
@@ -26,14 +21,12 @@ const ACC = { '\u0302': '\\hat', '^': '\\hat', '\u0303': '\\tilde', '~': '\\tild
 
 const val = (n, prName, child) => attr(kid(kid(n, prName), child), 'm:val');
 
-/* Chữ trong công thức → LaTeX: biến một chữ giữ nguyên, từ nhiều chữ / tiếng Việt → \text{} */
 export function mathText(s, { plain = false } = {}) {
     let out = '';
     const re = /(\p{L}[\p{L}\p{M}]*(?:[ \u00A0]+\p{L}[\p{L}\p{M}]*)*)|(\d+(?:[.,]\d+)*)|(\s+)|([\s\S])/gu;
     for (const m of String(s).normalize('NFC').matchAll(re)) {
         if (m[1]) {
             const w = m[1], parts = w.split(/[ \u00A0]+/);
-            // "ln x": tên hàm và biến một chữ, không phải một cụm từ.
             if (parts.length > 1 && !plain && parts.some(x => FUNCS.has(x)) && parts.every(x => FUNCS.has(x) || x.length === 1)) out += parts.map(x => mathText(x)).join(' ');
             else if (FUNCS.has(w)) out += `\\${w} `;
             else if (w.length === 1 && GREEK[w]) out += `\\${GREEK[w]} `;
@@ -79,7 +72,6 @@ export function ommlToLatex(node, ctx = {}) {
         case 'm:f': {
             const type = val(node, 'm:fPr', 'm:type');
             const num = grp(kid(node, 'm:num')), den = grp(kid(node, 'm:den'));
-            // Phân số viết ngang: tử/mẫu là biểu thức thì phải có ngoặc, (a+b)/c khác a+b/c.
             const paren = s => /[+\-=/*]|\\(times|cdot|div|pm|mp|[dt]?frac)(?![a-zA-Z])/.test(s) && !/^\([^()]*\)$/.test(s) ? `\\left(${s}\\right)` : wrap(s);
             if (type === 'lin') return `${paren(num)}/${paren(den)}`;
             if (type === 'noBar') return `\\genfrac{}{}{0pt}{}{${num}}{${den}}`;
@@ -111,7 +103,6 @@ export function ommlToLatex(node, ctx = {}) {
             const parts = kids(node, 'm:e').map(grp);
             const mid = sep === '|' ? ' \\mid ' : !sep ? ' ' : ` ${DELIM[sep] ?? mathText(sep)} `;
             const inner = parts.join(mid);
-            // Ngoặc tròn/vuông đơn giản viết thường cho gọn; ngoặc nhọn, trị tuyệt đối dùng \left \right.
             if ((L === '(' && R === ')') || (L === '[' && R === ']')) {
                 return /\\(?:[dt]?frac|genfrac|sum|prod|int|sqrt|begin|underset|overset)(?![a-zA-Z])/.test(inner) ? `\\left${L}${inner}\\right${R}` : `${L}${inner}${R}`;
             }
@@ -147,7 +138,6 @@ export function ommlToLatex(node, ctx = {}) {
     }
 }
 
-/* Dọn khoảng trắng thừa sau khi ghép */
 export function tidyLatex(s) {
     return s.replace(/[ ]{2,}/g, ' ').replace(/ ([_^}])/g, '$1').replace(/\{ /g, '{').trim();
 }

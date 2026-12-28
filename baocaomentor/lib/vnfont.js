@@ -1,13 +1,3 @@
-/*
- * Sửa lỗi phông chữ thường gặp khi nạp đề TCDN vào NotebookLM, ChatGPT, Gemini...
- *  - Phông tiếng Việt cũ: TCVN3/ABC (.VnTime, .VnArial...) và VNI (VNI-Times...):
- *    AI đọc ra "Tµi chÝnh doanh nghiÖp", "Taøi chính doanh nghieäp".
- *  - Phông Symbol: ký hiệu Σ, ≤, ≥, √... nằm ở vùng riêng (U+F0xx) nên bị mất hoặc thành ô vuông.
- *  - Chữ ghép (ﬁ, ﬂ), dấu tổ hợp rời (NFD).
- * Bảng mã được viết lại từ đặc tả TCVN 5712:1993 và bảng gõ VNI, không chép từ mã nguồn khác.
- */
-
-/* ---------- TCVN3 (ABC): mỗi byte là một chữ có dấu ---------- */
 const TCVN3_PAIRS = [
     [0xA1, 'Ă'], [0xA2, 'Â'], [0xA3, 'Ê'], [0xA4, 'Ô'], [0xA5, 'Ơ'], [0xA6, 'Ư'], [0xA7, 'Đ'],
     [0xA8, 'ă'], [0xA9, 'â'], [0xAA, 'ê'], [0xAB, 'ô'], [0xAC, 'ơ'], [0xAD, 'ư'], [0xAE, 'đ'],
@@ -26,13 +16,11 @@ const TCVN3_PAIRS = [
 ];
 const TCVN3 = new Map(TCVN3_PAIRS);
 
-/* Byte của phông cũ có thể đến dưới dạng Latin-1 (Word) hoặc vùng riêng U+F0xx (PDF). */
 const byteOf = ch => {
     const c = ch.codePointAt(0);
     return c >= 0xF000 && c <= 0xF0FF ? c - 0xF000 : c;
 };
 
-/* × ÷ · đứng riêng giữa khoảng trắng hoặc chữ số luôn là phép tính: "ì", "ữ", "ã" không phải từ tiếng Việt. */
 const LONE_SIGN = /(?<=^|[\s\d])[×÷·](?=$|[\s\d])/g;
 
 export function decodeTcvn3(s, { upper = false } = {}) {
@@ -46,7 +34,6 @@ export function decodeTcvn3(s, { upper = false } = {}) {
     return upper ? out.toUpperCase() : out;
 }
 
-/* ---------- VNI: chữ gốc + byte dấu đứng sau ---------- */
 const C = { circ: '\u0302', breve: '\u0306', grave: '\u0300', acute: '\u0301', hook: '\u0309', tilde: '\u0303', dot: '\u0323' };
 const VNI_MARKS = {
     'â': [C.circ], 'ê': [C.breve], 'ù': [C.acute], 'ø': [C.grave], 'û': [C.hook], 'õ': [C.tilde], 'ï': [C.dot],
@@ -59,7 +46,6 @@ const VNI_LETTERS = {
     'Ô': 'Ơ', 'Ö': 'Ư', 'Ñ': 'Đ', 'Í': 'Í', 'Ì': 'Ì', 'Æ': 'Ỉ', 'Ó': 'Ĩ', 'Ò': 'Ị', 'Î': 'Ỵ',
 };
 const VOWEL_BASE = /[aeiouyAEIOUY]/;
-/* Dấu mũ chỉ hợp với a/e/o, dấu trăng chỉ với a. */
 const fits = (base, marks) => {
     const b = base.normalize('NFD')[0].toLowerCase();
     if (marks.includes(C.breve)) return b === 'a';
@@ -69,7 +55,7 @@ const fits = (base, marks) => {
 
 export function decodeVni(s, { upper = false } = {}) {
     const out = [];
-    for (const raw of String(s).normalize('NFC')) { // "â" gõ rời (a + dấu mũ) vẫn phải nhận ra là một mã VNI
+    for (const raw of String(s).normalize('NFC')) {
         const ch = String.fromCodePoint(byteOf(raw));
         const prev = out[out.length - 1];
         const marks = VNI_MARKS[ch];
@@ -83,7 +69,6 @@ export function decodeVni(s, { upper = false } = {}) {
     return upper ? r.toUpperCase() : r;
 }
 
-/* ---------- Phông Symbol (Adobe Symbol encoding) ---------- */
 const SYMBOL = {
     0x22: '∀', 0x24: '∃', 0x27: '∋', 0x2A: '∗', 0x2D: '−', 0x40: '≅',
     0x41: 'Α', 0x42: 'Β', 0x43: 'Χ', 0x44: 'Δ', 0x45: 'Ε', 0x46: 'Φ', 0x47: 'Γ', 0x48: 'Η', 0x49: 'Ι', 0x4A: 'ϑ',
@@ -101,7 +86,6 @@ const SYMBOL = {
     0xE0: '◊', 0xE1: '⟨', 0xE5: '∑', 0xE6: '(', 0xE7: '', 0xE8: '', 0xE9: '[', 0xEA: '', 0xEB: '', 0xEC: '{', 0xED: '', 0xEE: '', 0xEF: '',
     0xF1: '⟩', 0xF2: '∫', 0xF3: '∫', 0xF4: '', 0xF5: '', 0xF6: ')', 0xF7: '', 0xF8: '', 0xF9: ']', 0xFA: '', 0xFB: '', 0xFC: '}', 0xFD: '', 0xFE: '',
 };
-/* Ngoặc lớn ghép từ nhiều mảnh (⎛⎜⎝): chỉ mảnh trên cùng thành ngoặc thường, mảnh giữa và dưới bỏ đi để không bị "((". */
 
 export function decodeSymbol(s) {
     let out = '';
@@ -112,14 +96,9 @@ export function decodeSymbol(s) {
     return out;
 }
 
-/* Phông Wingdings: dấu đầu dòng, dấu tích. */
 const DINGBAT = { 0x6C: '●', 0x6E: '■', 0x6F: '□', 0x71: '□', 0x76: '❖', 0xA7: '▪', 0xA8: '□', 0xD8: '➢', 0xE0: '→', 0xE8: '➔', 0xF0: '⇨', 0xFB: '✗', 0xFC: '✓', 0xFD: '☒', 0xFE: '☑' };
 const decodeDingbat = s => [...s].map(ch => /\s/.test(ch) ? ch : DINGBAT[byteOf(ch)] || '•').join('');
 
-/*
- * Ký tự vùng riêng U+F020–F0FF trong văn bản thường: thường là phông Symbol bị mất bảng mã.
- * Riêng dấu đầu dòng và dấu tích đứng một mình là của Wingdings (Symbol đọc nhầm thành ♣ ¬ }).
- */
 export function fixPrivateUse(s) {
     return s.replace(/(^|\n)(\s*)[\uF06C\uF06E\uF076\uF0A7\uF0B7\uF0D8\uF0E8\uF0FC](?=\s)/g, '$1$2•')
         .replace(/(?<=^|\s)[\uF0A7\uF0A8\uF0D8\uF0E8\uF0FB\uF0FC\uF0FE](?=\s|$)/g, ch => DINGBAT[ch.charCodeAt(0) - 0xF000]).replace(/[\uF020-\uF0FF]/g, ch => {
@@ -128,10 +107,8 @@ export function fixPrivateUse(s) {
     });
 }
 
-/* ---------- Nhận diện phông theo tên ---------- */
 export function fontKind(name) {
     const n = String(name || '').replace(/^[A-Z]{6}\+/, '').trim();
-    // .VnTime, .VnArial, VnTimeH-Bold… ; đuôi H là phông chữ in hoa (.VnTimeH).
     if (/^\.?Vn[A-Z0-9]/.test(n)) return { enc: 'tcvn3', upper: /H$/.test(n.split(/[,-]/)[0]) };
     if (/^VNI[-_ ]/i.test(n)) return { enc: 'vni', upper: false };
     if (/^Symbol(PS|Std)?(MT)?$|^Symbol(PS|Std)?(MT)?[-,]/i.test(n)) return { enc: 'symbol' };
@@ -147,12 +124,9 @@ export function decodeByFont(s, kind) {
     return s;
 }
 
-/* Chữ Việt chỉ có trong Unicode (ngoài Latin-1) hoặc dấu tổ hợp rời: phông cũ 1 byte không thể sinh ra các ký tự này. */
 const VN_EXT = /[\u0102\u0103\u0110\u0111\u0128\u0129\u0168\u0169\u01A0\u01A1\u01AF\u01B0\u1EA0-\u1EF9\u0300-\u0323]/;
-/* Ký tự phông cũ hay dùng nhưng không phải chữ Việt, cũng không phải ký hiệu thường gặp (° ± × ÷). */
 const LEGACY_ONLY = /[¡¢¤¥¦§¨©ª«¬®¯µ¶¸¹»¼¾ÄÅÆÇËÎÏÐÑÖØÛÜÞßäåæçëîïðñöøûüþÿ\uF0A1-\uF0FE]/;
 
-/* Chữ ghi bằng phông cũ có thật là mã cũ không? true / false / null (chưa đủ căn cứ). */
 export function isLegacyText(text, kind) {
     const s = String(text || '');
     if (VN_EXT.test(s)) return false;
@@ -161,16 +135,11 @@ export function isLegacyText(text, kind) {
     return LEGACY_ONLY.test(s) ? true : null;
 }
 
-/*
- * File có thể khai báo phông .VnTime/VNI nhưng chữ bên trong đã là Unicode (PDF có ToUnicode, Word dán chữ mới vào style cũ).
- * Từng mẩu chữ quá ngắn để biết ("cã" là "có" hay đúng là "cã"?), nên gom chữ của cả phông trong toàn file rồi mới quyết định.
- */
 export function createFontJudge({ fallback }) {
     const samples = new Map(), verdicts = new Map();
     const legacy = kind => kind && (kind.enc === 'tcvn3' || kind.enc === 'vni');
     return {
         add(font, text) { if (legacy(fontKind(font))) samples.set(font, (samples.get(font) || '') + ' ' + text); },
-        /* near: chữ cùng phông ở gần (cả đoạn văn), đáng tin hơn chữ ở xa vì một file có thể trộn hai loại. */
         decode(font, text, near = text) {
             const kind = fontKind(font);
             if (!legacy(kind)) return decodeByFont(text, kind);
@@ -181,22 +150,18 @@ export function createFontJudge({ fallback }) {
     };
 }
 
-/* Áp fn cho phần nằm ngoài công thức $...$; \$ là ký hiệu tiền tệ, không mở hay đóng công thức. */
 export function mapOutsideMath(md, fn) {
     return String(md).split(/((?<!\\)\$(?:\\[\s\S]|[^$\\])+\$)/).map((seg, i) => i % 2 ? seg : fn(seg)).join('');
 }
 
-/* Chữ trong ô bảng Markdown: | trong công thức ghi là \vert (\| của LaTeX là ‖), ngoài công thức ghi là \|. */
 export function escapeCell(text) {
     return String(text).replace(/\s*\n\s*/g, ' ').split(/((?<!\\)\$(?:\\[\s\S]|[^$\\])+\$)/)
         .map((seg, i) => i % 2 ? seg.replace(/\\\|/g, '\\Vert ').replace(/\|/g, '\\vert ').replace(/ \$$/, '$') : seg.replace(/\|/g, '\\|')).join('');
 }
 
-/* ---------- Nhận diện không cần tên phông: chấm điểm "giống âm tiết tiếng Việt" ---------- */
 const VN_VOWELS = 'aàáảãạăằắẳẵặâầấẩẫậeèéẻẽẹêềếểễệiìíỉĩịoòóỏõọôồốổỗộơờớởỡợuùúủũụưừứửữựyỳýỷỹỵ';
 const SYL = new RegExp(`^(ngh|ng|nh|ch|gh|gi|kh|ph|th|tr|qu|[bcdđghklmnpqrstvx])?[${VN_VOWELS}]{1,3}(ng|nh|ch|[cmnpt])?$`);
 const TONES = /[\u0300\u0301\u0303\u0309\u0323]/g;
-/* Cụm nguyên âm hợp lệ (đã bỏ dấu) để loại các bản giải mã sai kiểu "taứi", "hieọn". */
 const NUCLEI = new Set(('a e i o u y ai ao au ay eo eu ia ie iu oa oe oi oo ua ue ui uo uu uy ye ' +
     'ieu yeu oai oay oeo uay uoi uou uya uye uyu').split(' '));
 const plainVn = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
@@ -216,11 +181,9 @@ export function vnScore(text) {
     return { good, words };
 }
 
-/* Thử giải mã theo TCVN3 và VNI, chọn cách cho nhiều âm tiết tiếng Việt hợp lệ hơn hẳn bản gốc. */
 export function autoDecode(text) {
     const s = String(text || '');
     if (!VN_EXT.test(s)) return decodeStretch(s);
-    // Đã có chữ Việt Unicode: giữ nguyên các từ đó, chỉ xét những quãng chữ nằm giữa chúng.
     let enc = null;
     const out = s.split(/(\S+)/).reduce((acc, w, i) => {
         const keep = i % 2 === 1 && VN_EXT.test(w);
@@ -230,7 +193,6 @@ export function autoDecode(text) {
     }, []).map(p => { if (p.keep) return p.t; const r = decodeStretch(p.t); enc ||= r.enc; return r.text; }).join('');
     return { text: out, enc };
 }
-/* Phông in hoa .VnTimeH gõ "CH¦¥NG", "Tµi": chữ thường có dấu hiển thị thành chữ hoa. Từ toàn chữ hoa thì đổi cả dấu sang hoa. */
 function tcvn3Caps(s) {
     const t = decodeTcvn3(s);
     if (!/[a-z]/.test(s) && /[A-Z].*[A-Z]/s.test(s)) return t.toUpperCase();
@@ -249,7 +211,6 @@ function decodeStretch(s) {
     return { text: s, enc: null };
 }
 
-/* Chuẩn hoá cuối: dấu tổ hợp rời → chữ dựng sẵn, chữ ghép ﬁ ﬂ → fi fl, khoảng trắng lạ. */
 export function normalizeText(s) {
     return String(s || '')
         .replace(/[\uFB00-\uFB06]/g, ch => ch.normalize('NFKC'))

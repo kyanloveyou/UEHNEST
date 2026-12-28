@@ -8,7 +8,8 @@ description: Quy ước bắt buộc của chủ repo UEHNEST khi viết hoặc 
 ## 1. Không comment trong code
 - Code mới không kèm comment, dù là HTML, CSS, JS hay test.
 - Đặt tên biến và hàm đủ rõ để tự giải thích. Điều cần giải thích thì nói trong chat hoặc nội dung commit.
-- Comment cũ để nguyên. Chỉ dọn hàng loạt khi chủ repo yêu cầu.
+- Toàn bộ comment cũ trong file .js, .html, .css, .rules đã được dọn. Không thêm lại.
+- Lưu ý triển khai cần giữ lâu dài thì ghi vào README của thư mục đó.
 
 ## 2. Không xóa thứ đang hoạt động khi chưa được phép
 - Áp dụng cho tính năng, nút, trang, hàm đang dùng, dữ liệu, file và nhánh.

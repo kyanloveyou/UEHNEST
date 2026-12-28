@@ -14,7 +14,6 @@ test('biểu thức → LaTeX', () => {
     for (const bad of ['', '1+', '(1', '2 3', 'foo(1)', 'alert', null]) assert.equal(exprToTex(bad), null, String(bad));
 });
 
-/* Đọc ngược LaTeX về biểu thức rồi tính: giá trị phải bằng calc() của biểu thức gốc. */
 const back = t => {
     t = t.replace(/\\left|\\right/g, '').replace(/\\times/g, '*').replace(/\\%/g, '%');
     for (let p = ''; p !== t;) { p = t; t = t.replace(/\\dfrac\{([^{}]*)\}\{([^{}]*)\}/g, '(($1)/($2))').replace(/\\sqrt\{([^{}]*)\}/g, 'sqrt($1)').replace(/\^\{([^{}]*)\}/g, '^($1)'); }

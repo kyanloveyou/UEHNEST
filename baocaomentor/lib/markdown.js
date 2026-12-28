@@ -1,7 +1,3 @@
-/*
- * Hiển thị Markdown + công thức (KaTeX) và dò chỗ nghi lỗi trong bản trích/bản đã sửa.
- * KaTeX được truyền vào (window.katex trên trình duyệt) để module chạy được cả khi kiểm thử bằng Node.
- */
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 import { autoDecode, vnScore } from './vnfont.js';
 let KATEX = null;
@@ -21,7 +17,6 @@ function renderTex(tex, display, ctx) {
 }
 
 const INLINE_RE = new RegExp('(`[^`\\n]+`)|' + MATH_RE.source, 'g');
-/* Mã và công thức được cất vào chỗ giữ (\u0001n\u0001) trước khi xử lý chữ đậm, nghiêng, link: dấu * hay $ bên trong không bị hiểu nhầm. */
 function inline(text, ctx) {
     const kept = [];
     const keep = html => '\u0001' + (kept.push(html) - 1) + '\u0001';
@@ -40,7 +35,6 @@ function inlineText(t) {
         .replace(/\\(&gt;|[$|#*\-+_])/g, '$1');
 }
 
-/* Danh sách nhiều cấp: items [{ ind, tag, num, html, n }] liền nhau → <ul>/<ol> lồng theo độ thụt. */
 function listHtml(items) {
     const build = (k, ind) => {
         const { tag, num } = items[k], lis = [];
@@ -57,10 +51,6 @@ function listHtml(items) {
     return out;
 }
 
-/*
- * Đổi [S1], [S2; S3] trong HTML đã hiển thị thành nút nguồn. Chỉ đụng tới chữ thường: bỏ qua thuộc tính của thẻ,
- * mã (<code>, <pre>) và công thức (KaTeX), nơi [S1] là nội dung chứ không phải nhãn nguồn.
- */
 export function linkCites(html, toButton) {
     let skip = null, depth = 0;
     return String(html).split(/(<[^>]*>)/).map((tok, i) => {
@@ -74,7 +64,6 @@ export function linkCites(html, toButton) {
     }).join('');
 }
 
-/* Tách ô bảng theo dấu |, bỏ qua | nằm trong công thức $...$ và \| */
 function splitCells(line) {
     let s = line.trim();
     if (s.startsWith('|')) s = s.slice(1);
@@ -83,7 +72,6 @@ function splitCells(line) {
     const math = new RegExp(MATH_RE.source, 'y'), code = /`[^`]+`/y;
     for (let i = 0; i < s.length; i++) {
         const c = s[i];
-        // Cả cụm công thức hoặc mã trong dòng thuộc về một ô. "$" lẻ (giá tiền) không mở công thức.
         const re = c === '`' ? code : c === '$' || c === '\\' && /[([]/.test(s[i + 1] || '') ? math : null;
         if (re) { re.lastIndex = i; const m = re.exec(s); if (m) { cur += m[0].replace(/\\\|/g, '|'); i += m[0].length - 1; continue; } }
         if (c === '\\' && i + 1 < s.length) { cur += s[i + 1] === '|' ? '|' : c + s[i + 1]; i++; continue; }
@@ -112,11 +100,10 @@ export function renderMarkdown(md) {
             i = j;
             continue;
         }
-        if (t.startsWith('<!--') && !t.includes('-->')) { // ghi chú nhiều dòng: không hiện
+        if (t.startsWith('<!--') && !t.includes('-->')) {
             const j = lines.findIndex((l, k) => k > i && l.includes('-->'));
             if (j > 0) { flushPara(); flushList(); i = j; continue; }
         }
-        // Khối $$ nhiều dòng. "$$a$$ + b" trên một dòng thì để phần chữ thường xử lý.
         if (t.startsWith('$$') && !t.slice(2).includes('$$') || t === '$$') {
             flushPara(); flushList();
             const buf = [t.slice(2)]; let j = i + 1;
@@ -125,10 +112,10 @@ export function renderMarkdown(md) {
             if (j < lines.length) {
                 const at = lines[j].indexOf('$$'), rest = lines[j].slice(at + 2);
                 buf.push(...lines.slice(i + 1, j), lines[j].slice(0, at));
-                if (rest.trim()) lines[j--] = rest; // chữ đứng sau $$ vẫn được hiện
+                if (rest.trim()) lines[j--] = rest;
             } else {
                 ctx.errors.push({ line: n, tex: t, msg: 'Khối $$ không được đóng' });
-                j = i + 1; // chỉ lấy tới dòng trống, không nuốt hết phần sau của bài
+                j = i + 1;
                 while (j < lines.length && lines[j].trim()) j++;
                 buf.push(...lines.slice(i + 1, j)); j--;
             }
@@ -181,10 +168,8 @@ export function renderMarkdown(md) {
     return { html: html.join('\n'), errors: ctx.errors, tables: ctx.tables };
 }
 
-/* ==================== DÒ CHỖ NGHI LỖI ==================== */
 const count = (s, re) => (String(s || '').match(re) || []).length;
 
-/* Có \frac nào thiếu tử hoặc mẫu không (kể cả khi tử có ngoặc lồng nhau). */
 function emptyFrac(l) {
     for (const m of l.matchAll(/\\[dt]?frac(?![a-zA-Z])/g)) {
         let i = m.index + m[0].length;
@@ -207,7 +192,6 @@ export function analyze(raw, md, render, meta) {
     const add = (sev, where, line, msg) => flags.push({ sev, where, line, msg });
     const rawLines = String(raw || '').split('\n');
 
-    // --- Phía chữ trích thô ---
     const subs = [];
     rawLines.forEach((l, i) => {
         const n = i + 1;
@@ -223,7 +207,6 @@ export function analyze(raw, md, render, meta) {
         const lines = [...new Set(subs.map(s => s.n))];
         add('info', 'raw', lines[0], `Chỉ số dưới bị dính vào chữ (${subs.length} chỗ, vd ${[...new Set(subs.map(s => s.s))].slice(0, 5).join(', ')}): CF${'\u2080'} thành CF0, CFₜ thành CFt`);
     }
-    // Bảng trong chữ thô: các dòng liền nhau có ≥2 số, số giá trị mỗi dòng phải bằng nhau
     const numsIn = l => count(l.replace(/(\d)[.,](\d{3})/g, '$1$2'), /-?\d+(?:[.,]\d+)?%?/g);
     let blk = [];
     const checkBlock = () => {
@@ -238,21 +221,17 @@ export function analyze(raw, md, render, meta) {
     checkBlock();
     if (meta?.omml) add('warn', 'raw', 1, `File Word có ${meta.omml} công thức Equation: trích thô (mammoth) bỏ qua công thức, chỉ còn chữ`);
 
-    // --- Phía bản đã sửa (Markdown + LaTeX) ---
     if (md) {
         render.errors.forEach(e => add('error', 'ai', e.line, `Công thức vỡ (KaTeX): ${e.msg} — “${e.tex.slice(0, 60)}”`));
         render.tables.forEach(t => t.bad.forEach(b => add('error', 'ai', b.line, `Bảng lệch cột: dòng có ${b.cells} ô, tiêu đề ${t.width} ô`)));
         md.split('\n').forEach((l, i) => {
             const n = i + 1;
-            // Bỏ công thức hợp lệ, \$ và giá tiền ($100, 100$); $ còn lại là công thức bị cắt.
             const lone = l.replace(/`[^`]*`/g, ' ').replace(MATH_RE, ' ').replace(/\$\$/g, '').replace(/\\\$/g, '').replace(/\$(?=\s?\d[\d.,]*(?![\w^_\\]))|(\d)\s?\$(?!\w)/g, '$1');
             if (!/^\s*\|/.test(l) && count(lone, /\$/g) % 2 === 1 && !/^\s*\$\$|\$\$\s*$/.test(l)) add('error', 'ai', n, 'Dấu $ không khép: công thức bị cắt');
             if (emptyFrac(l)) add('error', 'ai', n, 'Phân số thiếu tử hoặc mẫu');
             for (const m of l.matchAll(MATH_RE)) {
                 const tex = m[1] ?? m[2] ?? m[3] ?? m[4];
                 if (/[\w)}]\s*\/\s*\(?[\w\\]+\)?\s*[\^+\-]/.test(tex) && !/\\frac/.test(tex)) add('info', 'ai', n, `Phân số viết bằng “/” dễ hiểu sai thứ tự: ${tex.slice(0, 50)}`);
-                // KaTeX không coi ngoặc tròn/vuông lệch là lỗi, nhưng thường là dấu hiệu công thức bị cắt.
-                // Khoảng nửa mở như (0, 1] là đúng.
                 const t2 = tex.replace(/\\[{}()[\]]|\\left.|\\right./g, '').replace(/[([][^()[\]]*[,;][^()[\]]*[)\]]/g, '');
                 if (count(t2, /\(/g) !== count(t2, /\)/g) || count(t2, /\[/g) !== count(t2, /\]/g)) add('error', 'ai', n, `Công thức vỡ: ngoặc không khớp — “${tex.slice(0, 60)}”`);
             }
@@ -261,11 +240,9 @@ export function analyze(raw, md, render, meta) {
             if (/\[hình \d+\]/.test(l)) add('info', 'ai', n, 'Có hình: nếu hình là công thức hay bảng thì phải nhập lại');
             if (/[\uE000-\uF8FF\uFFFD]/.test(l)) add('error', 'ai', n, 'Còn ký tự lạ chưa giải mã được');
             const plain = l.replace(MATH_RE, ' ');
-            // Chỉ xét các từ có ký tự nghi ngờ: "Ý KIẾN WACC NPV" là chữ đúng dù có nhiều từ viết tắt.
             const odd = (plain.replace(/(^|[\s\d])×(?=[\s\d]|$)/g, '$1').match(/[^\s.,;:!?()"“”]*[µ¸¹»¼½¾ÆÇÈÉÊËÌÎÏÐÑÒÓÔÕÖ×ØÜÝÞß][^\s.,;:!?()"“”]*/g) || []);
             if (odd.length && odd.filter(w => !vnScore(w).good).length > odd.length * 0.4) add('warn', 'ai', n, 'Có thể còn chữ phông cũ chưa giải mã');
         });
-        // Công thức nhiều tầng bị tách dòng (code đọc PDF báo về): chỉ vào đúng dòng trong bản đã sửa
         const mdLines = md.split('\n');
         for (const t of meta?.brokenMath || []) {
             const n = mdLines.findIndex(l => l.trim() === String(t).trim());
@@ -274,8 +251,6 @@ export function analyze(raw, md, render, meta) {
         if (meta?.truncated) add('warn', 'ai', md.split('\n').length, 'Bản đã sửa bị cắt do quá dài (thiếu phần cuối file)');
     }
 
-    // --- So ký hiệu giữa hai bên ---
-    // "_" trong tên file, link không phải chỉ số dưới. Hai bản lọc như nhau để so được với nhau.
     const noNames = s => String(s || '').replace(/https?:\S+|\S+\.(?:docx?|pdf|xlsx?|pptx?|txt|md|png|jpe?g)\b/gi, ' ');
     const rawText = noNames(raw), mdText = noNames(md);
     const sym = [
