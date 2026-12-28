@@ -1758,65 +1758,6 @@
         </div>
     </div>
 
-    <div id="format-selection-modal"
-        class="hidden fixed inset-0 z-[130] flex items-center justify-center pointer-events-auto bg-slate-900/90 backdrop-blur-sm transition-opacity duration-300">
-        <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl p-6 sm:p-7 max-w-md w-full shadow-xl relative mx-4">
-            <button class="absolute top-4 right-4 w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
-                onclick="window.closeFormatSelectionModal()"><i class="fa-solid fa-xmark text-lg"></i></button>
-            <h3 class="text-xl font-bold text-slate-900 dark:text-white mb-1"><i
-                    class="fa-solid fa-sliders text-[#005f69] dark:text-teal-400 mr-2"></i>Cấu trúc Đề thi chuẩn</h3>
-            <p class="text-slate-500 dark:text-slate-400 text-xs sm:text-sm mb-3.5">Chọn định dạng đề thi tương ứng với quy chuẩn đánh giá của học phần.</p>
-            <div class="flex items-center justify-between px-3.5 py-2.5 mb-4 rounded-xl bg-slate-100/80 dark:bg-slate-900/80 border border-slate-200/80 dark:border-slate-700/80">
-                <div class="text-left pr-2">
-                    <div class="text-xs font-semibold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
-                        <i class="fa-solid fa-forward-fast text-[#005f69] dark:text-teal-400"></i> Tự động chuyển câu khi thi
-                    </div>
-                    <div class="text-[11px] text-slate-500 dark:text-slate-400">Tự sang câu tiếp theo sau khi chọn đáp án</div>
-                </div>
-                <button id="switch-exam-autonext" type="button" role="switch" aria-checked="true" data-ux-sync="autonext" aria-label="Tự động chuyển câu khi thi"
-                    onclick="window.toggleUXPreference('autonext', this)"
-                    class="liquid-glass-switch liquid-glass-switch--sm">
-                    <span class="liquid-glass-thumb"></span>
-                </button>
-            </div>
-            <div class="space-y-2.5">
-                <button onclick="window.startCustomRandomQuiz(50, 60)"
-                    class="w-full p-3.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-[#005f69] rounded-xl flex items-center transition-all group">
-                    <div class="w-10 h-10 bg-[#e6f4f5] dark:bg-teal-950/70 rounded-lg flex items-center justify-center text-[#005f69] dark:text-teal-400 mr-3.5 shrink-0">
-                        <i class="fa-solid fa-chart-line text-base"></i>
-                    </div>
-                    <div class="text-left flex-1">
-                        <h4 class="text-slate-900 dark:text-white font-semibold text-sm">Đề đầy đủ</h4>
-                        <p class="text-slate-500 dark:text-slate-400 text-xs">50 câu trắc nghiệm • Thời gian: 60 phút</p>
-                    </div>
-                    <i class="fa-solid fa-chevron-right text-xs text-slate-400 group-hover:text-[#005f69]"></i>
-                </button>
-                <button onclick="window.startCustomRandomQuiz(40, 60)"
-                    class="w-full p-3.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-[#005f69] rounded-xl flex items-center transition-all group">
-                    <div class="w-10 h-10 bg-blue-50 dark:bg-blue-950/70 rounded-lg flex items-center justify-center text-[#0056d2] dark:text-blue-400 mr-3.5 shrink-0">
-                        <i class="fa-solid fa-calculator text-base"></i>
-                    </div>
-                    <div class="text-left flex-1">
-                        <h4 class="text-slate-900 dark:text-white font-semibold text-sm">Đề vừa</h4>
-                        <p class="text-slate-500 dark:text-slate-400 text-xs">40 câu trắc nghiệm • Thời gian: 60 phút</p>
-                    </div>
-                    <i class="fa-solid fa-chevron-right text-xs text-slate-400 group-hover:text-[#005f69]"></i>
-                </button>
-                <button onclick="window.startCustomRandomQuiz(30, 30)"
-                    class="w-full p-3.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-[#005f69] rounded-xl flex items-center transition-all group">
-                    <div class="w-10 h-10 bg-indigo-50 dark:bg-indigo-950/70 rounded-lg flex items-center justify-center text-indigo-600 dark:text-indigo-400 mr-3.5 shrink-0">
-                        <i class="fa-solid fa-brain text-base"></i>
-                    </div>
-                    <div class="text-left flex-1">
-                        <h4 class="text-slate-900 dark:text-white font-semibold text-sm">Đề ngắn</h4>
-                        <p class="text-slate-500 dark:text-slate-400 text-xs">30 câu trắc nghiệm • Thời gian: 30 phút</p>
-                    </div>
-                    <i class="fa-solid fa-chevron-right text-xs text-slate-400 group-hover:text-[#005f69]"></i>
-                </button>
-            </div>
-        </div>
-    </div>
-
     <div id="global-search-modal"
         class="hidden fixed inset-0 z-[270] flex items-center justify-center pointer-events-auto bg-slate-900/90 backdrop-blur-sm transition-opacity duration-300 py-6 px-4">
         <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl w-full max-w-5xl max-h-[90vh] flex flex-col shadow-2xl relative overflow-hidden">
@@ -2518,15 +2459,30 @@
                 <div class="lms-acts"><button type="button" class="lms-btn" onclick="event.stopPropagation(); window.startMistakesRoom()">Ôn lại</button></div>
             </div>
 
-            <div class="lms-sec">Thi thử <small>Đo lại khi đã ôn xong</small></div>
-            <p class="lms-note"><i class="fa-solid fa-circle-info mr-1"></i>Học phần chưa có đề gốc. Đề thi thử được trộn ngẫu nhiên từ ngân hàng câu hỏi, mỗi lần làm là một đề mới.</p>
-            <div class="lms-row" onclick="window.openFormatSelectionModal()">
+            <div id="exam-block">
+            <div class="lms-sec">Thi thử <small>Có đồng hồ, mỗi lần một đề khác</small></div>
+            <div class="lms-row" onclick="window.startSubjectExam()">
                 <i class="lms-ic fa-regular fa-file-lines" aria-hidden="true"></i>
                 <div class="b">
-                    <button type="button" class="lms-link" onclick="event.stopPropagation(); window.openFormatSelectionModal()">Đề thi thử ngẫu nhiên</button>
-                    <div class="lms-meta" id="lms-random-meta">Trộn từ toàn bộ chương · có đồng hồ đếm ngược</div>
+                    <button type="button" class="lms-link" id="exam-title" onclick="event.stopPropagation(); window.startSubjectExam()">Đề thi thử</button>
+                    <div class="lms-meta" id="exam-meta" aria-live="polite"></div>
                 </div>
-                <div class="lms-acts"><button type="button" class="lms-btn pri ueh-keep-white" onclick="event.stopPropagation(); window.openFormatSelectionModal()"><i class="fa-solid fa-play mr-1.5 text-xs"></i>Bắt đầu</button></div>
+                <div class="lms-acts"><button type="button" class="lms-btn pri ueh-keep-white" onclick="event.stopPropagation(); window.startSubjectExam()"><i class="fa-solid fa-play mr-1.5 text-xs"></i>Vào thi</button></div>
+            </div>
+            <button type="button" id="exam-ask-ai" hidden class="text-sm font-semibold underline underline-offset-4 text-[#005f69] dark:text-teal-300 py-2" onclick="window.askExamFormat()">Để AI chọn định dạng cho môn này</button>
+            <div class="flex items-center justify-between px-3.5 py-2.5 mt-2 rounded-xl bg-slate-100/80 dark:bg-slate-900/80 border border-slate-200/80 dark:border-slate-700/80">
+                <div class="text-left pr-2">
+                    <div class="text-xs font-semibold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
+                        <i class="fa-solid fa-forward-fast text-[#005f69] dark:text-teal-400"></i> Tự động chuyển câu khi thi
+                    </div>
+                    <div class="text-[11px] text-slate-500 dark:text-slate-400">Tự sang câu tiếp theo sau khi chọn đáp án</div>
+                </div>
+                <button id="switch-exam-autonext" type="button" role="switch" aria-checked="true" data-ux-sync="autonext" aria-label="Tự động chuyển câu khi thi"
+                    onclick="window.toggleUXPreference('autonext', this)"
+                    class="liquid-glass-switch liquid-glass-switch--sm">
+                    <span class="liquid-glass-thumb"></span>
+                </button>
+            </div>
             </div>
 
             <div class="lms-sec">Luyện tập theo chương <small>Có giải thích sau mỗi câu, không tính giờ</small></div>
@@ -3733,9 +3689,7 @@
             const container = document.getElementById('chapters-container'); container.innerHTML = '';
 
             const crumbSub = document.getElementById('lms-crumb-subject'); if (crumbSub) crumbSub.innerText = subjectName;
-            const totalQ = moduleData.chapters.reduce((n, c) => n + ((c.questions || []).length), 0);
-            const randMeta = document.getElementById('lms-random-meta');
-            if (randMeta) randMeta.innerText = `Trộn từ ${totalQ} câu của ${moduleData.chapters.length} chương · có đồng hồ đếm ngược · chọn cấu trúc đề khi bắt đầu`;
+            loadExamFormat(subjectName, moduleData.chapters);
             const canDelete = ['admin', 'main_admin'].includes(userRole);
 
             moduleData.chapters.forEach((chapter, index) => {
@@ -3759,11 +3713,37 @@
         }
 
         window.backToDashboardFromLevels = function () { window.toggleVisibility(['level-selection-section'], ['dashboard-section']); }
-        window.openFormatSelectionModal = function () { document.getElementById('format-selection-modal').classList.remove('hidden'); }
-        window.closeFormatSelectionModal = function () { document.getElementById('format-selection-modal').classList.add('hidden'); }
+        let examPick = null;
+        function paintExam(pick, fmt) {
+            if (examPick !== pick) return;
+            pick.fmt = fmt;
+            document.getElementById('exam-title').textContent = `Đề thi thử: ${fmt.label}, ${fmt.minutes} phút`;
+            document.getElementById('exam-meta').textContent = fmt.meta;
+            document.getElementById('exam-ask-ai').hidden = fmt.by !== 'rule';
+        }
+        async function loadExamFormat(subject, chapters, key = window.userApiKey || readAIStorage('sessionStorage', 'gemini_key') || '') {
+            examPick?.abort.abort();
+            const pick = examPick = { fmt: null, abort: new AbortController() };
+            document.getElementById('exam-title').textContent = 'Đề thi thử'; document.getElementById('exam-meta').textContent = 'Đang lấy định dạng của môn…';
+            document.getElementById('exam-ask-ai').hidden = true;
+            pick.ready = import('/giasuai/chonde.js').then(m => m.pickFormat({ subject, chapters, key, storage: localStorage, signal: pick.abort.signal, paint: fmt => paintExam(pick, fmt) }))
+                .catch(e => { console.error('[Thi thử]', e); paintExam(pick, { by: 'none', n: 50, minutes: 60, label: 'tối đa 50 câu', meta: 'Bốc ngẫu nhiên từ ngân hàng đề UEHNEST' }); });
+        }
+        window.askExamFormat = async function () {
+            const subject = currentSubject, key = await window.ensureUserApiKey();
+            if (subject !== currentSubject) return;
+            if (key) loadExamFormat(subject, questionDatabase[subject].chapters, key); else window.openAIConfigModal();
+        }
+        window.startSubjectExam = async function () {
+            const pick = examPick; if (!pick) return;
+            if (!pick.fmt) await pick.ready;
+            if (pick !== examPick || document.getElementById('level-selection-section').classList.contains('hidden')) return;
+            pick.abort.abort();
+            if (pick.fmt.kind === 'thongke') window.startThongKeExam(); else window.startCustomRandomQuiz(pick.fmt.n, pick.fmt.minutes);
+        }
 
         window.startCustomRandomQuiz = function (limit, timeLimitMins = 60) {
-            window.lastRandomLimit = limit; window.lastRandomTime = timeLimitMins; window.closeFormatSelectionModal();
+            window.lastRandomLimit = limit; window.lastRandomTime = timeLimitMins;
             let allQ = []; questionDatabase[currentSubject].chapters.forEach(c => { allQ = allQ.concat(c.questions); });
             if (allQ.length === 0) return;
             for (let i = allQ.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1));[allQ[i], allQ[j]] = [allQ[j], allQ[i]]; }
@@ -3780,7 +3760,7 @@
         }
 
         window.startThongKeExam = function () {
-            window.closeFormatSelectionModal(); const subjectData = questionDatabase[currentSubject];
+            const subjectData = questionDatabase[currentSubject];
             if (!subjectData || !subjectData.chapters || subjectData.chapters.length < 2) return alert("Ông phải dùng Tool Nạp Đề để bơm 'Chương 1' (Trắc nghiệm) và 'Chương 2' (Tự luận) trước nhé!");
 
             let tnPool = [...subjectData.chapters[0].questions];
@@ -5479,7 +5459,7 @@
                     toast: (t, k) => window.KDX?.toast(t, k),
                     getKey: () => window.ensureUserApiKey(), openKey: () => window.openAIConfigModal(),
                     openTeach: (name, ch, id) => window.openVa('giang', name, ch, id), openPlan: name => window.openVa('onthi', name),
-                    openMock: name => { closeVaView(); window.toggleVisibility(['onthi-section'], []); window.openModule(name); window.scrollTo({ top: 0 }); window.openFormatSelectionModal(); }
+                    openMock: name => { closeVaView(); window.toggleVisibility(['onthi-section'], []); window.openModule(name); document.getElementById('exam-block').scrollIntoView({ block: 'center' }); }
                 });
             } catch (e) {
                 if (va !== slot) return;
