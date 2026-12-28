@@ -77,6 +77,11 @@ async function mentorPage(env, request, url) {
 export async function onRequest(context) {
   const { request, env, next } = context;
   const url = new URL(request.url);
+  if (url.hostname === 'www.uehnest.id.vn') {
+    url.protocol = 'https:';
+    url.hostname = 'uehnest.id.vn';
+    return Response.redirect(url.toString(), 301);
+  }
   let path;
   try { path = decodeURIComponent(url.pathname); } catch { return notFound(); }
   if (unsafePath(path)) return notFound();
@@ -115,7 +120,7 @@ export async function onRequest(context) {
   }
 
   if (/^\/ueh-dashboard(\.html)?\/?$/i.test(path)) {
-    return Response.redirect(new URL('/' + url.search, url).toString(), 302);
+    return Response.redirect(new URL('/' + url.search, url).toString(), 301);
   }
 
   if (BLOCKED_PREFIXES.some((p) => under(path, p)) || BLOCKED_FILE.test(path)) {

@@ -26,3 +26,10 @@ test('middleware: các trang thật vẫn mở được', async () => {
     assert.equal(await go('/'), 'NEXT');
     assert.equal(await go('/assets/' + encodeURIComponent('ảnh bìa 1.png')), 'NEXT');
 });
+
+test('middleware: www và đường dẫn dashboard cũ chuyển hẳn về một địa chỉ', async () => {
+    const at = async u => { const r = await onRequest({ request: new Request(u), env: {}, next: async () => new Response('NEXT') }); return [r.status, r.headers.get('location')]; };
+    assert.deepEqual(await at('https://www.uehnest.id.vn/dieu-khoan?a=1'), [301, 'https://uehnest.id.vn/dieu-khoan?a=1']);
+    assert.deepEqual(await at('https://uehnest.id.vn/ueh-dashboard.html'), [301, 'https://uehnest.id.vn/']);
+    assert.equal((await at('https://uehnest.id.vn/robots.txt'))[0], 200);
+});

@@ -5,439 +5,187 @@
     <meta name="google-site-verification" content="wdeP8djmwksQZR5VIysWIaZxwBQUdhoWb9b_6fytFYw" />
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>UEHNEST - Nền tảng học tập cho Tân sinh viên</title>
-    <meta name="description"
-        content="Kho tài liệu học tập chọn lọc và đề thi thử dành riêng cho tân sinh viên các trường Đại học tại TP.HCM.">
+    <title>UEHNEST: Ôn thi cho sinh viên UEH, tìm đúng chỗ bạn hiểu nhầm</title>
+    <meta name="description" content="UEHNEST giúp sinh viên UEH ôn thi: tìm điểm mù kiến thức, giảng lại cho linh vật và làm đề thi thử có tính giờ từ ngân hàng câu hỏi. Đang mở môn Kinh tế vi mô.">
+    <link rel="canonical" href="https://uehnest.id.vn/">
 
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://uehnest.id.vn/">
     <meta property="og:site_name" content="UEHNEST">
-    <meta property="og:title" content="UEHNEST - Nền tảng học tập & Đề thi thử Đại học">
-    <meta property="og:description"
-        content="Khám phá kho tài liệu chuẩn hóa, ngân hàng trắc nghiệm và lộ trình vượt môn dành cho Tân sinh viên.">
-
+    <meta property="og:title" content="UEHNEST: Ôn thi cho sinh viên UEH">
+    <meta property="og:description" content="Tìm chỗ bạn tưởng đã hiểu mà chưa, vá từng chỗ rồi đo lại bằng đề thi thử có tính giờ.">
     <meta property="og:image" content="https://uehnest.id.vn/thumbnail.jpg">
     <meta property="og:image:secure_url" content="https://uehnest.id.vn/thumbnail.jpg">
-    <meta property="og:image:type" content="image/jpg">
+    <meta property="og:image:type" content="image/jpeg">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
-
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="UEHNEST - Nền tảng học tập & Đề thi thử Đại học">
-    <meta name="twitter:description"
-        content="Khám phá kho tài liệu chuẩn hóa, ngân hàng trắc nghiệm và lộ trình vượt môn dành cho Tân sinh viên.">
+    <meta name="twitter:title" content="UEHNEST: Ôn thi cho sinh viên UEH">
+    <meta name="twitter:description" content="Tìm chỗ bạn tưởng đã hiểu mà chưa, vá từng chỗ rồi đo lại bằng đề thi thử có tính giờ.">
     <meta name="twitter:image" content="https://uehnest.id.vn/thumbnail.jpg">
     <link rel="icon" type="image/png"
         href="https://i.postimg.cc/9fgDpdF5/1776075834980-2202291857259398329-8487023581297031406-02250df9bc64ad0e40f1a5e07ce16c19.jpg">
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"UEHNEST","url":"https://uehnest.id.vn/","inLanguage":"vi"}</script>
 
-    <noscript><meta http-equiv="refresh" content="0; url=/dp2c64b1t9oetqwe"></noscript>
-
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script>
         (function () {
             try {
-                var savedTheme = localStorage.getItem('uehnest_theme');
-                var html = document.documentElement;
-                if (savedTheme === 'dark') {
-                    html.classList.add('dark');
-                    html.setAttribute('data-theme', 'dark');
-                } else {
-                    html.classList.remove('dark');
-                    html.setAttribute('data-theme', 'light');
-                }
+                if (localStorage.getItem('uehnest_theme') === 'dark') document.documentElement.classList.add('dark');
             } catch (e) { }
         })();
-
-        window.UEHNEST_SCHOOLS = {
-            ueh: { id: 'ueh', name: 'Đại học Kinh tế TP.HCM (UEH)', url: '/dp2c64b1t9oetqwe', active: true }
-        };
-        window.UEHNEST_DEFAULT_SCHOOL = 'ueh';
-
-        (function () {
-            try {
-                var params = new URLSearchParams(window.location.search || '');
-                var portalMode = params.get('portal');
-                var schoolParam = (params.get('school') || '').trim().toLowerCase();
-                var schools = window.UEHNEST_SCHOOLS || {};
-                var defaultKey = window.UEHNEST_DEFAULT_SCHOOL || 'ueh';
-                var selected = (schoolParam && Object.prototype.hasOwnProperty.call(schools, schoolParam) && schools[schoolParam] && schools[schoolParam].active)
-                    ? schools[schoolParam]
-                    : schools[defaultKey];
-
-                var targetUrl = (selected && selected.url) ? selected.url : '/dp2c64b1t9oetqwe';
-                window.UEHNEST_PORTAL_MODE = portalMode === 'select' ? 'select' : 'redirect';
-                window.UEHNEST_TARGET_URL = targetUrl + (window.location.search || '') + (window.location.hash || '');
-
-                if (window.UEHNEST_PORTAL_MODE !== 'select') {
-                    window.location.replace(window.UEHNEST_TARGET_URL);
-                }
-            } catch (e) {
-                window.UEHNEST_PORTAL_MODE = 'redirect';
-                window.UEHNEST_TARGET_URL = '/dp2c64b1t9oetqwe';
-                window.location.replace('/dp2c64b1t9oetqwe');
-            }
-        })();
     </script>
-
+    <link rel="stylesheet" href="/assets/phap-ly.css">
     <style>
-        :root,
-        :root[data-theme="light"] {
-            --ux-bg: #F4F2EE;
-            --ux-surface: #FFFFFF;
-            --ux-surface-2: #F5F3EF;
-            --ux-ink: #16151B;
-            --ux-ink-2: #57535F;
-            --ux-ink-3: #8E8A97;
-            --ux-line: rgba(22, 21, 27, 0.09);
-            --ux-line-2: rgba(22, 21, 27, 0.17);
-            --ux-accent: #6A57F2;
-            --ux-accent-soft: rgba(106, 87, 242, 0.12);
-            --ux-mint: #119C72;
-            --ux-mint-soft: rgba(17, 156, 114, 0.12);
-            --ueh-primary: #005f69;
-            --ueh-accent: #f26f21;
-            --ux-shadow: rgba(40, 30, 80, 0.12);
-        }
-
-        html.dark,
-        :root[data-theme="dark"] {
-            --ux-bg: #07080D;
-            --ux-surface: #13141C;
-            --ux-surface-2: #1A1B25;
-            --ux-ink: #F4F0E8;
-            --ux-ink-2: rgba(244, 240, 232, 0.68);
-            --ux-ink-3: rgba(244, 240, 232, 0.42);
-            --ux-line: rgba(255, 255, 255, 0.08);
-            --ux-line-2: rgba(255, 255, 255, 0.16);
-            --ux-accent: #B7A4FF;
-            --ux-accent-soft: rgba(183, 164, 255, 0.15);
-            --ux-mint: #7EE8C0;
-            --ux-mint-soft: rgba(126, 232, 192, 0.14);
-            --ueh-primary: #2bb3c0;
-            --ueh-accent: #ff8c42;
-            --ux-shadow: rgba(0, 0, 0, 0.45);
-        }
-
-        * {
-            box-sizing: border-box;
-        }
-
-        html,
-        body {
-            margin: 0;
-            padding: 0;
-            min-height: 100%;
-            background-color: var(--ux-bg);
-            color: var(--ux-ink);
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, "Plus Jakarta Sans", Roboto, sans-serif;
-            -webkit-font-smoothing: antialiased;
-        }
-
-        .portal-shell {
-            min-height: 100vh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 24px;
-            background:
-                radial-gradient(640px 360px at 50% 0%, var(--ux-accent-soft), transparent 70%),
-                var(--ux-bg);
-        }
-
-        .portal-card {
-            width: 100%;
-            max-width: 460px;
-            background: var(--ux-surface);
-            border: 1px solid var(--ux-line);
-            border-radius: 20px;
-            padding: 28px;
-            box-shadow: 0 18px 42px -22px var(--ux-shadow);
-        }
-
-        .portal-card.is-selector {
-            max-width: 640px;
-        }
-
-        .portal-kicker {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            padding: 5px 11px;
-            border-radius: 999px;
-            background: var(--ux-surface-2);
-            border: 1px solid var(--ux-line);
-            color: var(--ux-ink-2);
-            font-size: 11px;
-            font-weight: 700;
-            letter-spacing: 0.08em;
-            text-transform: uppercase;
-        }
-
-        .portal-dot {
-            width: 7px;
-            height: 7px;
-            border-radius: 999px;
-            background: var(--ux-mint);
-            animation: portalPulse 1.4s ease-in-out infinite;
-        }
-
-        @keyframes portalPulse {
-            0%, 100% { opacity: 1; transform: scale(1); }
-            50% { opacity: 0.45; transform: scale(0.82); }
-        }
-
-        .portal-title {
-            margin: 16px 0 6px;
-            font-size: 22px;
-            font-weight: 800;
-            letter-spacing: -0.02em;
-            line-height: 1.25;
-        }
-
-        .portal-subtitle {
-            margin: 0;
-            font-size: 14px;
-            line-height: 1.55;
-            color: var(--ux-ink-2);
-        }
-
-        .portal-actions {
-            margin-top: 22px;
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            gap: 10px;
-        }
-
-        .portal-btn {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-            padding: 11px 18px;
-            border-radius: 12px;
-            background: var(--ueh-primary);
-            color: #FFFFFF;
-            font-size: 14px;
-            font-weight: 600;
-            text-decoration: none;
-            border: none;
-            cursor: pointer;
-            transition: transform 0.18s cubic-bezier(.34, 1.45, .64, 1), opacity 0.18s ease;
-        }
-
-        .portal-btn:hover {
-            transform: translateY(-1px);
-            opacity: 0.94;
-        }
-
-        .portal-btn-ghost {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            padding: 10px 14px;
-            border-radius: 12px;
-            background: var(--ux-surface-2);
-            color: var(--ux-ink-2);
-            border: 1px solid var(--ux-line);
-            font-size: 13px;
-            font-weight: 600;
-            text-decoration: none;
-            cursor: pointer;
-        }
-
-        .portal-btn-ghost:hover {
-            border-color: var(--ux-line-2);
-            color: var(--ux-ink);
-        }
-
-        .school-grid {
-            margin-top: 20px;
-            display: grid;
-            grid-template-columns: 1fr;
-            gap: 12px;
-        }
-
-        @media (min-width: 560px) {
-            .school-grid {
-                grid-template-columns: repeat(2, minmax(0, 1fr));
-            }
-        }
-
-        .school-item {
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-            gap: 12px;
-            padding: 16px;
-            border-radius: 14px;
-            background: var(--ux-surface-2);
-            border: 1px solid var(--ux-line);
-            text-decoration: none;
-            color: var(--ux-ink);
-            transition: border-color 0.18s ease, transform 0.18s cubic-bezier(.34, 1.45, .64, 1);
-        }
-
-        a.school-item:hover {
-            border-color: var(--ueh-primary);
-            transform: translateY(-2px);
-        }
-
-        .school-item.is-placeholder {
-            opacity: 0.72;
-            border-style: dashed;
-        }
-
-        .school-badge {
-            display: inline-flex;
-            align-self: flex-start;
-            padding: 3px 9px;
-            border-radius: 999px;
-            font-size: 11px;
-            font-weight: 700;
-            background: var(--ux-mint-soft);
-            color: var(--ux-mint);
-        }
-
-        .school-badge.is-soon {
-            background: var(--ux-accent-soft);
-            color: var(--ux-accent);
-        }
-
-        .school-name {
-            font-size: 15px;
-            font-weight: 700;
-            line-height: 1.35;
-        }
-
-        .school-meta {
-            font-size: 12px;
-            color: var(--ux-ink-3);
-        }
-
-        .portal-header-row {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-        }
-
-        .hidden {
-            display: none !important;
-        }
+        :root { --soft: #F3F6F6; --bad: #B4232F; --good: #0B7A53; }
+        html.dark { --soft: #181C1F; --bad: #FF9AA2; --good: #74D9AE; }
+        .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 24px; border-radius: 8px; background: #005f69; color: #fff; font: inherit; font-weight: 600; text-decoration: none; border: 0; }
+        .btn:hover { background: #004850; }
+        .page { padding-bottom: 72px; }
+        .top { display: grid; gap: 48px; align-items: center; }
+        .top h1 { margin-bottom: 20px; }
+        .lead { font-size: 18px; color: var(--ink-2); margin-bottom: 28px; max-width: 34em; }
+        .small { font-size: 14px; color: var(--ink-2); margin: 16px 0 0; }
+        .try { background: var(--soft); border-radius: 12px; padding: 28px; }
+        .try h2 { font-size: 18px; margin: 0 0 14px; line-height: 1.5; }
+        .try .tag { color: var(--ink-2); font-size: 14px; margin: 0 0 6px; }
+        .try button { font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; min-height: 46px; padding: 10px 14px; cursor: pointer; }
+        .try button:hover:not(:disabled), .try button[aria-pressed="true"] { border-color: var(--brand); }
+        .try button[aria-pressed="true"] { box-shadow: inset 0 0 0 1px var(--brand); font-weight: 600; }
+        .try button:focus-visible, .btn:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
+        .try button:disabled { cursor: default; }
+        .opts { display: grid; gap: 8px; }
+        .opts button { text-align: left; }
+        .sure { margin-top: 20px; }
+        .sure p { margin-bottom: 8px; font-weight: 600; }
+        .sure div { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+        .out { margin-top: 20px; border-top: 1px solid var(--line); padding-top: 18px; }
+        .out strong { display: block; font-size: 18px; margin-bottom: 4px; }
+        .out .bad { color: var(--bad); }
+        .out .good { color: var(--good); }
+        .out p { margin-bottom: 10px; }
+        .sect { border-top: 1px solid var(--line); margin-top: 72px; padding-top: 48px; }
+        .sect > h2 { font-size: 28px; margin: 0 0 28px; }
+        .steps { counter-reset: s; list-style: none; padding: 0; margin: 0; display: grid; gap: 28px; }
+        .steps li { counter-increment: s; margin: 0; }
+        .steps h3::before { content: counter(s) ". "; color: var(--brand); }
+        .steps h3 { margin: 0 0 6px; font-size: 18px; }
+        .steps p, .list p { margin: 0; color: var(--ink-2); }
+        .list { display: grid; gap: 28px; }
+        .list h3 { margin: 0 0 6px; font-size: 18px; }
+        .end { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px 40px; }
+        .end h2 { margin: 0 0 6px; }
+        .end p { margin: 0; color: var(--ink-2); max-width: 38em; }
+        @media (min-width: 720px) { .steps, .list { grid-template-columns: repeat(2, 1fr); gap: 32px 56px; } }
+        @media (min-width: 960px) { .top { grid-template-columns: 1fr 1fr; gap: 72px; } .top h1 { font-size: 46px; } .steps { grid-template-columns: repeat(4, 1fr); gap: 32px; } }
+        @media (max-width: 479px) { .try { padding: 20px; } .top .btn { width: 100%; } }
     </style>
 </head>
 
 <body>
-    <main class="portal-shell">
-        <section id="redirect-view" class="portal-card" aria-live="polite">
-            <div class="portal-kicker">
-                <span class="portal-dot" aria-hidden="true"></span>
-                <span>UEHNEST · Lucian Labs</span>
+    <header>
+        <div class="bar"><a href="/">UEHNEST</a><a href="/dp2c64b1t9oetqwe">Đăng nhập</a></div>
+    </header>
+
+    <main class="page">
+        <div class="top">
+            <div>
+                <h1>Tìm chỗ bạn tưởng đã hiểu, trước khi vào phòng thi</h1>
+                <p class="lead">UEHNEST là trang ôn thi cho sinh viên Đại học Kinh tế TP.HCM (UEH). Bạn trả lời câu hỏi và cho biết mình chắc tới đâu. Câu nào chắc mà vẫn sai chính là chỗ cần ôn trước.</p>
+                <a class="btn" href="/dp2c64b1t9oetqwe">Vào học ngay</a>
+                <p class="small">Đang mở môn Kinh tế vi mô. Bản thử nghiệm, chưa thu phí.</p>
             </div>
-            <h1 class="portal-title">Đang chuyển hướng đến Dashboard UEH</h1>
-            <p class="portal-subtitle">
-                Hệ thống đang đưa bạn vào không gian học tập UEHNEST cho Đại học Kinh tế TP.HCM (UEH).
-            </p>
-            <div class="portal-actions">
-                <a id="fallback-redirect-link" class="portal-btn" href="/dp2c64b1t9oetqwe">
-                    Mở UEH Dashboard ngay
-                </a>
-                <a class="portal-btn-ghost" href="?portal=select">Chọn trường</a>
+
+            <section class="try" aria-labelledby="try-q">
+                <p class="tag">Thử một câu Kinh tế vi mô</p>
+                <h2 id="try-q">Giá cà phê tăng, các yếu tố khác không đổi. Điều gì xảy ra với cà phê?</h2>
+                <div class="opts" id="opts">
+                    <button type="button" aria-pressed="false">Cầu giảm</button>
+                    <button type="button" aria-pressed="false">Lượng cầu giảm</button>
+                    <button type="button" aria-pressed="false">Cung giảm</button>
+                    <button type="button" aria-pressed="false">Lượng cung giảm</button>
+                </div>
+                <div class="sure" id="sure" hidden>
+                    <p>Bạn chắc tới đâu?</p>
+                    <div><button type="button">Chắc</button><button type="button">Hơi ngờ</button><button type="button">Đoán</button></div>
+                </div>
+                <div class="out" id="out" role="status" hidden></div>
+            </section>
+        </div>
+
+        <section class="sect">
+            <h2>Cách ôn với UEHNEST</h2>
+            <ol class="steps">
+                <li><h3>Tìm điểm mù</h3><p>Làm một lượt câu hỏi, chọn đáp án và mức độ chắc chắn. Điểm mù là câu bạn chắc nhưng làm sai.</p></li>
+                <li><h3>Giảng lại</h3><p>Linh vật mắc đúng lỗi của bạn. Bạn giải thích cho nó hiểu vì sao đáp án đó sai.</p></li>
+                <li><h3>Ôn mỗi ngày</h3><p>Nhập ngày thi và thời gian rảnh, bạn nhận một gói ôn vừa đủ. Câu sai được hỏi lại vào ngày khác.</p></li>
+                <li><h3>Thi thử</h3><p>Làm đề có tính giờ, câu hỏi bốc ngẫu nhiên từ ngân hàng đề. Mỗi lần thi là một đề khác.</p></li>
+            </ol>
+        </section>
+
+        <section class="sect">
+            <h2>Trong UEHNEST có gì</h2>
+            <div class="list">
+                <div><h3>Luyện tập theo chương</h3><p>Câu hỏi trắc nghiệm có lời giải thích, không tính giờ, lưu điểm cao nhất của từng chương.</p></div>
+                <div><h3>Gia sư AI</h3><p>Hỏi bài, gửi ảnh đề hoặc tài liệu của bạn để được giải từng bước. Bạn dùng Gemini API key của riêng mình.</p></div>
+                <div><h3>Kho tài liệu</h3><p>Tài liệu môn học do sinh viên chia sẻ và được duyệt trước khi đăng.</p></div>
+                <div><h3>Lịch thi</h3><p>Ghi lịch thi và hạn nộp để biết còn bao nhiêu ngày để ôn.</p></div>
             </div>
         </section>
 
-        <section id="selector-view" class="portal-card is-selector hidden">
-            <div class="portal-header-row">
-                <div class="portal-kicker">
-                    <span class="portal-dot" aria-hidden="true"></span>
-                    <span>UEHNEST · Multi-School Portal</span>
-                </div>
-                <button id="portal-theme-btn" type="button" class="portal-btn-ghost">Đổi giao diện</button>
-            </div>
-            <h1 class="portal-title">Chọn không gian học tập theo trường</h1>
-            <p class="portal-subtitle">
-                Chọn trường Đại học đang hoạt động bên dưới để truy cập kho tài liệu, đề thi thử và Academic Workbench.
-            </p>
-            <div id="school-grid" class="school-grid"></div>
+        <section class="sect" id="truong">
+            <h2>Trường đang hỗ trợ</h2>
+            <p>UEHNEST hiện dành cho Đại học Kinh tế TP.HCM (UEH). Các trường khác sẽ được mở sau. UEHNEST do sinh viên xây dựng, không phải trang chính thức của UEH.</p>
+        </section>
+
+        <section class="sect end">
+            <div><h2>Bắt đầu với 10 câu</h2><p>Tạo tài khoản, chọn Ôn thi và làm lượt chẩn đoán đầu tiên để xem bản đồ điểm mù của bạn.</p></div>
+            <a class="btn" href="/dp2c64b1t9oetqwe">Vào học ngay</a>
         </section>
     </main>
 
+    <footer><div><span>© 2026 UEHNEST</span><a href="/dieu-khoan">Điều khoản sử dụng</a><a href="/quyen-rieng-tu">Chính sách quyền riêng tư</a><a href="https://www.facebook.com/profile.php?id=61585550338379" target="_blank" rel="noopener">Facebook</a></div></footer>
+
     <script>
         (function () {
-            var redirectView = document.getElementById('redirect-view');
-            var selectorView = document.getElementById('selector-view');
-            var fallbackLink = document.getElementById('fallback-redirect-link');
-            var schoolGrid = document.getElementById('school-grid');
-            var themeBtn = document.getElementById('portal-theme-btn');
-
-            if (fallbackLink && window.UEHNEST_TARGET_URL) {
-                fallbackLink.setAttribute('href', window.UEHNEST_TARGET_URL);
-            }
-
-            if (themeBtn) {
-                themeBtn.addEventListener('click', function () {
-                    var html = document.documentElement;
-                    var isDark = html.classList.toggle('dark');
-                    html.setAttribute('data-theme', isDark ? 'dark' : 'light');
-                    try {
-                        localStorage.setItem('uehnest_theme', isDark ? 'dark' : 'light');
-                    } catch (e) { }
+            var RIGHT = 1;
+            var WHY = [
+                'Giá của chính cà phê thay đổi chỉ làm trượt dọc đường cầu. "Cầu giảm" nghĩa là cả đường cầu dịch chuyển, do thu nhập hay thị hiếu thay đổi chẳng hạn.',
+                'Giá tăng làm người mua giảm số lượng muốn mua, tức là trượt dọc đường cầu. Đường cầu không dịch chuyển.',
+                'Giá của chính cà phê không làm đường cung dịch chuyển. Cung giảm khi chi phí sản xuất tăng chẳng hạn.',
+                'Giá tăng khiến người bán muốn bán nhiều hơn, nên lượng cung tăng chứ không giảm.'
+            ];
+            var opts = [].slice.call(document.querySelectorAll('#opts button')), sure = document.getElementById('sure'), out = document.getElementById('out'), pick = -1;
+            opts.forEach(function (b, i) {
+                b.addEventListener('click', function () {
+                    pick = i; sure.hidden = false;
+                    opts.forEach(function (o) { o.setAttribute('aria-pressed', String(o === b)); });
                 });
-            }
-
-            if (window.UEHNEST_PORTAL_MODE === 'select' && redirectView && selectorView && schoolGrid) {
-                redirectView.classList.add('hidden');
-                selectorView.classList.remove('hidden');
-
-                var schools = window.UEHNEST_SCHOOLS || {};
-                Object.keys(schools).forEach(function (key) {
-                    var school = schools[key];
-                    if (!school) return;
-
-                    var card = document.createElement(school.active ? 'a' : 'div');
-                    card.className = 'school-item' + (school.active ? '' : ' is-placeholder');
-                    if (school.active && school.url) {
-                        card.setAttribute('href', school.url);
-                    }
-
-                    var badge = document.createElement('span');
-                    badge.className = 'school-badge' + (school.active ? '' : ' is-soon');
-                    badge.textContent = school.active ? 'Đang hoạt động' : 'Sắp ra mắt';
-
-                    var nameEl = document.createElement('div');
-                    nameEl.className = 'school-name';
-                    nameEl.textContent = school.name || key.toUpperCase();
-
-                    var metaEl = document.createElement('div');
-                    metaEl.className = 'school-meta';
-                    metaEl.textContent = school.active ? 'Truy cập Academic Workbench →' : 'Đang chuẩn bị mở rộng';
-
-                    card.appendChild(badge);
-                    card.appendChild(nameEl);
-                    card.appendChild(metaEl);
-                    schoolGrid.appendChild(card);
+            });
+            [].slice.call(sure.querySelectorAll('button')).forEach(function (b, level, all) {
+                b.addEventListener('click', function () {
+                    var ok = pick === RIGHT, sureNow = level === 0;
+                    var head = ok ? (sureNow ? 'Đã nắm' : 'Chưa vững') : (sureNow ? 'Điểm mù' : 'Chưa nắm');
+                    var note = ok ? (sureNow ? 'Bạn chắc và đúng.' : 'Bạn đúng nhưng còn ngờ, nên câu này sẽ được hỏi lại.') : (sureNow ? 'Bạn chắc nhưng sai. Nếu không phát hiện, vào phòng thi bạn sẽ lại chọn như vậy.' : 'Bạn sai và biết mình chưa chắc. Đọc lời giải rồi làm lại vào hôm khác.');
+                    out.textContent = '';
+                    [['strong', head, ok ? 'good' : 'bad'], ['p', note], ['p', WHY[pick]]].concat(ok ? [] : [['p', 'Đáp án đúng: Lượng cầu giảm.']]).forEach(function (r) {
+                        var e = document.createElement(r[0]); e.textContent = r[1]; if (r[2]) e.className = r[2]; out.appendChild(e);
+                    });
+                    out.hidden = false;
+                    b.setAttribute('aria-pressed', 'true');
+                    opts.concat(all).forEach(function (o) { o.disabled = true; });
+                    var again = document.createElement('button'); again.type = 'button'; again.textContent = 'Làm lại câu này';
+                    again.addEventListener('click', function () {
+                        pick = -1; sure.hidden = out.hidden = true;
+                        opts.concat(all).forEach(function (o) { o.disabled = false; o.setAttribute('aria-pressed', 'false'); });
+                        opts[0].focus();
+                    });
+                    out.appendChild(again);
                 });
-
-                var futureCard = document.createElement('div');
-                futureCard.className = 'school-item is-placeholder';
-
-                var futureBadge = document.createElement('span');
-                futureBadge.className = 'school-badge is-soon';
-                futureBadge.textContent = 'Sắp mở rộng';
-
-                var futureName = document.createElement('div');
-                futureName.className = 'school-name';
-                futureName.textContent = 'Các trường Đại học khác tại TP.HCM';
-
-                var futureMeta = document.createElement('div');
-                futureMeta.className = 'school-meta';
-                futureMeta.textContent = 'Sẵn sàng tích hợp thêm trường qua UEHNEST_SCHOOLS';
-
-                futureCard.appendChild(futureBadge);
-                futureCard.appendChild(futureName);
-                futureCard.appendChild(futureMeta);
-                schoolGrid.appendChild(futureCard);
-            }
+            });
+            if (new URLSearchParams(location.search).get('portal') === 'select') document.getElementById('truong').scrollIntoView();
         })();
     </script>
 </body>
