@@ -6666,6 +6666,11 @@
 
             const mailOk = e => ALLOWED.includes(String(e || '').toLowerCase().trim().split('@')[1]);
             const idOf = e => String(e).split('@')[0].toLowerCase().replace(/[^a-z0-9]/g, '');
+            const maskMail = e => {
+                const [name, domain = ''] = String(e || '').split('@');
+                const shown = name.length > 5 ? name.slice(0, 3) + '*'.repeat(name.length - 5) + name.slice(-2) : '*'.repeat(name.length);
+                return shown + '@' + domain.replace(/[^.]+(?=\.edu\.vn$)/, '***');
+            };
 
             function mount() {
                 const submit = document.getElementById('submit-btn');
@@ -6725,9 +6730,11 @@
                     const snap = await getDoc(ref);
                     if (!snap.exists() && !await window.UEHPrivacy.ensure()) return;
                     if (!snap.exists()) {
-                        await setDoc(ref, { username: id, fullname: displayName, email: email, loginMethod: 'ueh-mail' }, { merge: true });
+                        await setDoc(ref, { username: id, fullname: displayName, email: maskMail(email), loginMethod: 'ueh-mail' }, { merge: true });
+                    } else if (snap.data().email && snap.data().email !== maskMail(email)) {
+                        await setDoc(ref, { email: maskMail(email) }, { merge: true });
                     }
-                    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'registeredUsers', id), { exists: true, username: id, email: email }, { merge: true });
+                    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'registeredUsers', id), { exists: true, username: id, email: maskMail(email) }, { merge: true });
 
                 } catch (e) {
                     document.getElementById('loading-overlay').classList.add('hidden');
