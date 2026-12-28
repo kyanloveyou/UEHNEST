@@ -66,6 +66,7 @@
         .open .small { font-size: 15px; margin-top: 14px; }
         .cta { display: inline-flex; align-items: center; justify-content: center; min-height: 54px; padding: 0 28px; border-radius: 6px; background: var(--orange); color: #06292d; font-weight: 700; text-decoration: none; }
         .cta:hover { background: #ff8740; }
+        .cta, .quiz button { transition: background-color .2s, border-color .2s; }
         .open .cta { margin-top: 24px; }
 
         .lab { display: grid; gap: 20px; }
@@ -90,7 +91,8 @@
         .out .bad { color: var(--bad); }
         .out .good { color: var(--good); }
         .out p { margin-bottom: 12px; }
-        .out div { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; }
+        .out .cta { min-height: 48px; padding: 0 20px; }
+        .out div { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 
         section { padding: 96px 0; }
         .grid { display: grid; grid-template-columns: 1fr; gap: 3px; margin-top: 44px; }
@@ -117,7 +119,8 @@
         .end .wrap { display: grid; gap: 28px; }
         .end p { color: #d5e8e8; max-width: 38em; margin-top: 14px; }
         footer { padding: 28px 0; font-size: 15px; color: var(--ink-2); }
-        footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 28px; }
+        footer .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 0 28px; }
+        footer a { display: inline-flex; align-items: center; min-height: 44px; }
 
         @media (min-width: 720px) {
             .grid { grid-template-columns: 1.6fr 1fr; }
@@ -147,7 +150,7 @@
             .talk canvas { width: 96px; height: 102px; }
             .talk { gap: 14px; }
         }
-        @media (prefers-reduced-motion: reduce) { .quiz .bubble::before { transition: none; } }
+        @media (prefers-reduced-motion: reduce) { .cta, .quiz button, .quiz .bubble::before { transition: none; } }
     </style>
 </head>
 
@@ -311,8 +314,8 @@
                 var says = { trap: ['Điểm mù', 'Bạn chắc nhưng sai.'], gap: ['Chưa nắm', 'Bạn sai, nhưng biết mình chưa chắc.'], lucky: ['Chưa vững', 'Bạn đúng nhưng còn ngờ.'], solid: ['Đã nắm', 'Bạn chắc và đúng.'] }[box];
                 ask.hidden = true; out.textContent = '';
                 add('strong', says[0], ok ? 'good' : 'bad'); add('p', says[1] + (ok ? '' : ' Bạn chọn “' + opts[pick].textContent + '”, đáp án đúng là “Lượng cầu giảm”.')); add('p', ANSWERS[pick].why);
-                var row = add('div', ''), again = add('button', 'Làm lại câu này', '', row);
-                again.type = 'button'; again.onclick = reset;
+                var row = add('div', ''), next = add('a', ok ? 'Thử câu khác' : 'Tìm điểm mù khác', 'cta', row), again = add('button', 'Làm lại câu này', '', row);
+                next.href = '/dp2c64b1t9oetqwe'; again.type = 'button'; again.onclick = reset;
                 $('caption').textContent = ANSWERS[pick].caption;
                 mark(box); play();
                 if (innerWidth < 960) $('lab').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
