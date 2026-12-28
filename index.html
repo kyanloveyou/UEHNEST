@@ -29,7 +29,7 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Bricolage+Grotesque:wght@700;800&display=swap" rel="stylesheet">
     <script>
         (function () {
             try {
@@ -37,155 +37,299 @@
             } catch (e) { }
         })();
     </script>
-    <link rel="stylesheet" href="/assets/phap-ly.css">
     <style>
-        :root { --soft: #F3F6F6; --bad: #B4232F; --good: #0B7A53; }
-        html.dark { --soft: #181C1F; --bad: #FF9AA2; --good: #74D9AE; }
-        .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 24px; border-radius: 8px; background: #005f69; color: #fff; font: inherit; font-weight: 600; text-decoration: none; border: 0; }
-        .btn:hover { background: #004850; }
-        .page { padding-bottom: 72px; }
-        .top { display: grid; gap: 48px; align-items: center; }
-        .top h1 { margin-bottom: 20px; }
-        .lead { font-size: 18px; color: var(--ink-2); margin-bottom: 28px; max-width: 34em; }
-        .small { font-size: 14px; color: var(--ink-2); margin: 16px 0 0; }
-        .try { background: var(--soft); border-radius: 12px; padding: 28px; }
-        .try h2 { font-size: 18px; margin: 0 0 14px; line-height: 1.5; }
-        .try .tag { color: var(--ink-2); font-size: 14px; margin: 0 0 6px; }
-        .try button { font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; min-height: 46px; padding: 10px 14px; cursor: pointer; }
-        .try button:hover:not(:disabled), .try button[aria-pressed="true"] { border-color: var(--brand); }
-        .try button[aria-pressed="true"] { box-shadow: inset 0 0 0 1px var(--brand); font-weight: 600; }
-        .try button:focus-visible, .btn:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
-        .try button:disabled { cursor: default; }
-        .opts { display: grid; gap: 8px; }
-        .opts button { text-align: left; }
-        .sure { margin-top: 20px; }
-        .sure p { margin-bottom: 8px; font-weight: 600; }
+        :root { --teal: #005f69; --deep: #00434b; --orange: #f26f21; --ink: #06292d; --ink-2: #47656a; --page: #ffffff; --mist: #e3f0ef; --line: #c3d8d7; --link: #005f69; --bad: #b3380a; --good: #0b6b4c; }
+        html.dark { --teal: #004a52; --deep: #00343a; --ink: #e8f3f2; --ink-2: #a3bfc0; --page: #0b1c1f; --mist: #12292d; --line: #2a464a; --link: #7fd0d6; --bad: #ff9b63; --good: #79d9b0; color-scheme: dark; }
+        * { box-sizing: border-box; }
+        html { -webkit-text-size-adjust: 100%; }
+        body { margin: 0; background: var(--page); color: var(--ink); font: 17px/1.65 "Be Vietnam Pro", "Segoe UI", Roboto, Arial, sans-serif; overflow-wrap: break-word; }
+        h1, h2 { font-family: "Bricolage Grotesque", "Be Vietnam Pro", "Segoe UI", sans-serif; font-weight: 800; letter-spacing: -.02em; line-height: 1.12; margin: 0; text-wrap: balance; }
+        h2 { font-size: clamp(30px, 4.2vw, 48px); }
+        h3 { font-size: 19px; line-height: 1.4; margin: 0 0 6px; }
+        p { margin: 0; }
+        button { font: inherit; }
+        a { color: var(--link); text-underline-offset: 4px; }
+        [hidden] { display: none !important; }
+        :is(a, button):focus-visible { outline: 3px solid var(--orange); outline-offset: 3px; }
+        .wrap { max-width: 1200px; margin: 0 auto; padding: 0 32px; }
+        .sub { color: var(--ink-2); max-width: 36em; margin-top: 16px; }
+
+        .hero { background: var(--teal); color: #fff; padding-bottom: 72px; }
+        .hero a:focus-visible, .hero button:focus-visible { outline-color: #fff; }
+        .bar { display: flex; align-items: center; justify-content: space-between; min-height: 76px; }
+        .bar a { color: #fff; display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; text-decoration: none; }
+        .bar a:first-child { font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; font-size: 23px; }
+        .bar a:last-child:hover { text-decoration: underline; }
+        .open { display: grid; gap: 28px; padding: 40px 0 52px; }
+        .open h1 { font-size: clamp(40px, 5.8vw, 72px); max-width: 11em; }
+        .open p { font-size: 17px; line-height: 1.55; max-width: 32em; text-wrap: pretty; color: #d5e8e8; }
+        .open .small { font-size: 15px; margin-top: 14px; }
+        .cta { display: inline-flex; align-items: center; justify-content: center; min-height: 54px; padding: 0 28px; border-radius: 6px; background: var(--orange); color: #06292d; font-weight: 700; text-decoration: none; }
+        .cta:hover { background: #ff8740; }
+        .open .cta { margin-top: 24px; }
+
+        .lab { display: grid; gap: 20px; }
+        .chart { min-width: 0; background: var(--deep); border-radius: 6px; padding: 20px 20px 16px; display: flex; flex-direction: column; }
+        .chart svg { display: block; width: 100%; height: auto; flex: 1; min-height: 0; }
+        .chart text { font: 600 15px "Be Vietnam Pro", sans-serif; fill: #d5e8e8; }
+        .chart p { font-size: 15.5px; line-height: 1.5; min-height: 3em; color: #fff; margin-top: 10px; }
+        .quiz { background: var(--page); color: var(--ink); border-radius: 6px; padding: 28px; }
+        .quiz .q { font-size: 20px; font-weight: 700; line-height: 1.45; margin-bottom: 18px; }
+        .quiz button { color: var(--ink); background: transparent; border: 1.5px solid var(--line); border-radius: 6px; min-height: 48px; padding: 10px 14px; cursor: pointer; }
+        .quiz button:hover:not(:disabled) { border-color: var(--link); background: var(--mist); }
+        .quiz button:disabled { cursor: default; }
+        .quiz button[aria-pressed="true"] { border-color: var(--link); background: var(--mist); font-weight: 700; }
+        .quiz .bubble { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; border: 0; border-top: 1.5px solid var(--line); border-radius: 0; padding: 10px 4px; }
+        .quiz .bubble::before { content: ""; flex: none; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--link); transition: box-shadow .18s; }
+        .quiz .bubble[aria-pressed="true"]::before { box-shadow: inset 0 0 0 11px var(--link); }
+        .quiz .bubble:focus-visible, .quiz button:focus-visible { outline-color: var(--orange); }
+        .sure { margin-top: 18px; }
+        .sure p { font-weight: 700; margin-bottom: 10px; }
         .sure div { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-        .out { margin-top: 20px; border-top: 1px solid var(--line); padding-top: 18px; }
-        .out strong { display: block; font-size: 18px; margin-bottom: 4px; }
+        .out strong { display: block; font: 800 30px/1.2 "Bricolage Grotesque", sans-serif; letter-spacing: -.01em; margin-bottom: 8px; }
         .out .bad { color: var(--bad); }
         .out .good { color: var(--good); }
-        .out p { margin-bottom: 10px; }
-        .sect { border-top: 1px solid var(--line); margin-top: 72px; padding-top: 48px; }
-        .sect > h2 { font-size: 28px; margin: 0 0 28px; }
-        .steps { counter-reset: s; list-style: none; padding: 0; margin: 0; display: grid; gap: 28px; }
-        .steps li { counter-increment: s; margin: 0; }
-        .steps h3::before { content: counter(s) ". "; color: var(--brand); }
-        .steps h3 { margin: 0 0 6px; font-size: 18px; }
-        .steps p, .list p { margin: 0; color: var(--ink-2); }
-        .list { display: grid; gap: 28px; }
-        .list h3 { margin: 0 0 6px; font-size: 18px; }
-        .end { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px 40px; }
-        .end h2 { margin: 0 0 6px; }
-        .end p { margin: 0; color: var(--ink-2); max-width: 38em; }
-        @media (min-width: 720px) { .steps, .list { grid-template-columns: repeat(2, 1fr); gap: 32px 56px; } }
-        @media (min-width: 960px) { .top { grid-template-columns: 1fr 1fr; gap: 72px; } .top h1 { font-size: 46px; } .steps { grid-template-columns: repeat(4, 1fr); gap: 32px; } }
-        @media (max-width: 479px) { .try { padding: 20px; } .top .btn { width: 100%; } }
+        .out p { margin-bottom: 12px; }
+        .out div { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; }
+
+        section { padding: 96px 0; }
+        .grid { display: grid; grid-template-columns: 1fr; gap: 3px; margin-top: 44px; }
+        .cell { background: var(--mist); padding: 24px; position: relative; }
+        .cell h3 { font-size: 22px; }
+        .cell p { max-width: 28em; }
+        .cell .you { display: inline-block; margin-top: 16px; font-weight: 700; border-bottom: 3px solid currentColor; }
+        .cell.trap { background: var(--orange); color: #06292d; }
+        .cell.trap h3 { font: 800 clamp(34px, 4.6vw, 56px)/1.1 "Bricolage Grotesque", sans-serif; letter-spacing: -.02em; margin-bottom: 12px; }
+
+        .teach { background: var(--mist); }
+        .teach .wrap { display: grid; gap: 40px; align-items: center; }
+        .talk { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px 20px; align-items: end; }
+        .talk canvas { width: 128px; height: 136px; image-rendering: pixelated; }
+        .say { background: var(--page); border-radius: 18px 18px 18px 4px; padding: 16px 20px; }
+        .say.me { grid-column: 1 / -1; justify-self: end; background: #005f69; color: #fff; border-radius: 18px 18px 4px 18px; max-width: 30em; }
+
+        dl { margin: 44px 0 0; display: grid; }
+        dl div { display: grid; gap: 4px; padding: 22px 0; border-top: 1.5px solid var(--line); }
+        dt { font-weight: 700; font-size: 19px; }
+        dd { margin: 0; color: var(--ink-2); max-width: 44em; }
+
+        .end { background: var(--teal); color: #fff; }
+        .end .wrap { display: grid; gap: 28px; }
+        .end p { color: #d5e8e8; max-width: 38em; margin-top: 14px; }
+        footer { padding: 28px 0; font-size: 15px; color: var(--ink-2); }
+        footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 28px; }
+
+        @media (min-width: 720px) {
+            .grid { grid-template-columns: 1.6fr 1fr; }
+            .cell { padding: 32px; }
+            .cell.trap { min-height: 300px; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; }
+            dl div { grid-template-columns: 260px 1fr; gap: 32px; }
+        }
+        @media (min-width: 960px) {
+            .open { grid-template-columns: 1.4fr 1fr; gap: 56px; align-items: end; padding: 12px 0 40px; }
+            .lab { grid-template-columns: 1.05fr 1fr; }
+            .chart svg { max-height: 330px; }
+            .quiz { padding: 32px; min-height: 440px; }
+            .teach .wrap { grid-template-columns: 1fr 1.1fr; gap: 80px; }
+            .end .wrap { grid-template-columns: 1fr auto; align-items: center; }
+        }
+        @media (max-width: 719px) {
+            body { font-size: 16px; }
+            .wrap { padding: 0 20px; }
+            .hero { padding-bottom: 40px; }
+            .bar { min-height: 64px; }
+            .open { padding: 24px 0 36px; }
+            .open .cta, .end .cta { width: 100%; }
+            .chart { padding: 12px 12px 12px; }
+            .chart text { font-size: 19px; }
+            .quiz { padding: 20px; }
+            section { padding: 64px 0; }
+            .talk canvas { width: 96px; height: 102px; }
+            .talk { gap: 14px; }
+        }
+        @media (prefers-reduced-motion: reduce) { .quiz .bubble::before { transition: none; } }
     </style>
 </head>
 
 <body>
-    <header>
-        <div class="bar"><a href="/">UEHNEST</a><a href="/dp2c64b1t9oetqwe">Đăng nhập</a></div>
-    </header>
+    <main>
+        <div class="hero">
+            <div class="wrap">
+                <header class="bar"><a href="/">UEHNEST</a><a href="/dp2c64b1t9oetqwe">Đăng nhập</a></header>
+                <div class="open">
+                    <h1>Tìm câu bạn chắc chắn mà vẫn sai</h1>
+                    <div>
+                        <p>UEHNEST là trang ôn thi cho sinh viên Đại học Kinh tế TP.HCM (UEH). Trang hỏi bạn chắc tới đâu ở từng câu, rồi chỉ ra chỗ bạn hiểu nhầm trước ngày thi.</p>
+                        <a class="cta" href="/dp2c64b1t9oetqwe">Vào học ngay</a>
+                        <p class="small">Đang mở môn Kinh tế vi mô. Bản thử nghiệm, chưa thu phí.</p>
+                    </div>
+                </div>
 
-    <main class="page">
-        <div class="top">
-            <div>
-                <h1>Tìm chỗ bạn tưởng đã hiểu, trước khi vào phòng thi</h1>
-                <p class="lead">UEHNEST là trang ôn thi cho sinh viên Đại học Kinh tế TP.HCM (UEH). Bạn trả lời câu hỏi và cho biết mình chắc tới đâu. Câu nào chắc mà vẫn sai chính là chỗ cần ôn trước.</p>
-                <a class="btn" href="/dp2c64b1t9oetqwe">Vào học ngay</a>
-                <p class="small">Đang mở môn Kinh tế vi mô. Bản thử nghiệm, chưa thu phí.</p>
+                <div class="lab" id="lab">
+                    <div class="chart">
+                        <svg viewBox="0 0 540 372" role="img" aria-label="Đồ thị cung cầu cà phê, giá ban đầu tại điểm cân bằng">
+                            <defs><clipPath id="plot"><rect x="51" y="20" width="450" height="309"/></clipPath></defs>
+                            <path d="M50 16V330H506" fill="none" stroke="#8fb9bb" stroke-width="2"/>
+                            <text x="60" y="26">Giá</text><text x="506" y="356" text-anchor="end">Số lượng</text>
+                            <g clip-path="url(#plot)">
+                                <path d="M110 300L450 60" stroke="#6f9fa3" stroke-width="3"/>
+                                <path id="ghost" d="" stroke="#f26f21" stroke-width="4" stroke-dasharray="10 8" fill="none"/>
+                                <path d="M110 60L450 300" stroke="#fff" stroke-width="4"/>
+                            </g>
+                            <text x="460" y="64">Cung</text><text x="460" y="306" style="fill:#fff">Cầu</text>
+                            <path id="guide" d="M50 180H280V330" fill="none" stroke="#fff" stroke-width="1.5" stroke-dasharray="3 5"/>
+                            <text id="ghost-name" x="0" y="0" style="fill:#ff9b5e" opacity="0">Bạn nghĩ</text>
+                            <circle id="ghost-dot" r="9" cx="280" cy="180" fill="none" stroke="#f26f21" stroke-width="4" opacity="0"/>
+                            <circle id="dot" r="10" cx="280" cy="180" fill="#fff" stroke="#00434b" stroke-width="3"/>
+                        </svg>
+                        <p id="caption">Thị trường cà phê đang cân bằng. Trả lời câu hỏi để xem đồ thị thay đổi thế nào.</p>
+                    </div>
+
+                    <div class="quiz">
+                        <p class="q" id="q">Giá cà phê tăng, các yếu tố khác không đổi. Điều gì xảy ra với cà phê?</p>
+                        <div id="ask">
+                            <div id="opts" role="group" aria-labelledby="q">
+                                <button type="button" class="bubble" aria-pressed="false">Cầu giảm</button>
+                                <button type="button" class="bubble" aria-pressed="false">Lượng cầu giảm</button>
+                                <button type="button" class="bubble" aria-pressed="false">Cung giảm</button>
+                                <button type="button" class="bubble" aria-pressed="false">Lượng cung giảm</button>
+                            </div>
+                            <div class="sure" id="sure" hidden>
+                                <p>Bạn chắc tới đâu?</p>
+                                <div><button type="button">Chắc</button><button type="button">Hơi ngờ</button><button type="button">Đoán</button></div>
+                            </div>
+                        </div>
+                        <div class="out" id="out" role="status"></div>
+                    </div>
+                </div>
             </div>
-
-            <section class="try" aria-labelledby="try-q">
-                <p class="tag">Thử một câu Kinh tế vi mô</p>
-                <h2 id="try-q">Giá cà phê tăng, các yếu tố khác không đổi. Điều gì xảy ra với cà phê?</h2>
-                <div class="opts" id="opts">
-                    <button type="button" aria-pressed="false">Cầu giảm</button>
-                    <button type="button" aria-pressed="false">Lượng cầu giảm</button>
-                    <button type="button" aria-pressed="false">Cung giảm</button>
-                    <button type="button" aria-pressed="false">Lượng cung giảm</button>
-                </div>
-                <div class="sure" id="sure" hidden>
-                    <p>Bạn chắc tới đâu?</p>
-                    <div><button type="button">Chắc</button><button type="button">Hơi ngờ</button><button type="button">Đoán</button></div>
-                </div>
-                <div class="out" id="out" role="status" hidden></div>
-            </section>
         </div>
 
-        <section class="sect">
-            <h2>Cách ôn với UEHNEST</h2>
-            <ol class="steps">
-                <li><h3>Tìm điểm mù</h3><p>Làm một lượt câu hỏi, chọn đáp án và mức độ chắc chắn. Điểm mù là câu bạn chắc nhưng làm sai.</p></li>
-                <li><h3>Giảng lại</h3><p>Linh vật mắc đúng lỗi của bạn. Bạn giải thích cho nó hiểu vì sao đáp án đó sai.</p></li>
-                <li><h3>Ôn mỗi ngày</h3><p>Nhập ngày thi và thời gian rảnh, bạn nhận một gói ôn vừa đủ. Câu sai được hỏi lại vào ngày khác.</p></li>
-                <li><h3>Thi thử</h3><p>Làm đề có tính giờ, câu hỏi bốc ngẫu nhiên từ ngân hàng đề. Mỗi lần thi là một đề khác.</p></li>
-            </ol>
-        </section>
-
-        <section class="sect">
-            <h2>Trong UEHNEST có gì</h2>
-            <div class="list">
-                <div><h3>Luyện tập theo chương</h3><p>Câu hỏi trắc nghiệm có lời giải thích, không tính giờ, lưu điểm cao nhất của từng chương.</p></div>
-                <div><h3>Gia sư AI</h3><p>Hỏi bài, gửi ảnh đề hoặc tài liệu của bạn để được giải từng bước. Bạn dùng Gemini API key của riêng mình.</p></div>
-                <div><h3>Kho tài liệu</h3><p>Tài liệu môn học do sinh viên chia sẻ và được duyệt trước khi đăng.</p></div>
-                <div><h3>Lịch thi</h3><p>Ghi lịch thi và hạn nộp để biết còn bao nhiêu ngày để ôn.</p></div>
+        <section>
+            <div class="wrap">
+                <h2>Điểm số không cho bạn biết điều này</h2>
+                <p class="sub">Sai một câu mà biết mình chưa chắc thì bạn sẽ tự ôn lại. Sai mà vẫn tin là đúng thì bạn bỏ qua. UEHNEST xếp mỗi câu vào một trong bốn ô để thấy sự khác nhau đó.</p>
+                <div class="grid">
+                    <div class="cell trap" data-box="trap"><h3>Điểm mù</h3><p>Chắc nhưng sai. Vào phòng thi bạn sẽ chọn lại y như vậy, nên đây là nhóm được ôn trước.</p></div>
+                    <div class="cell" data-box="solid"><h3>Đã nắm</h3><p>Chắc và đúng. Thỉnh thoảng mới hỏi lại.</p></div>
+                    <div class="cell" data-box="gap"><h3>Chưa nắm</h3><p>Sai và biết mình chưa chắc. Đọc lời giải rồi làm lại vào hôm khác.</p></div>
+                    <div class="cell" data-box="lucky"><h3>Chưa vững</h3><p>Đúng nhưng còn ngờ hoặc đoán. Được hỏi lại sớm.</p></div>
+                </div>
             </div>
         </section>
 
-        <section class="sect" id="truong">
-            <h2>Trường đang hỗ trợ</h2>
-            <p>UEHNEST hiện dành cho Đại học Kinh tế TP.HCM (UEH). Các trường khác sẽ được mở sau. UEHNEST do sinh viên xây dựng, không phải trang chính thức của UEH.</p>
+        <section class="teach">
+            <div class="wrap">
+                <div>
+                    <h2>Giảng lại cho linh vật</h2>
+                    <p class="sub">Linh vật mắc đúng lỗi của bạn và giữ ý sai đó. Bạn phải giải thích được vì sao nó sai thì nó mới chịu. Hôm khác, câu đó được hỏi lại để chắc rằng bạn đã nhớ.</p>
+                </div>
+                <div class="talk">
+                    <canvas id="pet" width="128" height="136" aria-hidden="true"></canvas>
+                    <p class="say">Giá tăng thì người ta mua ít đi, vậy là cầu giảm đúng không?</p>
+                    <p class="say me">Người ta mua ít đi là lượng cầu giảm. Cả đường cầu vẫn đứng yên, mình chỉ trượt lên trên đường đó thôi.</p>
+                </div>
+            </div>
         </section>
 
-        <section class="sect end">
-            <div><h2>Bắt đầu với 10 câu</h2><p>Tạo tài khoản, chọn Ôn thi và làm lượt chẩn đoán đầu tiên để xem bản đồ điểm mù của bạn.</p></div>
-            <a class="btn" href="/dp2c64b1t9oetqwe">Vào học ngay</a>
+        <section>
+            <div class="wrap">
+                <h2>Từ hôm nay tới ngày thi</h2>
+                <dl>
+                    <div><dt>Gói ôn mỗi ngày</dt><dd>Nhập ngày thi và số phút rảnh, bạn nhận phần ôn vừa đủ cho hôm đó.</dd></div>
+                    <div><dt>Thi thử</dt><dd>Đề có tính giờ, câu hỏi bốc ngẫu nhiên từ ngân hàng đề. Mỗi lần thi là một đề khác.</dd></div>
+                    <div><dt>Luyện theo chương</dt><dd>Câu trắc nghiệm có lời giải thích, không tính giờ, lưu điểm cao nhất của từng chương.</dd></div>
+                    <div><dt>Gia sư AI</dt><dd>Hỏi bài, gửi ảnh đề hoặc tài liệu để được giải từng bước. Bạn dùng Gemini API key của riêng mình.</dd></div>
+                    <div><dt>Kho tài liệu</dt><dd>Tài liệu môn học do sinh viên chia sẻ, được duyệt trước khi đăng.</dd></div>
+                </dl>
+            </div>
+        </section>
+
+        <section class="end" id="truong">
+            <div class="wrap">
+                <div>
+                    <h2>Làm lượt chẩn đoán đầu tiên</h2>
+                    <p>UEHNEST hiện dành cho Đại học Kinh tế TP.HCM (UEH), các trường khác sẽ mở sau. Trang do sinh viên xây dựng, không phải trang chính thức của UEH.</p>
+                </div>
+                <a class="cta" href="/dp2c64b1t9oetqwe">Vào học ngay</a>
+            </div>
         </section>
     </main>
 
-    <footer><div><span>© 2026 UEHNEST</span><a href="/dieu-khoan">Điều khoản sử dụng</a><a href="/quyen-rieng-tu">Chính sách quyền riêng tư</a><a href="https://www.facebook.com/profile.php?id=61585550338379" target="_blank" rel="noopener">Facebook</a></div></footer>
+    <footer><div class="wrap"><span>© 2026 UEHNEST</span><a href="/dieu-khoan">Điều khoản sử dụng</a><a href="/quyen-rieng-tu">Chính sách quyền riêng tư</a><a href="https://www.facebook.com/profile.php?id=61585550338379" target="_blank" rel="noopener">Facebook</a></div></footer>
 
+    <script src="/assets/ueh-mascot.js" defer></script>
     <script>
         (function () {
-            var RIGHT = 1;
-            var WHY = [
-                'Giá của chính cà phê thay đổi chỉ làm trượt dọc đường cầu. "Cầu giảm" nghĩa là cả đường cầu dịch chuyển, do thu nhập hay thị hiếu thay đổi chẳng hạn.',
-                'Giá tăng làm người mua giảm số lượng muốn mua, tức là trượt dọc đường cầu. Đường cầu không dịch chuyển.',
-                'Giá của chính cà phê không làm đường cung dịch chuyển. Cung giảm khi chi phí sản xuất tăng chẳng hạn.',
-                'Giá tăng khiến người bán muốn bán nhiều hơn, nên lượng cung tăng chứ không giảm.'
+            var RIGHT = 1, SHIFT = 90;
+            var ANSWERS = [
+                { why: '“Cầu giảm” nghĩa là cả đường cầu dịch sang trái, chẳng hạn khi thu nhập giảm. Giá của chính cà phê chỉ làm trượt dọc đường cầu.', caption: 'Đường cam là điều bạn nghĩ: cả đường cầu dịch đi. Thực tế đường cầu đứng yên, chỉ điểm trên đường di chuyển.' },
+                { why: 'Giá tăng làm người mua muốn mua ít hơn, tức là trượt dọc đường cầu. Đường cầu không dịch chuyển.', caption: 'Đường cầu đứng yên. Điểm trượt lên theo giá, nên lượng cầu giảm.' },
+                { why: 'Cung giảm khi chi phí sản xuất tăng chẳng hạn. Giá của chính cà phê không làm đường cung dịch chuyển.', caption: 'Đường cam là điều bạn nghĩ: đường cung dịch đi. Thực tế cả hai đường đứng yên, lượng cầu giảm theo giá.' },
+                { why: 'Giá tăng khiến người bán muốn bán nhiều hơn, nên lượng cung tăng chứ không giảm.', caption: 'Vòng cam là điều bạn nghĩ. Thực tế giá tăng thì lượng cung tăng, còn lượng cầu giảm.' }
             ];
-            var opts = [].slice.call(document.querySelectorAll('#opts button')), sure = document.getElementById('sure'), out = document.getElementById('out'), pick = -1;
+            var START = document.getElementById('caption').textContent;
+            var $ = function (id) { return document.getElementById(id); };
+            var opts = [].slice.call($('opts').children), sure = $('sure'), out = $('out'), ask = $('ask'), pick = -1, run = null, turn = 0;
+            var state = { belief: 0, truth: 0 };
+
+            function draw() {
+                var x = 280 - 99.2 * state.truth, y = 180 - 70 * state.truth, b = state.belief, d = SHIFT * b;
+                $('dot').setAttribute('cx', x); $('dot').setAttribute('cy', y);
+                $('guide').setAttribute('d', 'M50 ' + y + 'H' + x + 'V330');
+                var line = pick === 0 ? 'M' + (110 - d) + ' 60L' + (450 - d) + ' 300' : pick === 2 ? 'M' + (110 - d) + ' 300L' + (450 - d) + ' 60' : '';
+                $('ghost').setAttribute('d', b ? line : '');
+                $('ghost-dot').setAttribute('opacity', pick === 3 && b ? 1 : 0);
+                $('ghost-dot').setAttribute('cx', 280 - 99.2 * b); $('ghost-dot').setAttribute('cy', 180 + 70 * b);
+                var at = { 0: [300, 318], 2: [300, 48], 3: [196, 262] }[pick] || [0, 0];
+                $('ghost-name').setAttribute('x', at[0] - (pick === 0 ? 60 : pick === 2 ? 42 : 0)); $('ghost-name').setAttribute('y', at[1]);
+                $('ghost-name').setAttribute('opacity', pick !== RIGHT ? b : 0);
+            }
+            function play() {
+                var now = ++turn, wrong = pick !== RIGHT, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+                var finish = function () { state.belief = wrong ? 1 : 0; state.truth = 1; draw(); };
+                if (still) return finish();
+                import('/assets/anime.js').then(function (m) {
+                    if (now !== turn) return;
+                    run = m.createTimeline({ defaults: { ease: 'inOutCubic' }, onUpdate: draw, onComplete: finish });
+                    if (wrong) run.add(state, { belief: 1, duration: 800 }, 150);
+                    run.add(state, { truth: 1, duration: 1100 }, wrong ? 1250 : 150);
+                }).catch(function () { if (now === turn) finish(); });
+            }
+            function mark(box) {
+                [].forEach.call(document.querySelectorAll('.you'), function (e) { e.remove(); });
+                if (!box) return;
+                var e = document.createElement('span'); e.className = 'you'; e.textContent = 'Câu cà phê của bạn nằm ở đây';
+                document.querySelector('[data-box="' + box + '"]').appendChild(e);
+            }
+            function add(tag, text, cls, parent) {
+                var e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; (parent || out).appendChild(e); return e;
+            }
+            function answer(level) {
+                var ok = pick === RIGHT, sureNow = level === 0;
+                var box = ok ? (sureNow ? 'solid' : 'lucky') : (sureNow ? 'trap' : 'gap');
+                var says = { trap: ['Điểm mù', 'Bạn chắc nhưng sai.'], gap: ['Chưa nắm', 'Bạn sai, nhưng biết mình chưa chắc.'], lucky: ['Chưa vững', 'Bạn đúng nhưng còn ngờ.'], solid: ['Đã nắm', 'Bạn chắc và đúng.'] }[box];
+                ask.hidden = true; out.textContent = '';
+                add('strong', says[0], ok ? 'good' : 'bad'); add('p', says[1] + (ok ? '' : ' Bạn chọn “' + opts[pick].textContent + '”, đáp án đúng là “Lượng cầu giảm”.')); add('p', ANSWERS[pick].why);
+                var row = add('div', ''), again = add('button', 'Làm lại câu này', '', row);
+                again.type = 'button'; again.onclick = reset;
+                $('caption').textContent = ANSWERS[pick].caption;
+                mark(box); play();
+                if (innerWidth < 960) $('lab').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+            }
+            function reset() {
+                turn++; if (run) run.pause(); run = null;
+                state.belief = state.truth = 0; pick = -1; draw(); mark('');
+                out.textContent = ''; ask.hidden = false; sure.hidden = true; $('caption').textContent = START;
+                opts.forEach(function (o) { o.setAttribute('aria-pressed', 'false'); }); opts[0].focus({ preventScroll: true });
+            }
             opts.forEach(function (b, i) {
-                b.addEventListener('click', function () {
-                    pick = i; sure.hidden = false;
-                    opts.forEach(function (o) { o.setAttribute('aria-pressed', String(o === b)); });
-                });
+                b.onclick = function () { pick = i; sure.hidden = false; opts.forEach(function (o) { o.setAttribute('aria-pressed', String(o === b)); }); };
             });
-            [].slice.call(sure.querySelectorAll('button')).forEach(function (b, level, all) {
-                b.addEventListener('click', function () {
-                    var ok = pick === RIGHT, sureNow = level === 0;
-                    var head = ok ? (sureNow ? 'Đã nắm' : 'Chưa vững') : (sureNow ? 'Điểm mù' : 'Chưa nắm');
-                    var note = ok ? (sureNow ? 'Bạn chắc và đúng.' : 'Bạn đúng nhưng còn ngờ, nên câu này sẽ được hỏi lại.') : (sureNow ? 'Bạn chắc nhưng sai. Nếu không phát hiện, vào phòng thi bạn sẽ lại chọn như vậy.' : 'Bạn sai và biết mình chưa chắc. Đọc lời giải rồi làm lại vào hôm khác.');
-                    out.textContent = '';
-                    [['strong', head, ok ? 'good' : 'bad'], ['p', note], ['p', WHY[pick]]].concat(ok ? [] : [['p', 'Đáp án đúng: Lượng cầu giảm.']]).forEach(function (r) {
-                        var e = document.createElement(r[0]); e.textContent = r[1]; if (r[2]) e.className = r[2]; out.appendChild(e);
-                    });
-                    out.hidden = false;
-                    b.setAttribute('aria-pressed', 'true');
-                    opts.concat(all).forEach(function (o) { o.disabled = true; });
-                    var again = document.createElement('button'); again.type = 'button'; again.textContent = 'Làm lại câu này';
-                    again.addEventListener('click', function () {
-                        pick = -1; sure.hidden = out.hidden = true;
-                        opts.concat(all).forEach(function (o) { o.disabled = false; o.setAttribute('aria-pressed', 'false'); });
-                        opts[0].focus();
-                    });
-                    out.appendChild(again);
-                });
-            });
-            if (new URLSearchParams(location.search).get('portal') === 'select') document.getElementById('truong').scrollIntoView();
+            [].forEach.call(sure.querySelectorAll('button'), function (b, level) { b.onclick = function () { answer(level); }; });
+            draw();
+            addEventListener('load', function () { if (window.UehMascot) window.UehMascot.mount($('pet'), { variant: 'hocba', size: innerWidth < 720 ? 96 : 128 }); });
+            if (new URLSearchParams(location.search).get('portal') === 'select') $('truong').scrollIntoView();
         })();
     </script>
 </body>
