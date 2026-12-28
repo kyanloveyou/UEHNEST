@@ -16,7 +16,7 @@ const MENTOR_PATH = '/ef22f1y62zcs777r';
 const TUTOR_FILE = /^\/giasuai\/([a-z]+\.js|lib\/[a-z]+\.js)$/;
 
 // Thư mục chỉ để chứa mã nguồn / cấu hình, không bao giờ phục vụ ra web.
-const BLOCKED_PREFIXES = ['/mentor-backend', '/m9-backend', '/functions', '/baocaomentor', '/.git', '/node_modules'];
+const BLOCKED_PREFIXES = ['/mentor-backend', '/m9-backend', '/functions', '/baocaomentor', '/.git', '/.claude', '/node_modules'];
 // Tên file không phục vụ ra web ở bất kỳ thư mục nào.
 const BLOCKED_FILE = /(^|\/)(readme\.md|claude\.md|package(-lock)?\.json|\.env[^/]*|\.gitignore|\.firebaserc|firebase\.json|firestore\.[^/]*|storage\.rules|[^/]*\.test\.js)$/i;
 

@@ -179,3 +179,14 @@ test('Các file giao diện không sai cú pháp', async () => {
     // node --check bỏ sót lỗi của module .js, nên nạp thật; giangview cần ./lib/ chỉ có trên web nên lỗi thiếu file là bình thường.
     for (const f of ['onthiview', 'khung', 'giangview']) await import(`../../giasuai/${f}.js`).catch(e => { if (e.code !== 'ERR_MODULE_NOT_FOUND') throw e; });
 });
+
+test('ôn một chương: chỉ lấy câu của chương đó, giữ số thứ tự chương', () => {
+    const mk = (c, n) => ({ name: c, questions: Array.from({ length: n }, (_, i) => ({ question: `${c} hỏi ${i}`, options: ['A. x', 'B. y'], correctIndex: 0 })) });
+    const bank = T.buildBank({ chapters: [mk('C1', 12), mk('C2', 15), mk('C3', 9)] }), one = T.scopeBank(bank, 'C2'), plan = T.newPlan('M');
+    assert.equal(one.q.size, 15); assert.equal(T.diagSize(one), 10);
+    assert.ok(T.pickExam(plan, one, 10).every(id => one.q.get(id).ch === 1));
+    const pack = T.buildPack(plan, one, '2026-12-28');
+    assert.ok(pack.ids.length && pack.ids.every(id => bank.q.get(id).ch === 1));
+    assert.deepEqual(T.priorities(plan, one).map(c => c.name), ['C2']);
+    assert.equal(T.scopeBank(bank, 'đã xoá'), bank); assert.equal(T.scopeBank(bank, undefined), bank);
+});

@@ -60,6 +60,11 @@ export function buildBank(subjectData) {
     });
     return { chapters, q, skipped };
 }
+export function scopeBank(bank, name) {
+    const only = name && bank.chapters.find(c => c.name === name && c.ids.length);
+    if (!only) return bank;
+    return { ...bank, chapters: bank.chapters.map(c => c === only ? c : { ...c, ids: [] }), q: new Map(only.ids.map(id => [id, bank.q.get(id)])) };
+}
 
 /* Số ghi kiểu Việt lẫn kiểu Anh: "1.234,5" = "1,234.5" = "1234.5". Trả về mọi cách đọc hợp lý. */
 function readings(s) {

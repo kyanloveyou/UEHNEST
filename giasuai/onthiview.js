@@ -14,7 +14,7 @@ const sureLine = r => r.sure === undefined ? '' : !r.sure ? 'Bạn chưa chắc 
 
 export function mountOnThi(root, ctx) {
     const el = frame(root), LAST = `uehnest_onthi_last_${ctx.appId}_${ctx.user.uid}`;
-    let alive = true, turn = 0, subject = '', bank = null, plan = null, warned = false;
+    let alive = true, turn = 0, subject = '', full = null, bank = null, plan = null, warned = false;
     const store = T.createPlanStore({ F: ctx.F, db: ctx.db, appId: ctx.appId, uid: ctx.user.uid, storage: localStorage, onError: e => { console.warn('[Ôn thi]', e); if (alive && !warned) { warned = true; ctx.toast('Chưa đồng bộ được, tiến độ đang lưu trên máy này.', 'warn'); } } });
     const today = () => T.dayOf(), save = () => { store.save(plan); };
     const top = () => { window.scrollTo({ top: 0 }); };
@@ -41,44 +41,52 @@ export function mountOnThi(root, ctx) {
         el.innerHTML = '<p class="mut">Đang mở kế hoạch…</p>';
         const [p, old] = await Promise.all([store.load(name), store.mistakes(name)]);
         if (!alive || n !== turn) return;
-        bank = T.buildBank(ctx.subjects()[name]);
+        full = T.buildBank(ctx.subjects()[name]);
         plan = p || T.newPlan(name);
-        const added = T.importMistakes(plan, old, bank, today());
+        bank = T.scopeBank(full, plan.scope);
+        const added = T.importMistakes(plan, old, full, today());
         if (added && plan.exam) save();
         plan.exam && plan.diag ? home() : setup();
     }
     const picker = () => `<label class="f">Môn<select data-x="subject">${names().map(n => `<option ${n === subject ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>`;
     const onPick = () => { at(el, 'subject').onchange = e => open(e.target.value); };
 
+    const scopeName = () => bank === full ? '' : plan.scope;
+
     /* ---- bước 1: môn, ngày thi, thời gian rảnh ---- */
     function setup() {
-        const again = !!plan.diag, first = plan.exam || examOf(subject), size = T.diagSize(bank);
+        const again = !!plan.diag, first = plan.exam || examOf(subject), chs = full.chapters.filter(c => c.ids.length);
+        const sizeOf = s => T.diagSize(T.scopeBank(full, s)), go = s => again && s === scopeName() ? 'Lưu' : `Làm ${sizeOf(s)} câu chẩn đoán`;
         el.innerHTML = `<h2>Còn mấy ngày, học gì trước?</h2>
-          <p class="mut" style="margin-top:6px">Trả lời ${size || 'vài'} câu và cho biết bạn chắc tới đâu, để tìm ra điểm mù: chỗ bạn tưởng đã hiểu mà chưa. Mỗi ngày sau đó bạn nhận một gói ôn vừa đủ thời gian rảnh.</p>
+          <p class="mut" style="margin-top:6px">Trả lời vài câu và cho biết bạn chắc tới đâu, để tìm ra điểm mù: chỗ bạn tưởng đã hiểu mà chưa. Mỗi ngày sau đó bạn nhận một gói ôn vừa đủ thời gian rảnh.</p>
           <form class="card" data-x="form"><div class="grid2" style="gap:16px">
             ${picker()}
+            ${chs.length > 1 ? `<label class="f">Phạm vi<select data-x="scope"><option value="">Cả môn (${chs.length} chương)</option>${chs.map(c => `<option value="${esc(c.name)}" ${c.name === scopeName() ? 'selected' : ''}>${esc(c.name)} (${c.ids.length} câu)</option>`).join('')}</select></label>` : ''}
             <label class="f">Ngày thi<input type="date" data-x="exam" min="${today()}" value="${first && first >= today() ? first : ''}" required></label>
             <label class="f">Mỗi ngày rảnh<select data-x="min">${MINUTES.map(m => `<option value="${m}" ${m === plan.minutes ? 'selected' : ''}>${m} phút</option>`).join('')}</select></label>
           </div>
           <label class="row" style="margin-top:16px;flex-wrap:nowrap" data-x="cal-row"><input type="checkbox" data-x="cal" checked><span>Thêm ngày thi vào Lịch trình để được nhắc</span></label>
           <p class="err" data-x="msg" role="alert"></p>
-          <div class="row" style="margin-top:16px"><button class="btn pri wide">${again ? 'Lưu' : `Làm ${size} câu chẩn đoán`}</button>${again ? '<button type="button" class="btn wide" data-x="back">Quay lại</button>' : ''}</div></form>
+          <div class="row" style="margin-top:16px"><button class="btn pri wide" data-x="ok">${go(scopeName())}</button>${again ? '<button type="button" class="btn wide" data-x="back">Quay lại</button>' : ''}</div></form>
           ${bank.skipped ? `<p class="mut" style="margin-top:10px">${bank.skipped} câu tự luận dài không dùng ở đây vì máy không chấm chắc được.</p>` : ''}`;
         onPick();
+        const scope = () => at(el, 'scope')?.value || '';
+        if (at(el, 'scope')) at(el, 'scope').onchange = () => { at(el, 'ok').textContent = go(scope()); };
         const calRow = () => { at(el, 'cal-row').hidden = !!at(el, 'exam').value && examOf(subject) === at(el, 'exam').value; };
         at(el, 'exam').onchange = calRow; calRow();
         if (again) at(el, 'back').onclick = home;
         at(el, 'form').onsubmit = e => {
             e.preventDefault();
-            const exam = at(el, 'exam').value, bad = t => { at(el, 'msg').textContent = t; };
+            const exam = at(el, 'exam').value, moved = scope() !== scopeName(), bad = t => { at(el, 'msg').textContent = t; };
             if (!T.validDay(exam) || exam < today()) return bad('Ngày thi phải từ hôm nay trở đi.');
-            if (!bank.q.size) return bad('Môn này chưa có câu nào máy chấm được. Hãy chọn môn khác.');
+            if (!full.q.size) return bad('Môn này chưa có câu nào máy chấm được. Hãy chọn môn khác.');
             plan.exam = exam; plan.upd = Date.now();
+            if (moved) { plan.scope = scope(); plan.pack = null; bank = T.scopeBank(full, plan.scope); }
             const min = Number(at(el, 'min').value);
             if (min !== plan.minutes && plan.pack && !plan.pack.pos) plan.pack = null; // gói chưa làm: chia lại theo thời gian mới
             plan.minutes = min; save();
             if (at(el, 'cal').checked && !at(el, 'cal-row').hidden) ctx.addExam(subject, exam);
-            again ? home() : exam_('diag');
+            again && !moved ? home() : exam_('diag');
         };
     }
 
@@ -105,7 +113,7 @@ export function mountOnThi(root, ctx) {
             });
         };
         const done = () => {
-            const r = { at: Date.now(), day, right, total: ids.length, sure: sures, trap: traps };
+            const r = { at: Date.now(), day, right, total: ids.length, sure: sures, trap: traps, scope: scopeName() };
             if (kind === 'diag') plan.diag = r; else plan.tests.push(r);
             plan.upd = Date.now(); if (kind === 'diag') plan.pack = null;
             save();
@@ -137,14 +145,15 @@ export function mountOnThi(root, ctx) {
 
     /* ---- màn chính: hôm nay làm gì, bản đồ chương, các ngày tới ---- */
     function home() {
-        const day = today(), left = T.daysLeft(plan, day), s = T.summary(plan, bank), chs = T.priorities(plan, bank), last = plan.tests[plan.tests.length - 1], box = T.quadrants(plan, bank);
+        const day = today(), left = T.daysLeft(plan, day), s = T.summary(plan, bank), chs = T.priorities(plan, bank), last = plan.tests.filter(t => (t.scope || '') === (plan.diag.scope || '')).pop(), box = T.quadrants(plan, bank);
         const p = plan.pack?.day === day ? plan.pack : null, finished = p && p.pos >= p.ids.length && !p.retry.length, started = p && !finished && p.pos > 0;
         const over = left < 0, evr = s.open + s.fixed;
         const headline = over ? 'Kỳ thi đã qua' : left === 0 ? 'Hôm nay thi' : `Còn ${left} ngày`;
         const next = finished ? null : p || (over ? null : (plan.pack = T.buildPack(plan, bank, day)));
         if (next && !p) save();
         const wait = Object.entries(plan.q).filter(([id, x]) => bank.q.has(id) && x.w === day).length;
-        el.innerHTML = `<div class="row sp"><h2>${headline}<span class="mut" style="font-weight:600"> · thi ${T.dayVN(plan.exam)}</span></h2><button type="button" class="link" data-x="edit">Đổi ngày thi, thời gian</button></div>
+        el.innerHTML = `<div class="row sp"><h2>${headline}<span class="mut" style="font-weight:600"> · thi ${T.dayVN(plan.exam)}</span></h2><button type="button" class="link" data-x="edit">Đổi ngày thi, phạm vi</button></div>
+          ${scopeName() ? `<p class="mut" style="margin-top:6px">Đang ôn: ${esc(scopeName())}</p>` : ''}
           <div style="margin-top:12px;max-width:420px">${picker()}</div>
           <div class="grid2" style="margin-top:14px">
             <div class="card"><h3>${over ? 'Đặt ngày thi mới để ôn tiếp' : finished ? 'Xong gói hôm nay' : 'Gói ôn hôm nay'}</h3>
@@ -176,7 +185,7 @@ export function mountOnThi(root, ctx) {
         on('test', () => exam_('test')); on('mock', () => ctx.openMock(subject));
         on('all', e => { el.querySelectorAll('[data-more]').forEach(x => { x.hidden = false; }); e.target.remove(); });
         on('copy', async () => {
-            const t = `Ôn thi ${subject} trên UEHNEST\nChẩn đoán ${T.dayVN(plan.diag.day)}: ${plan.diag.right}/${plan.diag.total}${last ? `\nĐo lại ${T.dayVN(last.day)}: ${last.right}/${last.total}` : ''}\nĐiểm mù (chắc mà sai): ${s.trap} câu, đã vá ${s.trapFixed}\nLỗ hổng đã vá: ${s.fixed}/${evr}`;
+            const t = `Ôn thi ${subject}${scopeName() ? ` (${scopeName()})` : ''} trên UEHNEST\nChẩn đoán ${T.dayVN(plan.diag.day)}: ${plan.diag.right}/${plan.diag.total}${last ? `\nĐo lại ${T.dayVN(last.day)}: ${last.right}/${last.total}` : ''}\nĐiểm mù (chắc mà sai): ${s.trap} câu, đã vá ${s.trapFixed}\nLỗ hổng đã vá: ${s.fixed}/${evr}`;
             try { await navigator.clipboard.writeText(t); ctx.toast('Đã chép kết quả.', 'ok'); } catch { prompt('Chép kết quả:', t); }
         });
         el.querySelectorAll('[data-box]').forEach(b => { b.onclick = () => list(b.dataset.box); });
