@@ -2,7 +2,7 @@ const DASHBOARD_PATH = '/dp2c64b1t9oetqwe';
 const MENTOR_PATH = '/ef22f1y62zcs777r';
 const TUTOR_FILE = /^\/giasuai\/([a-z]+\.js|lib\/[a-z]+\.js)$/;
 
-const BLOCKED_PREFIXES = ['/mentor-backend', '/m9-backend', '/functions', '/baocaomentor', '/.git', '/.claude', '/node_modules'];
+const BLOCKED_PREFIXES = ['/mentor-backend', '/m9-backend', '/functions', '/baocaomentor', '/.git', '/.claude', '/.wrangler', '/node_modules'];
 const BLOCKED_FILE = /(^|\/)(readme\.md|claude\.md|package(-lock)?\.json|\.env[^/]*|\.gitignore|\.firebaserc|firebase\.json|firestore\.[^/]*|storage\.rules|[^/]*\.test\.js)$/i;
 
 function notFound() {
