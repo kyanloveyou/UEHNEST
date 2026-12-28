@@ -4,133 +4,275 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Quyền riêng tư và bảo mật - UEHNEST</title>
-    <meta name="description" content="UEHNEST lưu dữ liệu gì, ai xem được và cách bạn tải hoặc xóa dữ liệu của mình.">
+    <title>Chính sách quyền riêng tư | UEHNEST</title>
+    <meta name="description" content="Chính sách quyền riêng tư của UEHNEST: dữ liệu thu thập, mục đích sử dụng, bên nhận dữ liệu, thời gian lưu giữ và quyền của người dùng.">
     <link rel="canonical" href="https://uehnest.id.vn/quyen-rieng-tu">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script>
         (function () {
             try {
-                var saved = localStorage.getItem('uehnest_theme');
-                if (saved === 'dark') document.documentElement.classList.add('dark');
+                if (localStorage.getItem('uehnest_theme') === 'dark') document.documentElement.classList.add('dark');
             } catch (e) { }
         })();
     </script>
     <style>
-        :root { --bg: #F4F2EE; --surface: #FFFFFF; --ink: #16151B; --ink-2: #57535F; --line: rgba(22, 21, 27, .14); --brand: #005f69; }
-        html.dark { --bg: #07080D; --surface: #13141C; --ink: #F4F0E8; --ink-2: #B5B1AC; --line: rgba(255, 255, 255, .16); --brand: #5CCBD5; color-scheme: dark; }
+        :root { --bg: #FFFFFF; --ink: #1B1F23; --ink-2: #555D66; --line: #DDE1E4; --brand: #005f69; }
+        html.dark { --bg: #101214; --ink: #ECEEF0; --ink-2: #A9B0B7; --line: #30353A; --brand: #62C9D3; color-scheme: dark; }
         * { box-sizing: border-box; }
-        html { scroll-behavior: smooth; scroll-padding-top: 16px; }
-        body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif; overflow-wrap: break-word; }
-        main { max-width: 720px; margin: 0 auto; padding: 24px 16px 72px; }
+        html { scroll-padding-top: 88px; -webkit-text-size-adjust: 100%; }
+        body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.7 Inter, "Segoe UI", Roboto, Arial, sans-serif; overflow-wrap: break-word; }
         a { color: var(--brand); text-underline-offset: 3px; }
-        a:focus-visible { outline: 3px solid var(--brand); outline-offset: 3px; border-radius: 4px; }
-        .back { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
-        h1 { font-size: clamp(1.75rem, 6vw, 2.4rem); line-height: 1.2; letter-spacing: -.02em; margin: 12px 0 8px; text-wrap: balance; }
-        h2 { font-size: 1.35rem; line-height: 1.3; margin: 44px 0 10px; text-wrap: balance; }
-        p { margin: 0 0 14px; }
-        ul { margin: 0 0 14px; padding-left: 22px; }
-        li { margin-bottom: 7px; }
-        .muted { color: var(--ink-2); }
-        .sum { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 20px 20px 10px; margin: 24px 0; }
-        .sum h2 { margin-top: 0; }
-        dl { margin: 0; border-top: 1px solid var(--line); }
-        dl > div { padding: 14px 0; border-bottom: 1px solid var(--line); }
-        dt { font-weight: 700; }
-        dd { margin: 3px 0 0; color: var(--ink-2); }
-        @media (min-width: 640px) { dl > div { display: grid; grid-template-columns: 210px 1fr; gap: 20px; } dd { margin: 0; } }
-        @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+        a:focus-visible, summary:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
+        header { position: sticky; top: 0; z-index: 2; background: var(--bg); border-bottom: 1px solid var(--line); }
+        .bar { max-width: 1120px; height: 64px; margin: 0 auto; padding: 0 24px; display: flex; align-items: center; justify-content: space-between; }
+        .bar a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; }
+        .bar a:first-child { font-weight: 700; font-size: 18px; color: var(--ink); }
+        .bar a:last-child { font-size: 14px; font-weight: 500; }
+        .page { max-width: 1120px; margin: 0 auto; padding: 56px 24px 96px; }
+        h1 { font-size: 40px; line-height: 1.2; font-weight: 700; letter-spacing: -.02em; margin: 0 0 12px; text-wrap: balance; }
+        .dates { color: var(--ink-2); font-size: 14px; margin: 0 0 40px; }
+        nav ol { list-style: none; margin: 0; padding: 0; }
+        nav li { margin: 0; }
+        nav a { display: block; padding: 6px 0; color: var(--ink-2); text-decoration: none; font-size: 14px; line-height: 1.45; }
+        nav a:hover { color: var(--brand); text-decoration: underline; }
+        nav a[aria-current] { color: var(--brand); font-weight: 600; }
+        summary { cursor: pointer; font-weight: 600; min-height: 48px; display: flex; align-items: center; justify-content: space-between; }
+        summary::-webkit-details-marker { display: none; }
+        summary::after { content: "+"; font-size: 22px; font-weight: 400; }
+        details[open] summary::after { content: "−"; }
+        h2 { font-size: 24px; line-height: 1.35; font-weight: 600; margin: 56px 0 14px; text-wrap: balance; }
+        h3 { font-size: 17px; line-height: 1.5; font-weight: 600; margin: 28px 0 8px; }
+        p { margin: 0 0 16px; }
+        ul { margin: 0 0 16px; padding-left: 24px; }
+        li { margin-bottom: 8px; }
+        table { width: 100%; border-collapse: collapse; margin: 8px 0 24px; font-size: 15px; line-height: 1.6; }
+        th, td { text-align: left; vertical-align: top; padding: 12px 16px 12px 0; border-bottom: 1px solid var(--line); }
+        thead th { font-weight: 600; border-bottom-color: var(--ink-2); }
+        tbody th { font-weight: 500; width: 28%; }
+        footer { border-top: 1px solid var(--line); color: var(--ink-2); font-size: 14px; }
+        footer div { max-width: 1120px; margin: 0 auto; padding: 24px; display: flex; flex-wrap: wrap; gap: 8px 24px; }
+        @media (min-width: 960px) {
+            .cols { display: grid; grid-template-columns: 240px minmax(0, 720px); gap: 72px; }
+            nav { position: sticky; top: 96px; align-self: start; max-height: calc(100vh - 120px); overflow-y: auto; }
+            summary { cursor: default; pointer-events: none; }
+            summary::after { content: none !important; }
+        }
+        @media (max-width: 959px) {
+            .page { padding: 36px 20px 72px; }
+            .bar { padding: 0 20px; }
+            h1 { font-size: 32px; }
+            nav { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin-bottom: 32px; }
+            nav a { padding: 11px 0; font-size: 15px; }
+        }
+        @media (max-width: 639px) {
+            thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+            table, tbody, tr, tbody th, td { display: block; width: auto; }
+            table { border-top: 1px solid var(--line); }
+            tr { padding: 14px 0; border-bottom: 1px solid var(--line); }
+            tbody th, td { border: 0; padding: 0; }
+            tbody th { font-weight: 600; }
+            td { margin-top: 4px; }
+            td[data-l]::before { content: attr(data-l) ": "; color: var(--ink-2); }
+        }
+        @media print { header, nav, footer { display: none; } }
     </style>
 </head>
 
 <body>
-    <main>
-        <a class="back" href="/">Về UEHNEST</a>
-        <h1>Quyền riêng tư và bảo mật</h1>
-        <p class="muted">Áp dụng từ 28/12/2026.</p>
+    <header>
+        <div class="bar"><a href="/">UEHNEST</a><a href="/">Vào học</a></div>
+    </header>
 
-        <section class="sum" aria-labelledby="tom-tat">
-            <h2 id="tom-tat">Tóm tắt</h2>
-            <ul>
-                <li>UEHNEST lưu tài khoản và kết quả học của bạn để bạn học tiếp được trên máy khác.</li>
-                <li>Bài thảo luận và tài liệu bạn chia sẻ hiện kèm tên bạn cho người dùng khác.</li>
-                <li>Khi bạn dùng AI, nội dung bạn hỏi được gửi tới Google Gemini.</li>
-                <li>Web không gắn quảng cáo hay công cụ theo dõi hành vi. Nhóm không bán dữ liệu của bạn.</li>
-                <li>Bạn tải hoặc xóa dữ liệu học tập ở mục <b>Quyền riêng tư</b> trên Sảnh.</li>
-            </ul>
-        </section>
+    <div class="page">
+        <h1>Chính sách quyền riêng tư</h1>
+        <p class="dates">Có hiệu lực từ ngày 28 tháng 12 năm 2026</p>
 
-        <h2 id="du-lieu">Web lưu những gì</h2>
-        <dl>
-            <div><dt>Tài khoản</dt><dd>ID đăng nhập và họ tên bạn nhập. Nếu đăng nhập bằng Google: tên và email sinh viên UEH.</dd></div>
-            <div><dt>Mật khẩu</dt><dd>Do Google Firebase Authentication giữ. Nhóm UEHNEST không xem được mật khẩu của bạn.</dd></div>
-            <div><dt>Việc học</dt><dd>Điểm, câu sai, độ chắc bạn chọn, kế hoạch ôn, lịch thi, điểm danh và KD Credit.</dd></div>
-            <div><dt>Nội dung bạn đăng</dt><dd>Bài thảo luận, tài liệu chia sẻ, đánh giá và báo cáo tài liệu.</dd></div>
-            <div><dt>Đơn Người bảo chứng</dt><dd>Chỉ khi bạn tự nộp: điểm môn học và ảnh hoặc PDF bảng điểm.</dd></div>
-            <div><dt>Lần đồng ý</dt><dd>Phiên bản chính sách và thời điểm bạn đồng ý hoặc rút lại.</dd></div>
-        </dl>
+        <div class="cols">
+            <nav aria-label="Mục lục">
+                <details id="toc">
+                    <summary>Mục lục</summary>
+                    <ol>
+                        <li><a href="#pham-vi">1. Phạm vi áp dụng</a></li>
+                        <li><a href="#thu-thap">2. Dữ liệu chúng tôi thu thập</a></li>
+                        <li><a href="#muc-dich">3. Mục đích sử dụng</a></li>
+                        <li><a href="#ai">4. Tính năng AI</a></li>
+                        <li><a href="#chia-se">5. Chia sẻ dữ liệu</a></li>
+                        <li><a href="#trinh-duyet">6. Lưu trữ trên trình duyệt</a></li>
+                        <li><a href="#luu-giu">7. Thời gian lưu giữ</a></li>
+                        <li><a href="#bao-mat">8. Bảo mật</a></li>
+                        <li><a href="#quyen">9. Quyền của bạn</a></li>
+                        <li><a href="#duoi-18">10. Người dùng dưới 18 tuổi</a></li>
+                        <li><a href="#thu-nghiem">11. Giai đoạn thử nghiệm</a></li>
+                        <li><a href="#sap-toi">12. Tính năng dự kiến</a></li>
+                        <li><a href="#thay-doi">13. Thay đổi chính sách</a></li>
+                        <li><a href="#lien-he">14. Liên hệ</a></li>
+                    </ol>
+                </details>
+            </nav>
 
-        <h2 id="muc-dich">Dùng để làm gì</h2>
-        <ul>
-            <li>Đăng nhập và giữ tiến độ của bạn trên nhiều máy.</li>
-            <li>Chọn câu cần ôn, nhắc lịch thi, tính KD Credit.</li>
-            <li>Hiện tên tác giả của bài thảo luận và tài liệu.</li>
-            <li>Kiểm duyệt nội dung, cấp quyền và xử lý báo cáo.</li>
-        </ul>
-        <p>Nếu muốn dùng dữ liệu cho mục đích khác, nhóm sẽ hỏi lại bạn trước.</p>
+            <main>
+                <p>UEHNEST là nền tảng ôn tập dành cho sinh viên, do một nhóm sinh viên phát triển. Chính sách này giải thích chúng tôi thu thập dữ liệu nào khi bạn dùng uehnest.id.vn, dùng dữ liệu đó ra sao và bạn kiểm soát nó bằng cách nào.</p>
 
-        <h2 id="ai-xem">Ai xem được</h2>
-        <dl>
-            <div><dt>Người dùng đã đăng nhập</dt><dd>Tên, bài thảo luận, tài liệu và đánh giá của bạn.</dd></div>
-            <div><dt>Quản trị viên</dt><dd>Danh sách ID tài khoản (kèm email UEH nếu bạn đăng nhập bằng Google) để cấp quyền và tặng điểm. Danh sách này nằm ở khu dữ liệu dùng chung của web.</dd></div>
-            <div><dt>Admin chính</dt><dd>Quản lý dự án trên Firebase nên về mặt kỹ thuật truy cập được dữ liệu đã lưu, gồm cả bảng điểm bạn nộp. Admin chỉ mở khi cần hỗ trợ bạn, duyệt đơn hoặc sửa lỗi.</dd></div>
-        </dl>
+                <h2 id="pham-vi">1. Phạm vi áp dụng</h2>
+                <p>Chính sách áp dụng cho trang web uehnest.id.vn và mọi tính năng trên đó, gồm ngân hàng câu hỏi, ôn thi, Gia sư AI, diễn đàn thảo luận và kho tài liệu. Chính sách không áp dụng cho trang web của bên thứ ba mà bạn mở từ UEHNEST, ví dụ liên kết trong tài liệu do người dùng khác chia sẻ.</p>
+                <p>Trong chính sách này, “chúng tôi” là nhóm phát triển UEHNEST. UEHNEST không phải là trang web chính thức của Đại học Kinh tế TP. Hồ Chí Minh.</p>
 
-        <h2 id="ben-khac">Dịch vụ bên ngoài</h2>
-        <dl>
-            <div><dt>Google Firebase</dt><dd>Đăng nhập và lưu dữ liệu. Máy chủ có thể đặt ngoài Việt Nam.</dd></div>
-            <div><dt>Google Gemini</dt><dd>Nhận câu hỏi, lời giảng, đoạn đề hoặc file bạn gửi cho AI. Với API key miễn phí, Google có thể dùng nội dung đó để cải thiện sản phẩm, nên đừng gửi thông tin cá nhân.</dd></div>
-            <div><dt>Cloudflare</dt><dd>Đưa trang web tới trình duyệt của bạn.</dd></div>
-            <div><dt>Google Fonts, jsDelivr, Postimages, Unsplash</dt><dd>Cung cấp phông chữ, thư viện và hình ảnh. Khi tải trang, họ thấy địa chỉ IP và loại trình duyệt của bạn.</dd></div>
-        </dl>
-        <p style="margin-top:14px">Mỗi dịch vụ có chính sách riêng. Bạn không bắt buộc dùng AI: Ôn thi và tự giảng lại vẫn chạy khi không có AI.</p>
+                <h2 id="thu-thap">2. Dữ liệu chúng tôi thu thập</h2>
+                <h3>Dữ liệu bạn cung cấp</h3>
+                <table>
+                    <thead><tr><th scope="col">Loại dữ liệu</th><th scope="col">Chi tiết</th></tr></thead>
+                    <tbody>
+                        <tr><th scope="row">Tài khoản</th><td>Họ tên và ID đăng nhập. Nếu bạn đăng nhập bằng Google, chúng tôi nhận tên và email sinh viên từ tài khoản Google của bạn. ID đăng nhập khi đó được tạo từ phần đứng trước ký tự @ của email.</td></tr>
+                        <tr><th scope="row">Mật khẩu</th><td>Do Google Firebase Authentication tiếp nhận và quản lý. Chúng tôi không xem được mật khẩu của bạn.</td></tr>
+                        <tr><th scope="row">Nội dung bạn đăng</th><td>Bài thảo luận, liên kết tài liệu, ghi chú, đánh giá và báo cáo tài liệu.</td></tr>
+                        <tr><th scope="row">Đơn Người bảo chứng</th><td>Điểm môn học và ảnh hoặc PDF bảng điểm. Chúng tôi chỉ nhận dữ liệu này khi bạn tự nộp đơn.</td></tr>
+                    </tbody>
+                </table>
+                <h3>Dữ liệu tạo ra khi bạn học</h3>
+                <table>
+                    <thead><tr><th scope="col">Loại dữ liệu</th><th scope="col">Chi tiết</th></tr></thead>
+                    <tbody>
+                        <tr><th scope="row">Kết quả học tập</th><td>Điểm, câu trả lời sai, mức độ chắc chắn bạn chọn ở từng câu và tiến độ ôn.</td></tr>
+                        <tr><th scope="row">Kế hoạch</th><td>Ngày thi, lịch học và số phút rảnh mỗi ngày do bạn nhập.</td></tr>
+                        <tr><th scope="row">Hoạt động</th><td>Điểm danh, KD Credit, tài liệu đã mở khóa và sự kiện bạn tham gia.</td></tr>
+                        <tr><th scope="row">Sự đồng ý</th><td>Phiên bản chính sách bạn đã đồng ý, cách thức và thời điểm đồng ý hoặc rút lại.</td></tr>
+                    </tbody>
+                </table>
+                <h3>Dữ liệu kỹ thuật</h3>
+                <p>Khi trình duyệt tải UEHNEST, các nhà cung cấp hạ tầng nêu ở <a href="#chia-se">mục 5</a> nhận được địa chỉ IP, loại trình duyệt và thời điểm truy cập. UEHNEST hiện không gắn công cụ phân tích hành vi hoặc quảng cáo.</p>
 
-        <h2 id="trinh-duyet">Lưu ngay trên máy bạn</h2>
-        <ul>
-            <li><b>API key Gemini</b> chỉ nằm trên trình duyệt, không gửi lên máy chủ của UEHNEST. Key tự mất khi bạn đóng thẻ, trừ khi bạn đặt mật khẩu để lưu bản mã hóa.</li>
-            <li><b>Tài liệu bạn nạp vào Gia sư AI</b> nằm trên trình duyệt. Đoạn liên quan chỉ được gửi tới Gemini khi bạn hỏi AI.</li>
-            <li><b>Giao diện sáng tối và bản sao kế hoạch ôn</b> để web mở nhanh và dùng được khi mạng yếu.</li>
-        </ul>
-        <p>Dùng máy chung thì nhớ đăng xuất và xóa dữ liệu trình duyệt của trang này.</p>
+                <h2 id="muc-dich">3. Mục đích sử dụng</h2>
+                <p>Chúng tôi sử dụng dữ liệu để:</p>
+                <ul>
+                    <li>tạo tài khoản, xác thực đăng nhập và đồng bộ tiến độ giữa các thiết bị;</li>
+                    <li>xác định phần kiến thức bạn cần ôn và lập kế hoạch ôn tập;</li>
+                    <li>hiển thị tên tác giả của bài thảo luận và tài liệu;</li>
+                    <li>vận hành KD Credit, sự kiện và quà tặng;</li>
+                    <li>kiểm duyệt nội dung, xét đơn Người bảo chứng và ngăn hành vi lạm dụng;</li>
+                    <li>hỗ trợ người dùng và khắc phục lỗi.</li>
+                </ul>
+                <p>Chúng tôi không bán dữ liệu cá nhân của bạn và không dùng dữ liệu đó để quảng cáo.</p>
 
-        <h2 id="bao-mat">Bảo vệ dữ liệu</h2>
-        <ul>
-            <li>Dữ liệu đi giữa máy bạn và web được mã hóa bằng HTTPS.</li>
-            <li>Quyền đọc và ghi được kiểm soát bằng quy tắc truy cập của Firebase.</li>
-            <li>Bản lưu API key được mã hóa AES-GCM bằng mật khẩu bạn đặt. Quên mật khẩu thì phải nhập lại key.</li>
-        </ul>
-        <p>Không hệ thống nào an toàn tuyệt đối. Bạn nên đặt mật khẩu riêng cho UEHNEST và không gửi API key cho ai. Nếu phát hiện sự cố ảnh hưởng tới dữ liệu của bạn, nhóm sẽ thông báo trên web.</p>
+                <h2 id="ai">4. Tính năng AI</h2>
+                <p>Các tính năng AI trên UEHNEST sử dụng Google Gemini thông qua API key của chính bạn. Khi bạn gửi yêu cầu, trình duyệt gửi thẳng tới Google những nội dung cần để trả lời: câu hỏi, lời giảng, đoạn đề hoặc tài liệu liên quan và hình ảnh bạn đính kèm.</p>
+                <p>Google xử lý nội dung này theo <a href="https://ai.google.dev/gemini-api/terms" target="_blank" rel="noopener">điều khoản Gemini API</a>. Với API key miễn phí, Google có thể dùng nội dung bạn gửi để cải thiện sản phẩm của họ. Bạn không nên đưa thông tin cá nhân hoặc tài liệu mật vào yêu cầu.</p>
+                <p>Câu trả lời của AI có thể sai. Bạn có thể ôn thi và tự giảng lại mà không cần dùng AI.</p>
 
-        <h2 id="quyen">Quyền của bạn</h2>
-        <p>Vào Sảnh, mở <b>Quyền riêng tư</b> để:</p>
-        <ul>
-            <li>Tải hồ sơ và dữ liệu học tập về máy.</li>
-            <li>Xóa hẳn điểm, câu sai, kế hoạch ôn và lịch.</li>
-            <li>Rút lại đồng ý. Bạn sẽ được đăng xuất, và cần đồng ý lại nếu muốn dùng tiếp.</li>
-        </ul>
-        <p>Muốn sửa thông tin sai, xóa cả tài khoản, xóa bài đã đăng, hạn chế hoặc phản đối việc dùng dữ liệu: nhắn cho nhóm qua mục <a href="#lien-he">Liên hệ</a>. Nhóm có thể hỏi thêm để chắc rằng bạn là chủ tài khoản.</p>
+                <h2 id="chia-se">5. Chia sẻ dữ liệu</h2>
+                <h3>Với người dùng khác</h3>
+                <p>Tên, bài thảo luận và tài liệu bạn chia sẻ hiển thị cho người dùng đã đăng nhập. Khi bạn nhận quà trong sự kiện, tên bạn được ghi vào danh sách nhận quà của sự kiện đó.</p>
+                <h3>Với quản trị viên</h3>
+                <p>Quản trị viên sử dụng danh sách tài khoản, gồm ID đăng nhập và email nếu bạn đăng nhập bằng Google, để cấp quyền và tặng KD Credit. Danh sách này được lưu trong khu vực dữ liệu dùng chung của ứng dụng. Admin chính quản lý hệ thống lưu trữ nên có khả năng truy cập dữ liệu đã lưu, và chỉ truy cập khi cần hỗ trợ bạn, xét đơn hoặc khắc phục lỗi.</p>
+                <h3>Với nhà cung cấp dịch vụ</h3>
+                <table>
+                    <thead><tr><th scope="col">Nhà cung cấp</th><th scope="col">Vai trò</th><th scope="col">Dữ liệu liên quan</th></tr></thead>
+                    <tbody>
+                        <tr><th scope="row">Google Firebase</th><td>Xác thực và lưu trữ</td><td data-l="Dữ liệu">Tài khoản, dữ liệu học tập, nội dung bạn đăng</td></tr>
+                        <tr><th scope="row">Google Gemini</th><td>Xử lý yêu cầu AI</td><td data-l="Dữ liệu">Nội dung bạn gửi cho AI</td></tr>
+                        <tr><th scope="row">Cloudflare</th><td>Phân phối trang web và thư viện mã nguồn</td><td data-l="Dữ liệu">Dữ liệu kỹ thuật</td></tr>
+                        <tr><th scope="row">Google Fonts, jsDelivr, Tailwind CDN, Postimages, Unsplash</th><td>Cung cấp phông chữ, thư viện và hình ảnh</td><td data-l="Dữ liệu">Dữ liệu kỹ thuật</td></tr>
+                    </tbody>
+                </table>
+                <p>Các nhà cung cấp này có thể lưu trữ và xử lý dữ liệu trên máy chủ đặt ngoài Việt Nam.</p>
+                <h3>Trường hợp khác</h3>
+                <p>Chúng tôi có thể cung cấp dữ liệu khi cơ quan có thẩm quyền yêu cầu theo quy định pháp luật. Nếu UEHNEST được chuyển giao cho một đơn vị khác vận hành, chúng tôi sẽ thông báo trước khi dữ liệu của bạn được chuyển.</p>
 
-        <h2 id="thoi-gian">Giữ trong bao lâu</h2>
-        <p>Dữ liệu được giữ khi tài khoản còn dùng, tới khi bạn tự xóa hoặc yêu cầu xóa. Rút lại đồng ý không tự động xóa dữ liệu đã lưu.</p>
+                <h2 id="trinh-duyet">6. Lưu trữ trên trình duyệt</h2>
+                <p>UEHNEST dùng bộ nhớ của trình duyệt để hoạt động. Dữ liệu dưới đây nằm trên thiết bị của bạn:</p>
+                <table>
+                    <thead><tr><th scope="col">Dữ liệu</th><th scope="col">Cách lưu</th></tr></thead>
+                    <tbody>
+                        <tr><th scope="row">Phiên đăng nhập</th><td>Lưu cho tới khi bạn đăng xuất.</td></tr>
+                        <tr><th scope="row">API key Gemini</th><td>Mặc định mất khi bạn đóng thẻ trình duyệt. Nếu bạn chọn lưu lại, key được mã hóa AES-GCM bằng mật khẩu bạn đặt. Chúng tôi không nhận được key của bạn.</td></tr>
+                        <tr><th scope="row">Tài liệu nạp vào Gia sư AI</th><td>Lưu trên trình duyệt cho tới khi bạn xóa.</td></tr>
+                        <tr><th scope="row">Kế hoạch ôn và tùy chọn giao diện</th><td>Lưu bản sao để trang mở nhanh và dùng được khi mạng yếu.</td></tr>
+                    </tbody>
+                </table>
+                <p>Bạn có thể xóa toàn bộ dữ liệu này trong phần cài đặt của trình duyệt. Khi dùng máy tính chung, hãy đăng xuất và xóa dữ liệu trang sau khi học xong.</p>
 
-        <h2 id="duoi-18">Nếu bạn chưa đủ 18 tuổi</h2>
-        <p>Hãy cùng cha mẹ hoặc người giám hộ đọc trang này trước khi đồng ý.</p>
+                <h2 id="luu-giu">7. Thời gian lưu giữ</h2>
+                <table>
+                    <thead><tr><th scope="col">Dữ liệu</th><th scope="col">Thời gian</th></tr></thead>
+                    <tbody>
+                        <tr><th scope="row">Tài khoản</th><td>Cho tới khi bạn yêu cầu xóa, hoặc khi tài khoản thử nghiệm kết thúc theo <a href="#thu-nghiem">mục 11</a>.</td></tr>
+                        <tr><th scope="row">Dữ liệu học tập</th><td>Cho tới khi bạn tự xóa hoặc tài khoản bị xóa.</td></tr>
+                        <tr><th scope="row">Bài thảo luận và tài liệu</th><td>Cho tới khi nội dung được gỡ hoặc bạn yêu cầu xóa.</td></tr>
+                        <tr><th scope="row">Minh chứng bảng điểm</th><td>Trong thời gian xét đơn và bảo chứng, hoặc tới khi bạn yêu cầu xóa.</td></tr>
+                    </tbody>
+                </table>
 
-        <h2 id="thay-doi">Khi chính sách thay đổi</h2>
-        <p>Nếu nhóm thu thập thêm dữ liệu hoặc đổi cách dùng, web sẽ hỏi lại sự đồng ý của bạn ở lần đăng nhập kế tiếp.</p>
+                <h2 id="bao-mat">8. Bảo mật</h2>
+                <p>Kết nối giữa thiết bị của bạn và UEHNEST được mã hóa bằng HTTPS. Quyền đọc và ghi dữ liệu được kiểm soát bằng quy tắc truy cập của Firebase.</p>
+                <p>Không có hệ thống nào an toàn tuyệt đối. Bạn nên dùng mật khẩu riêng cho UEHNEST và không chia sẻ mật khẩu hoặc API key. Khi phát hiện sự cố ảnh hưởng tới dữ liệu cá nhân, chúng tôi sẽ thông báo trên trang web và nêu những việc bạn cần làm.</p>
 
-        <h2 id="lien-he">Liên hệ</h2>
-        <p>Nhắn <a href="https://www.facebook.com/profile.php?id=61585550338379" target="_blank" rel="noopener">trang Facebook của UEHNEST</a>, kèm ID đăng nhập và điều bạn cần. Đừng gửi mật khẩu hay API key.</p>
-    </main>
+                <h2 id="quyen">9. Quyền của bạn</h2>
+                <p>Trong mục <strong>Quyền riêng tư</strong> trên Sảnh, bạn có thể tự:</p>
+                <ul>
+                    <li>tải hồ sơ và dữ liệu học tập dưới dạng tệp JSON;</li>
+                    <li>xóa điểm, câu sai, kế hoạch ôn và lịch;</li>
+                    <li>rút lại sự đồng ý. Bạn sẽ được đăng xuất, và dữ liệu đã lưu vẫn được giữ cho tới khi bạn xóa hoặc yêu cầu xóa.</li>
+                </ul>
+                <p>Bạn cũng có thể <a href="#lien-he">liên hệ chúng tôi</a> để sửa thông tin chưa đúng, xóa tài khoản, xóa nội dung đã đăng, hạn chế hoặc phản đối việc xử lý dữ liệu. Chúng tôi có thể yêu cầu bạn xác minh quyền sở hữu tài khoản trước khi thực hiện.</p>
+
+                <h2 id="duoi-18">10. Người dùng dưới 18 tuổi</h2>
+                <p>UEHNEST hướng tới sinh viên đại học. Nếu chưa đủ 18 tuổi, bạn cần đọc chính sách này cùng cha mẹ hoặc người giám hộ trước khi tạo tài khoản. Cha mẹ hoặc người giám hộ có thể liên hệ để yêu cầu xem hoặc xóa dữ liệu.</p>
+
+                <h2 id="thu-nghiem">11. Giai đoạn thử nghiệm</h2>
+                <p>UEHNEST đang ở giai đoạn thử nghiệm mở (open beta). Khi giai đoạn này kết thúc, chúng tôi dự kiến chỉ cho phép đăng nhập bằng email sinh viên và xóa các tài khoản thử nghiệm cùng dữ liệu đi kèm.</p>
+                <p>Trước khi xóa, chúng tôi sẽ:</p>
+                <ul>
+                    <li>thông báo ngày xóa trên trang web;</li>
+                    <li>mở thời gian 10 ngày để bạn liên kết tài khoản thử nghiệm với tài khoản sinh viên;</li>
+                    <li>cho phép bạn tải dữ liệu về trong thời gian đó.</li>
+                </ul>
+                <p>Khi bạn liên kết, chúng tôi ghi nhận hai tài khoản thuộc về cùng một người để chuyển quyền lợi và gửi quà tri ân.</p>
+
+                <h2 id="sap-toi">12. Tính năng dự kiến</h2>
+                <p>Những tính năng dưới đây <strong>chưa hoạt động</strong>. Chúng tôi nêu trước để bạn biết dữ liệu nào có thể liên quan.</p>
+                <table>
+                    <thead><tr><th scope="col">Tính năng</th><th scope="col">Dữ liệu có thể liên quan</th></tr></thead>
+                    <tbody>
+                        <tr><th scope="row">Gói trả phí</th><td>Gói đã mua, số tiền, thời điểm và trạng thái giao dịch. Đơn vị thanh toán xử lý thông tin thẻ hoặc ví. UEHNEST sẽ không lưu số thẻ của bạn.</td></tr>
+                        <tr><th scope="row">AI do UEHNEST cung cấp</th><td>Nội dung yêu cầu và số lượt dùng, đi qua máy chủ của UEHNEST trước khi tới nhà cung cấp AI. Áp dụng cho các cấp độ như Giảng viên và Chuyên gia.</td></tr>
+                        <tr><th scope="row">Thống kê học tập</th><td>Số liệu tổng hợp, ví dụ tỷ lệ sinh viên trả lời sai một câu. Kết quả công bố không kèm tên hoặc ID.</td></tr>
+                        <tr><th scope="row">Nhắc lịch</th><td>Email hoặc quyền gửi thông báo trên thiết bị. Bạn có thể tắt bất cứ lúc nào.</td></tr>
+                        <tr><th scope="row">Mở rộng sang trường khác</th><td>Tên trường và email sinh viên của trường đó.</td></tr>
+                    </tbody>
+                </table>
+                <p>Trước khi một tính năng trong bảng bắt đầu thu thập dữ liệu mới, chúng tôi sẽ cập nhật chính sách và xin sự đồng ý của bạn. Việc bạn đồng ý với phiên bản hiện tại không được xem là đồng ý cho các tính năng này.</p>
+
+                <h2 id="thay-doi">13. Thay đổi chính sách</h2>
+                <p>Khi chính sách thay đổi, chúng tôi cập nhật ngày hiệu lực ở đầu trang. Nếu thay đổi ảnh hưởng tới loại dữ liệu thu thập, mục đích sử dụng hoặc thời gian lưu giữ, UEHNEST sẽ hỏi lại sự đồng ý của bạn trong lần đăng nhập kế tiếp.</p>
+
+                <h2 id="lien-he">14. Liên hệ</h2>
+                <p>Gửi câu hỏi hoặc yêu cầu về dữ liệu cá nhân tới <a href="https://www.facebook.com/profile.php?id=61585550338379" target="_blank" rel="noopener">trang Facebook của UEHNEST</a>. Vui lòng kèm ID đăng nhập và nội dung yêu cầu, không gửi mật khẩu hoặc API key.</p>
+            </main>
+        </div>
+    </div>
+
+    <footer><div><span>© 2026 UEHNEST</span><a href="/">Trang chủ</a><a href="#">Về đầu trang</a></div></footer>
+
+    <script>
+        (function () {
+            var toc = document.getElementById('toc'), wide = matchMedia('(min-width: 960px)');
+            function sync() { toc.open = wide.matches; }
+            wide.addEventListener('change', sync);
+            sync();
+            var links = [].slice.call(toc.querySelectorAll('a'));
+            var heads = links.map(function (a) { return document.querySelector(a.getAttribute('href')); });
+            links.forEach(function (a) { a.addEventListener('click', function () { if (!wide.matches) toc.open = false; }); });
+            function mark() {
+                var now = -1;
+                heads.forEach(function (h, i) { if (h.getBoundingClientRect().top < 140) now = i; });
+                if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2) now = heads.length - 1;
+                links.forEach(function (a, i) { if (i === now) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
+            }
+            addEventListener('scroll', mark, { passive: true });
+            mark();
+        })();
+    </script>
 </body>
 
 </html>

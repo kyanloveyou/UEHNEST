@@ -1600,17 +1600,12 @@
     </div>
 
     <dialog id="privacy-dialog" aria-labelledby="privacy-dialog-title" class="bg-white dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-200 dark:border-slate-700 rounded-2xl p-6 sm:p-7 w-[calc(100%-2rem)] max-w-md max-h-[90vh] overflow-y-auto m-auto text-left backdrop:bg-slate-900/80">
-        <h3 id="privacy-dialog-title" class="text-xl font-bold mb-2">Dữ liệu của bạn trên UEHNEST</h3>
-        <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">Để bạn học tiếp được trên máy khác, web cần lưu:</p>
-        <ul class="list-disc pl-5 my-3 text-sm text-slate-600 dark:text-slate-300 leading-relaxed space-y-1">
-            <li>Tên, ID đăng nhập, và email UEH nếu bạn đăng nhập bằng Google.</li>
-            <li>Điểm, câu sai, kế hoạch ôn và lịch thi của bạn.</li>
-            <li>Bài bạn đăng ở thảo luận và tài liệu bạn chia sẻ. Người dùng khác xem được kèm tên bạn.</li>
-        </ul>
-        <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">Khi bạn dùng AI, nội dung bạn hỏi được gửi tới Google Gemini. Bạn có thể tải hoặc xóa dữ liệu học tập bất cứ lúc nào ở mục “Quyền riêng tư”.</p>
+        <h3 id="privacy-dialog-title" class="text-xl font-bold mb-3">Chính sách quyền riêng tư</h3>
+        <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed mb-3">UEHNEST lưu thông tin tài khoản, kết quả học tập và lịch thi để đồng bộ tiến độ của bạn giữa các thiết bị. Bài thảo luận và tài liệu bạn chia sẻ hiển thị cùng tên của bạn.</p>
+        <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">Khi bạn dùng tính năng AI, nội dung yêu cầu được gửi tới Google Gemini. Bạn có thể tải hoặc xóa dữ liệu học tập trong mục Quyền riêng tư trên Sảnh.</p>
         <label class="flex items-start gap-3 mt-5 text-sm leading-relaxed cursor-pointer">
             <input type="checkbox" id="privacy-dialog-agree" class="mt-0.5 w-5 h-5 shrink-0 accent-[#005f69]">
-            <span>Tôi đã đọc và đồng ý với <a href="/quyen-rieng-tu" target="_blank" rel="noopener" class="font-semibold underline text-[#005f69] dark:text-teal-300">Chính sách quyền riêng tư và bảo mật</a>.</span>
+            <span>Tôi đã đọc và đồng ý với <a href="/quyen-rieng-tu" target="_blank" rel="noopener" class="font-semibold underline text-[#005f69] dark:text-teal-300">Chính sách quyền riêng tư</a>.</span>
         </label>
         <p id="privacy-dialog-error" role="alert" class="hidden mt-2 text-sm font-medium text-rose-700 dark:text-rose-300">Bạn cần tích vào ô trên để tiếp tục.</p>
         <div class="flex flex-col gap-2.5 mt-5">
@@ -2072,13 +2067,13 @@
             <div id="privacy-container" class="hidden mt-5 text-left">
                 <label class="flex items-start gap-3 text-sm text-slate-700 dark:text-slate-200 leading-relaxed cursor-pointer">
                     <input type="checkbox" id="privacy-agree" class="mt-0.5 w-5 h-5 shrink-0 accent-[#005f69]">
-                    <span>Tôi đã đọc và đồng ý với <a href="/quyen-rieng-tu" target="_blank" rel="noopener" class="font-semibold underline text-[#005f69] dark:text-teal-300">Chính sách quyền riêng tư và bảo mật</a> của UEHNEST.</span>
+                    <span>Tôi đã đọc và đồng ý với <a href="/quyen-rieng-tu" target="_blank" rel="noopener" class="font-semibold underline text-[#005f69] dark:text-teal-300">Chính sách quyền riêng tư</a> của UEHNEST.</span>
                 </label>
                 <p id="privacy-error" role="alert" class="hidden mt-2 text-sm font-medium text-rose-700 dark:text-rose-300">Bạn cần tích vào ô này để tạo tài khoản.</p>
             </div>
             <button type="submit" id="submit-btn"
                 class="w-full mt-6 ueh-btn-primary py-3 rounded-xl text-sm">Truy cập Cổng học tập</button>
-            <p id="privacy-link" class="mt-4 text-center text-xs text-slate-600 dark:text-slate-400"><a href="/quyen-rieng-tu" target="_blank" rel="noopener" class="underline">Quyền riêng tư và bảo mật</a></p>
+            <p id="privacy-link" class="mt-4 text-center text-xs text-slate-600 dark:text-slate-400"><a href="/quyen-rieng-tu" target="_blank" rel="noopener" class="underline">Chính sách quyền riêng tư</a></p>
         </form>
     </div>
 
@@ -6745,7 +6740,7 @@
             mount();
         });
         ; (window.KDX_MOD || function () { console.warn('[KDX] Chưa dán PHẦN LÕI'); })('privacy', function (K) {
-            const VERSION = '2026-12-28', PAGE = '/quyen-rieng-tu';
+            const VERSION = '2026-12-28.2', PAGE = '/quyen-rieng-tu';
             const LEARNING = ['scores', 'mistakes', 'schedules'];
             const $ = id => document.getElementById(id);
             const localKey = uid => 'uehnest_privacy_' + appId + '_' + uid;
@@ -6829,13 +6824,13 @@
             }
 
             function openPrivacy() {
-                const body = K.modal('kdx-privacy', { title: 'Quyền riêng tư', icon: 'fa-user-shield', width: 'max-w-lg' });
-                const row = (id, title, desc, label, danger) => '<div class="py-4 border-b border-slate-200 dark:border-slate-700"><div class="font-bold text-slate-900 dark:text-white">' + title + '</div><p class="text-sm text-slate-600 dark:text-slate-300 mt-1 mb-3 leading-relaxed">' + desc + '</p>' +
-                    '<button type="button" data-pv="' + id + '" class="min-h-[44px] px-4 rounded-xl text-sm font-semibold border ' + (danger ? 'border-rose-300 dark:border-rose-700 text-rose-700 dark:text-rose-300' : 'border-slate-300 dark:border-slate-600 text-slate-800 dark:text-slate-100') + '">' + label + '</button></div>';
-                body.innerHTML = '<div class="text-left"><p class="text-sm text-slate-600 dark:text-slate-300">Xem đầy đủ: <a href="' + PAGE + '" target="_blank" rel="noopener" class="font-semibold underline text-[#005f69] dark:text-teal-300">Chính sách quyền riêng tư và bảo mật</a></p>' +
-                    row('export', 'Tải dữ liệu của tôi', 'Hồ sơ, điểm, câu sai, kế hoạch ôn và lịch, gói trong một file JSON.', 'Tải về') +
-                    row('delete', 'Xóa dữ liệu học tập', 'Xóa hẳn điểm, câu sai, kế hoạch ôn và lịch. Tài khoản, KD Credit, bài thảo luận và tài liệu đã chia sẻ vẫn giữ.', 'Xóa dữ liệu học tập', true) +
-                    row('withdraw', 'Rút lại đồng ý', 'Bạn sẽ được đăng xuất. Dữ liệu cũ vẫn còn cho tới khi bạn xóa hoặc yêu cầu xóa.', 'Rút lại và đăng xuất') +
+                const body = K.modal('kdx-privacy', { title: 'Quyền riêng tư', icon: 'fa-user-shield', width: 'max-w-xl' });
+                const row = (id, title, desc, label, danger) => '<div class="py-4 border-b border-slate-200 dark:border-slate-700 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-6"><div class="flex-1 min-w-0"><div class="font-semibold text-slate-900 dark:text-white">' + title + '</div><p class="text-sm text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">' + desc + '</p></div>' +
+                    '<button type="button" data-pv="' + id + '" class="self-start sm:self-center shrink-0 min-h-[44px] px-4 rounded-lg text-sm font-semibold border ' + (danger ? 'border-rose-300 dark:border-rose-700 text-rose-700 dark:text-rose-300' : 'border-slate-300 dark:border-slate-600 text-slate-800 dark:text-slate-100') + '">' + label + '</button></div>';
+                body.innerHTML = '<div class="text-left"><p class="text-sm text-slate-600 dark:text-slate-300">Xem đầy đủ: <a href="' + PAGE + '" target="_blank" rel="noopener" class="font-semibold underline text-[#005f69] dark:text-teal-300">Chính sách quyền riêng tư</a></p>' +
+                    row('export', 'Tải dữ liệu của tôi', 'Tệp JSON gồm hồ sơ, điểm, câu sai, kế hoạch ôn và lịch.', 'Tải về') +
+                    row('delete', 'Xóa dữ liệu học tập', 'Xóa vĩnh viễn điểm, câu sai, kế hoạch ôn và lịch. Tài khoản, KD Credit và nội dung đã đăng được giữ lại.', 'Xóa dữ liệu', true) +
+                    row('withdraw', 'Rút lại đồng ý', 'Bạn sẽ được đăng xuất. Dữ liệu đã lưu được giữ cho tới khi bạn xóa hoặc yêu cầu xóa.', 'Rút lại') +
                     '<p class="text-sm text-slate-600 dark:text-slate-300 mt-4 leading-relaxed">Muốn xóa cả tài khoản, bài đã đăng hoặc sửa thông tin sai: <a href="' + FB_LINK + '" target="_blank" rel="noopener" class="font-semibold underline text-[#005f69] dark:text-teal-300">nhắn trang Facebook của UEHNEST</a> kèm ID đăng nhập của bạn.</p>' +
                     '<p data-pv-msg role="status" class="text-sm font-medium mt-3 text-slate-800 dark:text-slate-100"></p></div>';
                 const say = t => { body.querySelector('[data-pv-msg]').textContent = t; };
