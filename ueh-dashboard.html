@@ -1599,6 +1599,26 @@
         </div>
     </div>
 
+    <dialog id="privacy-dialog" aria-labelledby="privacy-dialog-title" class="bg-white dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-200 dark:border-slate-700 rounded-2xl p-6 sm:p-7 w-[calc(100%-2rem)] max-w-md max-h-[90vh] overflow-y-auto m-auto text-left backdrop:bg-slate-900/80">
+        <h3 id="privacy-dialog-title" class="text-xl font-bold mb-2">Dữ liệu của bạn trên UEHNEST</h3>
+        <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">Để bạn học tiếp được trên máy khác, web cần lưu:</p>
+        <ul class="list-disc pl-5 my-3 text-sm text-slate-600 dark:text-slate-300 leading-relaxed space-y-1">
+            <li>Tên, ID đăng nhập, và email UEH nếu bạn đăng nhập bằng Google.</li>
+            <li>Điểm, câu sai, kế hoạch ôn và lịch thi của bạn.</li>
+            <li>Bài bạn đăng ở thảo luận và tài liệu bạn chia sẻ. Người dùng khác xem được kèm tên bạn.</li>
+        </ul>
+        <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">Khi bạn dùng AI, nội dung bạn hỏi được gửi tới Google Gemini. Bạn có thể tải hoặc xóa dữ liệu học tập bất cứ lúc nào ở mục “Quyền riêng tư”.</p>
+        <label class="flex items-start gap-3 mt-5 text-sm leading-relaxed cursor-pointer">
+            <input type="checkbox" id="privacy-dialog-agree" class="mt-0.5 w-5 h-5 shrink-0 accent-[#005f69]">
+            <span>Tôi đã đọc và đồng ý với <a href="/quyen-rieng-tu" target="_blank" rel="noopener" class="font-semibold underline text-[#005f69] dark:text-teal-300">Chính sách quyền riêng tư và bảo mật</a>.</span>
+        </label>
+        <p id="privacy-dialog-error" role="alert" class="hidden mt-2 text-sm font-medium text-rose-700 dark:text-rose-300">Bạn cần tích vào ô trên để tiếp tục.</p>
+        <div class="flex flex-col gap-2.5 mt-5">
+            <button type="button" id="privacy-dialog-ok" class="w-full ueh-btn-primary py-3 rounded-xl text-sm">Tiếp tục</button>
+            <button type="button" id="privacy-dialog-no" class="w-full py-3 rounded-xl text-sm font-semibold border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200">Không đồng ý và đăng xuất</button>
+        </div>
+    </dialog>
+
     <div id="logout-confirm-modal"
         class="hidden fixed inset-0 z-[250] flex items-center justify-center pointer-events-auto bg-slate-900/90 backdrop-blur-sm transition-opacity duration-300">
         <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl p-7 max-w-md w-full shadow-xl relative mx-4 text-center">
@@ -2049,8 +2069,16 @@
                     </div>
                 </div>
             </div>
+            <div id="privacy-container" class="hidden mt-5 text-left">
+                <label class="flex items-start gap-3 text-sm text-slate-700 dark:text-slate-200 leading-relaxed cursor-pointer">
+                    <input type="checkbox" id="privacy-agree" class="mt-0.5 w-5 h-5 shrink-0 accent-[#005f69]">
+                    <span>Tôi đã đọc và đồng ý với <a href="/quyen-rieng-tu" target="_blank" rel="noopener" class="font-semibold underline text-[#005f69] dark:text-teal-300">Chính sách quyền riêng tư và bảo mật</a> của UEHNEST.</span>
+                </label>
+                <p id="privacy-error" role="alert" class="hidden mt-2 text-sm font-medium text-rose-700 dark:text-rose-300">Bạn cần tích vào ô này để tạo tài khoản.</p>
+            </div>
             <button type="submit" id="submit-btn"
                 class="w-full mt-6 ueh-btn-primary py-3 rounded-xl text-sm">Truy cập Cổng học tập</button>
+            <p id="privacy-link" class="mt-4 text-center text-xs text-slate-600 dark:text-slate-400"><a href="/quyen-rieng-tu" target="_blank" rel="noopener" class="underline">Quyền riêng tư và bảo mật</a></p>
         </form>
     </div>
 
@@ -3626,6 +3654,9 @@
             document.getElementById('form-title').innerText = isLoginMode ? "Xác thực tài khoản sinh viên" : "Đăng ký hồ sơ học tập mới";
             document.getElementById('submit-btn').innerText = isLoginMode ? "Đăng nhập hệ thống" : "Khởi tạo tài khoản";
             document.getElementById('fullname-container').classList[isLoginMode ? 'add' : 'remove']('hidden');
+            document.getElementById('privacy-container').classList.toggle('hidden', isLoginMode);
+            document.getElementById('privacy-link').classList.toggle('hidden', !isLoginMode);
+            document.getElementById('privacy-error').classList.add('hidden');
             if (isLoginMode) document.getElementById('fullname').removeAttribute('required'); else document.getElementById('fullname').setAttribute('required', 'true');
         }
 
@@ -3636,6 +3667,7 @@
             const fullnameVal = document.getElementById('fullname').value.trim();
 
             if (!usernameVal || !auth || !db) return;
+            if (!window.UEHPrivacy.registerAllowed()) return;
 
             document.getElementById('loading-overlay').classList.remove('hidden');
 
@@ -6654,6 +6686,7 @@
 
             async function login() {
                 if (!auth || !db) return;
+                if (!window.UEHPrivacy.registerAllowed()) return;
                 const btn = document.getElementById('kdx-ueh-login');
                 btn.disabled = true; btn.classList.add('opacity-60'); note('');
 
@@ -6690,6 +6723,7 @@
 
                     const ref = doc(db, 'artifacts', appId, 'users', user.uid, 'profile', 'info');
                     const snap = await getDoc(ref);
+                    if (!snap.exists() && !await window.UEHPrivacy.ensure()) return;
                     if (!snap.exists()) {
                         await setDoc(ref, { username: id, fullname: displayName, email: email, loginMethod: 'ueh-mail' }, { merge: true });
                     }
@@ -6709,6 +6743,115 @@
             }
 
             mount();
+        });
+        ; (window.KDX_MOD || function () { console.warn('[KDX] Chưa dán PHẦN LÕI'); })('privacy', function (K) {
+            const VERSION = '2026-12-28', PAGE = '/quyen-rieng-tu';
+            const LEARNING = ['scores', 'mistakes', 'schedules'];
+            const $ = id => document.getElementById(id);
+            const localKey = uid => 'uehnest_privacy_' + appId + '_' + uid;
+            const readLocal = uid => { try { return localStorage.getItem(localKey(uid)) || ''; } catch { return ''; } };
+            const writeLocal = (uid, value) => { try { value ? localStorage.setItem(localKey(uid), value) : localStorage.removeItem(localKey(uid)); } catch (e) { console.warn('[Quyền riêng tư]', e); } };
+            const profileRef = uid => doc(db, 'artifacts', appId, 'users', uid, 'profile', 'info');
+            const learningCol = (uid, name) => collection(db, 'artifacts', appId, 'users', uid, name);
+            let ticked = false, running = null, doneUid = '';
+
+            async function save(uid, agreed, via) {
+                writeLocal(uid, agreed ? VERSION : '');
+                await setDoc(profileRef(uid), { privacy: { version: VERSION, agreed, via, at: Date.now() } }, { merge: true });
+            }
+
+            function ask(uid) {
+                return new Promise(resolve => {
+                    const box = $('privacy-dialog'), agree = $('privacy-dialog-agree'), error = $('privacy-dialog-error');
+                    agree.checked = false; error.classList.add('hidden');
+                    const finish = ok => { clearInterval(watch); if (box.open) box.close(); resolve(ok); };
+                    const watch = setInterval(() => { if (currentUser?.uid !== uid) finish(false); }, 500);
+                    box.oncancel = e => e.preventDefault();
+                    agree.onchange = () => { if (agree.checked) error.classList.add('hidden'); };
+                    $('privacy-dialog-ok').onclick = () => { if (agree.checked) return finish(true); error.classList.remove('hidden'); agree.focus(); };
+                    $('privacy-dialog-no').onclick = () => finish(false);
+                    if (!box.open) box.showModal();
+                });
+            }
+
+            async function check() {
+                const uid = currentUser.uid;
+                const store = via => save(uid, true, via).catch(e => console.warn('[Quyền riêng tư] chưa lưu được lên mạng:', e));
+                if (ticked) { ticked = false; await store('dang-ky'); doneUid = uid; return true; }
+                let saved = null;
+                try { const snap = await getDoc(profileRef(uid)); saved = snap.exists() ? snap.data().privacy : null; } catch (e) { console.warn('[Quyền riêng tư]', e); }
+                if (currentUser?.uid !== uid) return false;
+                if (saved?.agreed && saved.version === VERSION) { doneUid = uid; return true; }
+                if (saved?.agreed !== false && readLocal(uid) === VERSION) { await store('dong-bo-lai'); doneUid = uid; return true; }
+                if (await ask(uid)) { await store('hop-thoai'); doneUid = uid; return true; }
+                if (currentUser?.uid === uid) await window.executeLogout();
+                return false;
+            }
+
+            function ensure() {
+                if (!currentUser || !db) return Promise.resolve(false);
+                if (doneUid === currentUser.uid) return Promise.resolve(true);
+                running = running || check().finally(() => { running = null; });
+                return running;
+            }
+
+            function registerAllowed() {
+                ticked = false;
+                if (isLoginMode) return true;
+                const ok = $('privacy-agree').checked;
+                $('privacy-error').classList.toggle('hidden', ok);
+                if (ok) ticked = true; else $('privacy-agree').focus();
+                return ok;
+            }
+            $('privacy-agree').addEventListener('change', e => { if (e.target.checked) $('privacy-error').classList.add('hidden'); });
+            window.UEHPrivacy = { ensure, registerAllowed };
+            K.roleHooks.push(() => { if (currentUser) ensure(); });
+
+            const plain = value => {
+                if (value && typeof value.toDate === 'function') return value.toDate().toISOString();
+                if (Array.isArray(value)) return value.map(plain);
+                if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, plain(v)]));
+                return value;
+            };
+            async function exportData() {
+                const uid = currentUser.uid, out = { xuatLuc: new Date().toISOString(), taiKhoan: { uid, email: currentUser.email || '' } };
+                const profile = await getDoc(profileRef(uid));
+                out.hoSo = profile.exists() ? plain(profile.data()) : {};
+                for (const name of LEARNING) out[name] = (await getDocs(learningCol(uid, name))).docs.map(d => ({ id: d.id, ...plain(d.data()) }));
+                const url = URL.createObjectURL(new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' })), link = document.createElement('a');
+                link.href = url; link.download = 'uehnest-du-lieu-cua-toi.json'; link.click();
+                setTimeout(() => URL.revokeObjectURL(url), 5000);
+            }
+            async function deleteLearning() {
+                const uid = currentUser.uid;
+                for (const name of LEARNING) for (const d of (await getDocs(learningCol(uid, name))).docs) await deleteDoc(d.ref);
+                Object.keys(localStorage).filter(k => k.startsWith('uehnest_onthi_') && k.includes(uid)).forEach(k => localStorage.removeItem(k));
+            }
+
+            function openPrivacy() {
+                const body = K.modal('kdx-privacy', { title: 'Quyền riêng tư', icon: 'fa-user-shield', width: 'max-w-lg' });
+                const row = (id, title, desc, label, danger) => '<div class="py-4 border-b border-slate-200 dark:border-slate-700"><div class="font-bold text-slate-900 dark:text-white">' + title + '</div><p class="text-sm text-slate-600 dark:text-slate-300 mt-1 mb-3 leading-relaxed">' + desc + '</p>' +
+                    '<button type="button" data-pv="' + id + '" class="min-h-[44px] px-4 rounded-xl text-sm font-semibold border ' + (danger ? 'border-rose-300 dark:border-rose-700 text-rose-700 dark:text-rose-300' : 'border-slate-300 dark:border-slate-600 text-slate-800 dark:text-slate-100') + '">' + label + '</button></div>';
+                body.innerHTML = '<div class="text-left"><p class="text-sm text-slate-600 dark:text-slate-300">Xem đầy đủ: <a href="' + PAGE + '" target="_blank" rel="noopener" class="font-semibold underline text-[#005f69] dark:text-teal-300">Chính sách quyền riêng tư và bảo mật</a></p>' +
+                    row('export', 'Tải dữ liệu của tôi', 'Hồ sơ, điểm, câu sai, kế hoạch ôn và lịch, gói trong một file JSON.', 'Tải về') +
+                    row('delete', 'Xóa dữ liệu học tập', 'Xóa hẳn điểm, câu sai, kế hoạch ôn và lịch. Tài khoản, KD Credit, bài thảo luận và tài liệu đã chia sẻ vẫn giữ.', 'Xóa dữ liệu học tập', true) +
+                    row('withdraw', 'Rút lại đồng ý', 'Bạn sẽ được đăng xuất. Dữ liệu cũ vẫn còn cho tới khi bạn xóa hoặc yêu cầu xóa.', 'Rút lại và đăng xuất') +
+                    '<p class="text-sm text-slate-600 dark:text-slate-300 mt-4 leading-relaxed">Muốn xóa cả tài khoản, bài đã đăng hoặc sửa thông tin sai: <a href="' + FB_LINK + '" target="_blank" rel="noopener" class="font-semibold underline text-[#005f69] dark:text-teal-300">nhắn trang Facebook của UEHNEST</a> kèm ID đăng nhập của bạn.</p>' +
+                    '<p data-pv-msg role="status" class="text-sm font-medium mt-3 text-slate-800 dark:text-slate-100"></p></div>';
+                const say = t => { body.querySelector('[data-pv-msg]').textContent = t; };
+                const run = (id, fn) => { const b = body.querySelector('[data-pv="' + id + '"]'); b.onclick = async () => { b.disabled = true; try { await fn(); } catch (e) { console.warn('[Quyền riêng tư]', e); say('Không làm được: ' + (e.message || e)); } finally { b.disabled = false; } }; };
+                run('export', async () => { say('Đang gom dữ liệu…'); await exportData(); say('Đã tải file về máy.'); });
+                run('delete', async () => {
+                    if ((prompt('Dữ liệu đã xóa không khôi phục được. Gõ XOA để xác nhận:') || '').trim().toUpperCase().replace('Ó', 'O') !== 'XOA') return say('Chưa xóa gì.');
+                    say('Đang xóa…'); await deleteLearning(); alert('Đã xóa dữ liệu học tập. Trang sẽ tải lại.'); location.reload();
+                });
+                run('withdraw', async () => {
+                    if (!confirm('Rút lại đồng ý và đăng xuất?')) return;
+                    await save(currentUser.uid, false, 'rut-lai'); doneUid = ''; K.close('kdx-privacy'); await window.executeLogout();
+                });
+                K.open('kdx-privacy');
+            }
+            K.addTile({ id: 'privacy', icon: 'fa-user-shield', color: 'teal', title: 'Quyền riêng tư', desc: 'Tải hoặc xóa dữ liệu của bạn', onClick: openPrivacy });
         });
         ; (window.KDX_MOD || function () { console.warn('[KDX] Chưa dán PHẦN LÕI'); })('provjp', function (K) {
             const FS = 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
