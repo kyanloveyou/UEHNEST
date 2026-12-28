@@ -5,7 +5,7 @@
  *   - Dashboard chỉ mở được ở  /dp2c64b1t9oetqwe
  *   - Trang mentor chỉ mở được ở /ef22f1y62zcs777r/
  *   - Đường cũ /ueh-dashboard(.html) chuyển về trang chủ; /baocaomentor trả 404.
- *   - Mã nguồn backend, README, package.json, .env... không còn tải được từ web.
+ *   - Mã nguồn backend, README, CLAUDE.md, package.json, .env... không còn tải được từ web.
  *
  * Đổi đường dẫn chỉ làm trang khó đoán. Quyền xem dữ liệu vẫn do Firebase Auth +
  * Firestore rules quyết định, không phải do đường dẫn.
@@ -18,7 +18,7 @@ const TUTOR_FILE = /^\/giasuai\/([a-z]+\.js|lib\/[a-z]+\.js)$/;
 // Thư mục chỉ để chứa mã nguồn / cấu hình, không bao giờ phục vụ ra web.
 const BLOCKED_PREFIXES = ['/mentor-backend', '/m9-backend', '/functions', '/baocaomentor', '/.git', '/node_modules'];
 // Tên file không phục vụ ra web ở bất kỳ thư mục nào.
-const BLOCKED_FILE = /(^|\/)(readme\.md|package(-lock)?\.json|\.env[^/]*|\.gitignore|\.firebaserc|firebase\.json|firestore\.[^/]*|storage\.rules|[^/]*\.test\.js)$/i;
+const BLOCKED_FILE = /(^|\/)(readme\.md|claude\.md|package(-lock)?\.json|\.env[^/]*|\.gitignore|\.firebaserc|firebase\.json|firestore\.[^/]*|storage\.rules|[^/]*\.test\.js)$/i;
 
 function notFound() {
   return new Response(
