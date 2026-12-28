@@ -1,3 +1,4 @@
+import { CHAPTER } from './chuongvimo.js';
 import * as T from './onthi.js';
 import { frame, at, esc, LEVEL, questionCard } from './khung.js';
 
@@ -51,21 +52,22 @@ export function mountOnThi(root, ctx) {
     const onPick = () => { at(el, 'subject').onchange = e => open(e.target.value); };
 
     const scopeName = () => bank === full ? '' : plan.scope;
+    const firstScope = () => plan.diag || plan.scope ? scopeName() : full.chapters.find(c => c.name === CHAPTER && c.ids.length)?.name || '';
 
     function setup() {
-        const again = !!plan.diag, first = plan.exam || examOf(subject), chs = full.chapters.filter(c => c.ids.length);
+        const start = firstScope(), again = !!plan.diag, first = plan.exam || examOf(subject), chs = full.chapters.filter(c => c.ids.length);
         const sizeOf = s => T.diagSize(T.scopeBank(full, s)), go = s => again && s === scopeName() ? 'Lưu' : `Làm ${sizeOf(s)} câu chẩn đoán`;
         el.innerHTML = `<h2>Còn mấy ngày, học gì trước?</h2>
           <p class="mut" style="margin-top:6px">Trả lời vài câu và cho biết bạn chắc tới đâu, để tìm ra điểm mù: chỗ bạn tưởng đã hiểu mà chưa. Mỗi ngày sau đó bạn nhận một gói ôn vừa đủ thời gian rảnh.</p>
           <form class="card" data-x="form"><div class="grid2" style="gap:16px">
             ${picker()}
-            ${chs.length > 1 ? `<label class="f">Phạm vi<select data-x="scope"><option value="">Cả môn (${chs.length} chương)</option>${chs.map(c => `<option value="${esc(c.name)}" ${c.name === scopeName() ? 'selected' : ''}>${esc(c.name)} (${c.ids.length} câu)</option>`).join('')}</select></label>` : ''}
+            ${chs.length > 1 ? `<label class="f">Phạm vi<select data-x="scope"><option value="">Cả môn (${chs.length} chương)</option>${chs.map(c => `<option value="${esc(c.name)}" ${c.name === start ? 'selected' : ''}>${esc(c.name)} (${c.ids.length} câu)</option>`).join('')}</select></label>` : ''}
             <label class="f">Ngày thi<input type="date" data-x="exam" min="${today()}" value="${first && first >= today() ? first : ''}" required></label>
             <label class="f">Mỗi ngày rảnh<select data-x="min">${MINUTES.map(m => `<option value="${m}" ${m === plan.minutes ? 'selected' : ''}>${m} phút</option>`).join('')}</select></label>
           </div>
           <label class="row" style="margin-top:16px;flex-wrap:nowrap" data-x="cal-row"><input type="checkbox" data-x="cal" checked><span>Thêm ngày thi vào Lịch trình để được nhắc</span></label>
           <p class="err" data-x="msg" role="alert"></p>
-          <div class="row" style="margin-top:16px"><button class="btn pri wide" data-x="ok">${go(scopeName())}</button>${again ? '<button type="button" class="btn wide" data-x="back">Quay lại</button>' : ''}</div></form>
+          <div class="row" style="margin-top:16px"><button class="btn pri wide" data-x="ok">${go(start)}</button>${again ? '<button type="button" class="btn wide" data-x="back">Quay lại</button>' : ''}</div></form>
           ${bank.skipped ? `<p class="mut" style="margin-top:10px">${bank.skipped} câu tự luận dài không dùng ở đây vì máy không chấm chắc được.</p>` : ''}`;
         onPick();
         const scope = () => at(el, 'scope')?.value || '';

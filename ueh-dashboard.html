@@ -3589,12 +3589,17 @@
                 if (!document.getElementById('level-selection-section').classList.contains('hidden') && currentSubject) { window.openModule(currentSubject); }
             });
         }
-        function listenToQuestionsFromCloud() {
+        let addSample = null;
+        async function listenToQuestionsFromCloud() {
             if (!db) return;
+            const owner = currentUser;
+            try { addSample = (await import('/giasuai/chuongvimo.js')).withSample; } catch (e) { console.warn('[Chương Vi mô]', e); }
+            if (currentUser !== owner) return;
             unsubscribeQuestions = onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'subjects'), (snapshot) => {
                 questionDatabase = {}; hiddenSubjects = {};
-                viMoOnly = snapshot.docs.some(d => isOpenSubject(d.id));
+                viMoOnly = !!addSample || snapshot.docs.some(d => isOpenSubject(d.id));
                 snapshot.forEach(docSnap => { (subjectLocked(docSnap.id) ? hiddenSubjects : questionDatabase)[docSnap.id] = docSnap.data(); });
+                if (addSample) questionDatabase = addSample(questionDatabase, isOpenSubject);
                 if (window.renderDashboardSubjects) window.renderDashboardSubjects();
             });
         }
