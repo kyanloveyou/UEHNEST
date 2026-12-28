@@ -2989,6 +2989,25 @@
                 <button type="button" data-ai-tab="tutor" onclick="window.showAITab('tutor')" class="px-3.5 py-2 rounded-lg text-xs font-semibold">Hỏi theo ngân hàng đề</button>
                 <button type="button" data-ai-tab="lecture" onclick="window.showAITab('lecture')" class="px-3.5 py-2 rounded-lg text-xs font-semibold">Phân tích bài giảng</button>
             </div>
+            <!-- Cấp độ AI, nhẹ tới mạnh: flash = Bạn học, hydro = Giảng viên, heli = Chuyên gia. Mọi lượt hỏi đang chạy Flash;
+                 mở khoá hydro/heli thì phải nối model thật ở callGeminiGenerate và giasuai/app.js rồi mới bỏ "disabled". -->
+            <div role="group" aria-label="Cấp độ AI" class="grid grid-cols-3 gap-2 px-4 sm:px-6 py-3 border-b border-slate-200 dark:border-slate-700 shrink-0">
+                <button type="button" data-ai-level="flash" aria-pressed="true" class="flex flex-col min-w-0 rounded-xl border-2 border-[#005f69] dark:border-teal-400 bg-teal-50 dark:bg-teal-950/60 px-2.5 py-2 text-left">
+                    <span class="block text-sm font-bold text-[#005f69] dark:text-teal-300">Bạn học</span>
+                    <span class="block text-xs leading-snug text-slate-600 dark:text-slate-300">Giải đáp thắc mắc</span>
+                    <span class="block text-xs font-semibold mt-0.5 text-[#005f69] dark:text-teal-300">Đang dùng</span>
+                </button>
+                <button type="button" data-ai-level="hydro" disabled class="relative flex flex-col min-w-0 rounded-xl border border-dashed border-slate-300 dark:border-slate-600 px-2.5 py-2 text-left cursor-not-allowed">
+                    <span class="block text-sm font-bold text-slate-500 dark:text-slate-400"><i class="fa-solid fa-lock absolute top-1.5 right-1.5 text-[9px]" aria-hidden="true"></i>Giảng viên</span>
+                    <span class="block text-xs leading-snug text-slate-500 dark:text-slate-400">Giải thích học thuật</span>
+                    <span class="block text-xs font-semibold mt-0.5 text-[#c2410c] dark:text-orange-300">Sắp ra mắt</span>
+                </button>
+                <button type="button" data-ai-level="heli" disabled class="relative flex flex-col min-w-0 rounded-xl border border-dashed border-slate-300 dark:border-slate-600 px-2.5 py-2 text-left cursor-not-allowed">
+                    <span class="block text-sm font-bold text-slate-500 dark:text-slate-400"><i class="fa-solid fa-lock absolute top-1.5 right-1.5 text-[9px]" aria-hidden="true"></i>Chuyên gia</span>
+                    <span class="block text-xs leading-snug text-slate-500 dark:text-slate-400">Giải thích chuyên môn</span>
+                    <span class="block text-xs font-semibold mt-0.5 text-[#c2410c] dark:text-orange-300">Sắp ra mắt</span>
+                </button>
+            </div>
             <!-- Hỏi theo nguồn: nội dung do giasuai/app.js dựng -->
             <div id="ueh-ai-tutor" class="flex-1 overflow-y-auto custom-scrollbar p-4 sm:p-6"></div>
 
