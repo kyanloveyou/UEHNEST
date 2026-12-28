@@ -2,6 +2,7 @@ import { makeGeminiGen, candidateContent, textOf } from './lib/ai.js';
 
 export const MODEL = 'gemini-3.8-flash', MIN_Q = 10, MAX_Q = 60;
 const KNOWN = [
+    [/vi mô|microeconomics/, { n: 50, minutes: 60 }],
     [/kinh tế vĩ mô/, { n: 50, minutes: 60 }],
     [/nguyên lý kế toán/, { n: 40, minutes: 60 }],
     [/luật kinh doanh/, { n: 50, minutes: 60 }],

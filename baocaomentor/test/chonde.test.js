@@ -37,13 +37,14 @@ test('môn đã có định dạng thì dùng luôn, không hỏi AI; vi mô kh�
   assert.deepEqual(await get('Tâm Lý Học'), [['30 câu', 30]]);
   assert.deepEqual(await get('Kinh Tế Vĩ Mô'.normalize('NFD'), 20), [['20 câu', 25]]);
   assert.equal(D.knownFormat('Thống Kê Ứng Dụng').kind, 'thongke');
-  assert.equal(D.knownFormat('Kinh tế vi mô'), null);
+  assert.deepEqual(await get('Kinh tế vi mô'), [['50 câu', 60]]);
+  assert.equal(D.knownFormat('Tài chính doanh nghiệp'), null);
 });
 
 test('môn chưa có định dạng: AI chọn một lần rồi nhớ, lỗi thì về mặc định', async () => {
   const box = {}, storage = { getItem: k => box[k] ?? null, setItem: (k, v) => { box[k] = v; } }; let calls = 0;
   const ok = async () => { calls++; return { candidates: [{ content: { parts: [{ text: '{"so_cau":45,"phut":55,"ly_do":"x"}' }] } }] }; };
-  const run = async (gen, st = storage) => { const out = []; await D.pickFormat({ subject: 'Kinh tế vi mô', chapters: [ch('A', 80)], key: 'k', storage: st, paint: f => out.push(f), gen }); return out; };
+  const run = async (gen, st = storage) => { const out = []; await D.pickFormat({ subject: 'Tài chính doanh nghiệp', chapters: [ch('A', 80)], key: 'k', storage: st, paint: f => out.push(f), gen }); return out; };
   assert.deepEqual((await run(ok)).map(f => [f.by, f.n]), [['wait', 50], ['ai', 45]]);
   assert.deepEqual((await run(ok)).map(f => f.n), [45]); assert.equal(calls, 1);
   const bad = await run(async () => { throw new Error('lỗi'); }, { getItem: () => null, setItem() {} });

@@ -5,9 +5,9 @@ import { buildBank, scopeBank } from '../../giasuai/onthi.js';
 
 const isOpen = n => /vi mô/i.test(n);
 
-test('chương mẫu có đủ 20 câu máy chấm được và lời giải cho từng đáp án', () => {
+test('chương mẫu có đủ 50 câu máy chấm được và lời giải cho từng đáp án', () => {
     const bank = scopeBank(buildBank(withSample({}, isOpen)[SUBJECT]), CHAPTER);
-    assert.equal(bank.q.size, 20);
+    assert.equal(bank.q.size, 50);
     for (const q of bank.q.values()) { assert.equal(q.options.length, 4); assert.ok(q.why.every(Boolean)); }
 });
 
