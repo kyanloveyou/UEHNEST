@@ -113,7 +113,7 @@ export function markTaught(plan, id, day, now = Date.now()) {
     const p = plan.q[id]; if (!p) return;
     plan.q[id] = { ...p, g: day, at: now }; plan.upd = now;
 }
-/* Bản đồ bốn ô: trap chắc mà sai, gap sai khi chưa chắc, lucky đúng mà chưa chắc, solid chắc và đúng. */
+/* Bản đồ bốn ô: trap điểm mù (chắc mà sai), gap chưa nắm (sai khi chưa chắc), lucky chưa vững (đúng mà chưa chắc), solid đã nắm (chắc và đúng). */
 export const quadrant = p => !p ? '' : p.w ? (p.t ? 'trap' : 'gap') : !p.ok || p.c === undefined ? '' : p.c === SURE ? 'solid' : 'lucky';
 export function quadrants(plan, bank) {
     const out = { trap: [], gap: [], lucky: [], solid: [] };

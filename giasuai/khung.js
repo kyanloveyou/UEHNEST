@@ -70,7 +70,7 @@ export function questionCard(el, q, { rich, typeset, quiet = false, askSure = fa
         if (quiet) { onGraded(ok, chosen, sure); return leave(ok); }
         const why = whyOf(q), mine = q.kind === 'mcq' && !ok ? q.why[chosen] : '';
         const fb = at(el, 'fb');
-        fb.innerHTML = (ok ? box('ok', sure !== undefined && sure !== SURE ? 'Đúng, nhưng bạn chưa chắc' : 'Đúng rồi', why ? rich(why) : '') : box('no', sure === SURE ? 'Bạn chắc, mà sai' : 'Chưa đúng', mine ? rich(mine) : '') + box('ok', `Đáp án đúng: ${q.kind === 'mcq' ? `${LETTERS[q.correct]}. ` : ''}${esc(answerOf(q))}`, why ? rich(why) : '<span class="mut">Câu này chưa có lời giải thích.</span>'))
+        fb.innerHTML = (ok ? box('ok', sure !== undefined && sure !== SURE ? 'Đúng, nhưng bạn chưa chắc' : 'Đúng rồi', why ? rich(why) : '') : box('no', sure === SURE ? 'Điểm mù: bạn chắc, mà sai' : 'Chưa đúng', mine ? rich(mine) : '') + box('ok', `Đáp án đúng: ${q.kind === 'mcq' ? `${LETTERS[q.correct]}. ` : ''}${esc(answerOf(q))}`, why ? rich(why) : '<span class="mut">Câu này chưa có lời giải thích.</span>'))
             + `<div class="row" style="margin-top:14px"><button type="button" class="btn pri wide" data-x="next">${nextLabel}</button>${!ok && q.kind === 'fill' ? '<button type="button" class="btn wide" data-x="same">Mình đúng, chỉ khác cách ghi</button>' : ''}</div>`;
         typeset(fb);
         let result = ok;
