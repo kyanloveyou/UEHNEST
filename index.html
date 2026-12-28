@@ -29,145 +29,184 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Bricolage+Grotesque:wght@700;800&display=swap" rel="stylesheet">
-    <script>
-        (function () {
-            try {
-                if (localStorage.getItem('uehnest_theme') === 'dark') document.documentElement.classList.add('dark');
-            } catch (e) { }
-        })();
-    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Bricolage+Grotesque:wght@700;800&family=Handjet:wght@600;700&display=swap" rel="stylesheet">
     <style>
-        :root { --teal: #005f69; --deep: #00434b; --orange: #f26f21; --ink: #06292d; --ink-2: #47656a; --page: #ffffff; --mist: #e3f0ef; --line: #c3d8d7; --link: #005f69; --bad: #b3380a; --good: #0b6b4c; }
-        html.dark { --teal: #004a52; --deep: #00343a; --ink: #e8f3f2; --ink-2: #a3bfc0; --page: #0b1c1f; --mist: #12292d; --line: #2a464a; --link: #7fd0d6; --bad: #ff9b63; --good: #79d9b0; color-scheme: dark; }
+        :root { --night: #04191e; --panel: #0a282f; --panel-2: #113840; --line: #23505a; --ink: #eff8f6; --ink-2: #a5c3c4; --orange: #ff7d2e; --gold: #ffc64f; --teal: #4fd0cf; color-scheme: dark; }
         * { box-sizing: border-box; }
-        html { -webkit-text-size-adjust: 100%; }
-        body { margin: 0; background: var(--page); color: var(--ink); font: 17px/1.65 "Be Vietnam Pro", "Segoe UI", Roboto, Arial, sans-serif; overflow-wrap: break-word; }
+        html { -webkit-text-size-adjust: 100%; background: var(--night); }
+        body { margin: 0; background: var(--night); color: var(--ink); font: 17px/1.65 "Be Vietnam Pro", "Segoe UI", Roboto, Arial, sans-serif; overflow-wrap: break-word; overflow-x: clip; }
         h1, h2 { font-family: "Bricolage Grotesque", "Be Vietnam Pro", "Segoe UI", sans-serif; font-weight: 800; letter-spacing: -.02em; line-height: 1.12; margin: 0; text-wrap: balance; }
-        h2 { font-size: clamp(30px, 4.2vw, 48px); }
-        h3 { font-size: 19px; line-height: 1.4; margin: 0 0 6px; }
+        h2 { font-size: clamp(32px, 4.6vw, 56px); }
+        h3 { font-size: 21px; line-height: 1.35; margin: 0 0 8px; }
         p { margin: 0; }
-        button { font: inherit; }
-        a { color: var(--link); text-underline-offset: 4px; }
+        button { font: inherit; color: inherit; cursor: pointer; }
+        a { color: var(--ink); text-underline-offset: 4px; }
         [hidden] { display: none !important; }
-        :is(a, button):focus-visible { outline: 3px solid var(--orange); outline-offset: 3px; }
-        .wrap { max-width: 1200px; margin: 0 auto; padding: 0 32px; }
-        .sub { color: var(--ink-2); max-width: 36em; margin-top: 16px; }
+        :is(a, button):focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+        .px { font-family: "Handjet", "Bricolage Grotesque", sans-serif; font-weight: 700; letter-spacing: 0; }
+        .wrap { max-width: 1160px; margin: 0 auto; padding: 0 32px; }
+        .sub { color: var(--ink-2); max-width: 38em; margin: 18px auto 0; text-wrap: pretty; }
+        .cta, .soft { display: inline-flex; align-items: center; justify-content: center; min-height: 54px; padding: 0 30px; border-radius: 999px; font-weight: 700; text-decoration: none; border: 0; transition: background-color .2s, border-color .2s; }
+        .cta { background: var(--orange); color: #1b0d02; }
+        .cta:hover { background: #ff9a58; }
+        .soft { background: var(--panel); border: 1.5px solid var(--line); font-weight: 600; }
+        .soft:hover { border-color: var(--teal); background: var(--panel-2); }
 
-        .hero { background: var(--teal); color: #fff; padding-bottom: 72px; }
-        .hero a:focus-visible, .hero button:focus-visible { outline-color: #fff; }
-        .bar { display: flex; align-items: center; justify-content: space-between; min-height: 76px; }
-        .bar a { color: #fff; display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; text-decoration: none; }
-        .bar a:first-child { font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; font-size: 23px; }
+        .hero { position: relative; min-height: min(100svh, 900px); display: flex; flex-direction: column; text-align: center; overflow: hidden; }
+        .hero > .wrap { position: relative; width: 100%; }
+        .bar { display: flex; align-items: center; justify-content: space-between; min-height: 80px; }
+        .bar a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; text-decoration: none; }
+        .bar a:first-child { font: 700 32px/1 "Handjet", sans-serif; letter-spacing: .02em; }
         .bar a:last-child:hover { text-decoration: underline; }
-        .open { display: grid; gap: 28px; padding: 40px 0 52px; }
-        .open h1 { font-size: clamp(40px, 5.8vw, 72px); max-width: 11em; }
-        .open p { font-size: 17px; line-height: 1.55; max-width: 32em; text-wrap: pretty; color: #d5e8e8; }
-        .open .small { font-size: 15px; margin-top: 14px; }
-        .cta { display: inline-flex; align-items: center; justify-content: center; min-height: 54px; padding: 0 28px; border-radius: 6px; background: var(--orange); color: #06292d; font-weight: 700; text-decoration: none; }
-        .cta:hover { background: #ff8740; }
-        .cta, .quiz button { transition: background-color .2s, border-color .2s; }
-        .open .cta { margin-top: 24px; }
+        .hero h1 { font-size: clamp(42px, 7vw, 88px); line-height: 1.06; margin-top: clamp(16px, 4vh, 44px); }
+        .hero h1 .px { display: block; font-size: 1.22em; line-height: 1; color: var(--gold); }
+        .go { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 28px; }
+        .small { font-size: 15px; color: var(--ink-2); margin-top: 16px; }
+        .scene { position: absolute; left: 0; bottom: 0; width: 100%; height: 330px; image-rendering: pixelated; }
+        .stand { position: relative; margin-top: auto; display: flex; flex-direction: column; align-items: center; padding: 28px 20px 24px; }
+        .stand canvas { image-rendering: pixelated; }
+        .hi { position: relative; background: var(--ink); color: #06292d; border-radius: 16px; padding: 10px 18px; font-weight: 600; font-size: 16px; line-height: 1.5; margin-bottom: 14px; max-width: 26em; text-wrap: balance; }
+        .hi::after { content: ""; position: absolute; left: 50%; bottom: -8px; width: 16px; height: 8px; margin-left: -8px; background: linear-gradient(var(--ink) 50%, transparent 50%), linear-gradient(90deg, transparent 25%, var(--ink) 25% 75%, transparent 75%); }
 
-        .lab { display: grid; gap: 20px; }
-        .chart { min-width: 0; background: var(--deep); border-radius: 6px; padding: 20px 20px 16px; display: flex; flex-direction: column; }
+        section { padding: 60px 0 150px; }
+        .teach { min-height: 100svh; display: flex; align-items: center; }
+        .teach .wrap { width: 100%; }
+        .head { text-align: center; }
+        .lab { display: grid; gap: 20px; margin-top: 32px; scroll-margin-top: 16px; }
+        .chart, .quiz, .card, .cell, .chat { background: var(--panel); border: 1.5px solid var(--line); border-radius: 24px; min-width: 0; }
+        .chart { padding: 24px 24px 20px; display: flex; flex-direction: column; }
         .chart svg { display: block; width: 100%; height: auto; flex: 1; min-height: 0; }
-        .chart text { font: 600 15px "Be Vietnam Pro", sans-serif; fill: #d5e8e8; }
-        .chart p { font-size: 15.5px; line-height: 1.5; min-height: 3em; color: #fff; margin-top: 10px; }
-        .quiz { background: var(--page); color: var(--ink); border-radius: 6px; padding: 28px; }
+        .chart text { font: 600 15px "Be Vietnam Pro", sans-serif; fill: #c2dcdc; }
+        .chart p { font-size: 15.5px; line-height: 1.5; min-height: 3em; margin-top: 10px; }
+        .quiz { padding: 28px; }
         .quiz .q { font-size: 20px; font-weight: 700; line-height: 1.45; margin-bottom: 18px; }
-        .quiz button { color: var(--ink); background: transparent; border: 1.5px solid var(--line); border-radius: 6px; min-height: 48px; padding: 10px 14px; cursor: pointer; }
-        .quiz button:hover:not(:disabled) { border-color: var(--link); background: var(--mist); }
-        .quiz button:disabled { cursor: default; }
-        .quiz button[aria-pressed="true"] { border-color: var(--link); background: var(--mist); font-weight: 700; }
-        .quiz .bubble { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; border: 0; border-top: 1.5px solid var(--line); border-radius: 0; padding: 10px 4px; }
-        .quiz .bubble::before { content: ""; flex: none; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--link); transition: box-shadow .18s; }
-        .quiz .bubble[aria-pressed="true"]::before { box-shadow: inset 0 0 0 11px var(--link); }
-        .quiz .bubble:focus-visible, .quiz button:focus-visible { outline-color: var(--orange); }
+        .quiz button, .chat button { background: var(--panel-2); border: 1.5px solid var(--line); border-radius: 14px; min-height: 52px; padding: 12px 16px; transition: background-color .2s, border-color .2s; }
+        .quiz button:hover, .chat button:hover { border-color: var(--teal); }
+        .quiz button[aria-pressed="true"] { border-color: var(--gold); background: #2b3a22; font-weight: 700; }
+        .quiz .bubble { display: block; width: 100%; text-align: left; margin-bottom: 8px; }
         .sure { margin-top: 18px; }
         .sure p { font-weight: 700; margin-bottom: 10px; }
         .sure div { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-        .out strong { display: block; font: 800 30px/1.2 "Bricolage Grotesque", sans-serif; letter-spacing: -.01em; margin-bottom: 8px; }
-        .out .bad { color: var(--bad); }
-        .out .good { color: var(--good); }
+        .out strong { display: block; font: 700 48px/1 "Handjet", sans-serif; margin-bottom: 10px; }
+        .out .bad { color: #ff9b5e; }
+        .out .good { color: #7fe3b8; }
         .out p { margin-bottom: 12px; }
-        .out .cta { min-height: 48px; padding: 0 20px; }
+        .out .cta { min-height: 52px; padding: 0 24px; }
         .out div { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+        .out div button { border-radius: 999px; padding: 0 20px; }
 
-        section { padding: 96px 0; }
-        .grid { display: grid; grid-template-columns: 1fr; gap: 3px; margin-top: 44px; }
-        .cell { background: var(--mist); padding: 24px; position: relative; }
-        .cell h3 { font-size: 22px; }
-        .cell p { max-width: 28em; }
-        .cell .you { display: inline-block; margin-top: 16px; font-weight: 700; border-bottom: 3px solid currentColor; }
-        .cell.trap { background: var(--orange); color: #06292d; }
-        .cell.trap h3 { font: 800 clamp(34px, 4.6vw, 56px)/1.1 "Bricolage Grotesque", sans-serif; letter-spacing: -.02em; margin-bottom: 12px; }
+        .grid { display: grid; gap: 16px; margin-top: 36px; }
+        .cell { padding: 28px; }
+        .cell p { color: var(--ink-2); max-width: 30em; }
+        .cell .you { display: inline-block; margin-top: 16px; font-weight: 700; color: var(--gold); border-bottom: 3px solid currentColor; }
+        .cell.trap { background: var(--orange); border-color: var(--orange); color: #1b0d02; }
+        .cell.trap h3 { font: 700 clamp(56px, 7vw, 92px)/.95 "Handjet", sans-serif; margin-bottom: 12px; }
+        .cell.trap p, .cell.trap .you { color: inherit; }
 
-        .teach { background: var(--mist); }
         .teach .wrap { display: grid; gap: 40px; align-items: center; }
-        .talk { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px 20px; align-items: end; }
-        .talk canvas { width: 128px; height: 136px; image-rendering: pixelated; }
-        .say { background: var(--page); border-radius: 18px 18px 18px 4px; padding: 16px 20px; }
-        .say.me { grid-column: 1 / -1; justify-self: end; background: #005f69; color: #fff; border-radius: 18px 18px 4px 18px; max-width: 30em; }
+        .teach .sub { margin-left: 0; }
+        .chat { padding: 24px; display: grid; gap: 12px; }
+        .chat p { border-radius: 18px 18px 18px 4px; padding: 14px 18px; background: var(--ink); color: #06292d; justify-self: start; max-width: 88%; }
+        .chat p.me { background: #0b7078; color: #fff; justify-self: end; border-radius: 18px 18px 4px 18px; }
+        .chat span { font-weight: 700; margin-top: 8px; }
+        .chat button { text-align: left; }
+        .chat .again { justify-self: start; border-radius: 999px; padding: 0 20px; min-height: 48px; }
 
-        dl { margin: 44px 0 0; display: grid; }
-        dl div { display: grid; gap: 4px; padding: 22px 0; border-top: 1.5px solid var(--line); }
-        dt { font-weight: 700; font-size: 19px; }
-        dd { margin: 0; color: var(--ink-2); max-width: 44em; }
+        .cards { display: grid; gap: 16px; margin-top: 36px; }
+        .card { padding: 28px; display: flex; flex-direction: column; overflow: hidden; }
+        .card p { color: var(--ink-2); }
+        .card .art { margin-top: auto; padding-top: 28px; }
+        .week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; align-items: end; height: 128px; }
+        .week i { background: var(--panel-2); border-radius: 6px; font: 700 20px/1 "Handjet", sans-serif; color: var(--ink-2); display: flex; align-items: flex-end; justify-content: center; padding-bottom: 8px; }
+        .week i.on { background: #0b7078; color: #fff; }
+        .week i.exam { background: var(--orange); color: #1b0d02; height: 100%; }
+        .clock { font: 700 clamp(84px, 11vw, 132px)/.8 "Handjet", sans-serif; color: var(--gold); }
 
-        .end { background: var(--teal); color: #fff; }
-        .end .wrap { display: grid; gap: 28px; }
-        .end p { color: #d5e8e8; max-width: 38em; margin-top: 14px; }
-        footer { padding: 28px 0; font-size: 15px; color: var(--ink-2); }
-        footer .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 0 28px; }
-        footer a { display: inline-flex; align-items: center; min-height: 44px; }
+        .end { position: relative; text-align: center; padding: 120px 0 0; overflow: hidden; background: linear-gradient(var(--night), #0c2b3a); }
+        .end .scene { height: 420px; }
+        .end .wrap { position: relative; }
+        .end .go { margin-top: 30px; }
+        .end .stand { padding-top: 150px; }
+        footer { padding: 20px 0; font-size: 15px; color: var(--ink-2); }
+        footer .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 28px; }
+        footer a { display: inline-flex; align-items: center; min-height: 44px; color: var(--ink-2); }
+
+        .road { position: fixed; z-index: 20; left: 0; right: 0; bottom: 0; height: 68px; background: #06222a; border-top: 4px solid #0b7078; transform: translateY(260px); visibility: hidden; transition: transform .45s cubic-bezier(.2, .8, .2, 1), visibility 0s .45s; }
+        .road.on { transform: none; visibility: visible; transition: transform .45s cubic-bezier(.2, .8, .2, 1); }
+        .road .wrap { display: flex; align-items: center; gap: 28px; height: 100%; }
+        .track { position: relative; flex: 1; height: 100%; }
+        .track::before { content: ""; position: absolute; left: 0; right: 0; top: 30px; height: 6px; background: repeating-linear-gradient(90deg, var(--line) 0 12px, transparent 12px 22px); }
+        .walker { position: absolute; left: 0; bottom: 40px; width: 72px; padding: 0; border: 0; background: none; transition: left .9s cubic-bezier(.45, 0, .3, 1); }
+        .walker canvas { display: block; image-rendering: pixelated; }
+        .walker.step canvas { animation: hop .3s steps(3) 3; }
+        @keyframes hop { 50% { transform: translateY(-14px); } }
+        .tip { position: absolute; bottom: 66px; left: 84px; width: min(520px, 46vw); display: flex; align-items: center; gap: 12px; background: var(--ink); color: #06292d; border-radius: 18px 18px 18px 4px; padding: 12px 12px 12px 18px; box-shadow: 0 10px 30px rgba(0, 0, 0, .45); transition: left .9s cubic-bezier(.45, 0, .3, 1); }
+        .tip p { flex: 1; font-size: 15.5px; line-height: 1.45; font-weight: 500; }
+        .tip button { border: 0; border-radius: 999px; min-height: 44px; padding: 0 18px; background: #005f69; color: #fff; font-weight: 700; white-space: nowrap; }
+        .tip button:hover { background: #0b7078; }
+        .tip .x { background: transparent; color: #06292d; padding: 0; width: 44px; margin-left: -8px; font-size: 26px; font-weight: 500; }
+        .tip .x:hover { background: #d3e5e3; }
+        .road .cta { min-height: 46px; padding: 0 24px; }
 
         @media (min-width: 720px) {
-            .grid { grid-template-columns: 1.6fr 1fr; }
-            .cell { padding: 32px; }
-            .cell.trap { min-height: 300px; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; }
-            dl div { grid-template-columns: 260px 1fr; gap: 32px; }
+            .grid { grid-template-columns: 1.5fr 1fr; }
+            .cell { padding: 24px 28px; }
+            .cell.trap { min-height: 230px; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; }
+            .cards { grid-template-columns: repeat(6, 1fr); }
+            .card { grid-column: span 2; }
+            .card.big { grid-column: span 3; min-height: 270px; }
+            .card { padding: 24px; }
         }
         @media (min-width: 960px) {
-            .open { grid-template-columns: 1.4fr 1fr; gap: 56px; align-items: end; padding: 12px 0 40px; }
             .lab { grid-template-columns: 1.05fr 1fr; }
-            .chart svg { max-height: 330px; }
-            .quiz { padding: 32px; min-height: 440px; }
-            .teach .wrap { grid-template-columns: 1fr 1.1fr; gap: 80px; }
-            .end .wrap { grid-template-columns: 1fr auto; align-items: center; }
+            .chart svg { max-height: 310px; }
+            .quiz { padding: 28px 32px; min-height: 450px; }
+            .teach .wrap { grid-template-columns: 1fr 1.1fr; gap: 72px; }
         }
         @media (max-width: 719px) {
             body { font-size: 16px; }
             .wrap { padding: 0 20px; }
-            .hero { padding-bottom: 40px; }
             .bar { min-height: 64px; }
-            .open { padding: 24px 0 36px; }
-            .open .cta, .end .cta { width: 100%; }
-            .chart { padding: 12px 12px 12px; }
+            .go > * { width: 100%; }
+            .scene { height: 260px; }
+            section { padding: 48px 0 190px; }
+            .teach { padding-bottom: 190px; }
+            .teach .wrap { gap: 28px; }
+            .chart { padding: 14px; }
             .chart text { font-size: 19px; }
-            .quiz { padding: 20px; }
-            section { padding: 64px 0; }
-            .talk canvas { width: 96px; height: 102px; }
-            .talk { gap: 14px; }
+            .quiz, .chat, .cell, .card { padding: 20px; }
+            .quiz { order: -1; }
+            .end { padding-top: 88px; }
+            .end .scene { height: 360px; }
+            .end .stand { padding-top: 110px; }
+            .road .wrap { gap: 16px; padding: 0 12px; }
+            .road .cta { padding: 0 18px; font-size: 15px; }
+            .walker { width: 56px; }
+            .tip { left: 0 !important; width: calc(100vw - 24px); bottom: 118px; border-radius: 18px; padding: 10px 6px 10px 16px; gap: 8px; }
+            .tip p { font-size: 15px; }
+            .tip button { padding: 0 16px; }
         }
-        @media (prefers-reduced-motion: reduce) { .cta, .quiz button, .quiz .bubble::before { transition: none; } }
+        @media (prefers-reduced-motion: reduce) { *, *::before { transition: none !important; animation: none !important; } }
     </style>
 </head>
 
 <body>
     <main>
         <div class="hero">
+            <canvas class="scene" id="night" aria-hidden="true"></canvas>
             <div class="wrap">
                 <header class="bar"><a href="/">UEHNEST</a><a href="/dp2c64b1t9oetqwe">Đăng nhập</a></header>
-                <div class="open">
-                    <h1>Tìm câu bạn chắc chắn mà vẫn sai</h1>
-                    <div>
-                        <p>UEHNEST là trang ôn thi cho sinh viên Đại học Kinh tế TP.HCM (UEH). Trang hỏi bạn chắc tới đâu ở từng câu, rồi chỉ ra chỗ bạn hiểu nhầm trước ngày thi.</p>
-                        <a class="cta" href="/dp2c64b1t9oetqwe">Vào học ngay</a>
-                        <p class="small">Đang mở môn Kinh tế vi mô. Bản thử nghiệm, chưa thu phí.</p>
-                    </div>
-                </div>
+                <h1>Tìm câu bạn chắc chắn <span class="px">mà vẫn sai</span></h1>
+                <p class="sub">Trang ôn thi cho sinh viên Đại học Kinh tế TP.HCM (UEH). Trả lời, cho biết bạn chắc tới đâu, rồi xem mình đang hiểu nhầm chỗ nào.</p>
+                <div class="go"><a class="cta" href="/dp2c64b1t9oetqwe">Vào học ngay</a><button class="soft" type="button" id="start">Dẫn mình đi một vòng</button></div>
+                <p class="small">Đang mở môn Kinh tế vi mô. Bản thử nghiệm, chưa thu phí.</p>
+            </div>
+            <div class="stand"><p class="hi">Mai thi rồi hả? Đi với mình một vòng nhé.</p><canvas id="pet" width="128" height="152"></canvas></div>
+        </div>
 
+        <section data-stop="quiz">
+            <div class="wrap">
+                <div class="head"><h2>Thử một câu trước đã</h2></div>
                 <div class="lab" id="lab">
                     <div class="chart">
                         <svg viewBox="0 0 540 372" role="img" aria-label="Đồ thị cung cầu cà phê, giá ban đầu tại điểm cân bằng">
@@ -176,14 +215,14 @@
                             <text x="60" y="26">Giá</text><text x="506" y="356" text-anchor="end">Số lượng</text>
                             <g clip-path="url(#plot)">
                                 <path d="M110 300L450 60" stroke="#6f9fa3" stroke-width="3"/>
-                                <path id="ghost" d="" stroke="#f26f21" stroke-width="4" stroke-dasharray="10 8" fill="none"/>
+                                <path id="ghost" d="" stroke="#ff7d2e" stroke-width="4" stroke-dasharray="10 8" fill="none"/>
                                 <path d="M110 60L450 300" stroke="#fff" stroke-width="4"/>
                             </g>
                             <text x="460" y="64">Cung</text><text x="460" y="306" style="fill:#fff">Cầu</text>
                             <path id="guide" d="M50 180H280V330" fill="none" stroke="#fff" stroke-width="1.5" stroke-dasharray="3 5"/>
                             <text id="ghost-name" x="0" y="0" style="fill:#ff9b5e" opacity="0">Bạn nghĩ</text>
-                            <circle id="ghost-dot" r="9" cx="280" cy="180" fill="none" stroke="#f26f21" stroke-width="4" opacity="0"/>
-                            <circle id="dot" r="10" cx="280" cy="180" fill="#fff" stroke="#00434b" stroke-width="3"/>
+                            <circle id="ghost-dot" r="9" cx="280" cy="180" fill="none" stroke="#ff7d2e" stroke-width="4" opacity="0"/>
+                            <circle id="dot" r="10" cx="280" cy="180" fill="#fff" stroke="#0a282f" stroke-width="3"/>
                         </svg>
                         <p id="caption">Thị trường cà phê đang cân bằng. Trả lời câu hỏi để xem đồ thị thay đổi thế nào.</p>
                     </div>
@@ -206,12 +245,14 @@
                     </div>
                 </div>
             </div>
-        </div>
+        </section>
 
-        <section>
+        <section data-stop="map">
             <div class="wrap">
-                <h2>Điểm số không cho bạn biết điều này</h2>
-                <p class="sub">Sai một câu mà biết mình chưa chắc thì bạn sẽ tự ôn lại. Sai mà vẫn tin là đúng thì bạn bỏ qua. UEHNEST xếp mỗi câu vào một trong bốn ô để thấy sự khác nhau đó.</p>
+                <div class="head">
+                    <h2>Điểm số không cho bạn biết điều này</h2>
+                    <p class="sub">Sai mà biết mình chưa chắc thì bạn sẽ tự ôn lại. Sai mà vẫn tin là đúng thì bạn bỏ qua. UEHNEST tách hai loại đó ra.</p>
+                </div>
                 <div class="grid">
                     <div class="cell trap" data-box="trap"><h3>Điểm mù</h3><p>Chắc nhưng sai. Vào phòng thi bạn sẽ chọn lại y như vậy, nên đây là nhóm được ôn trước.</p></div>
                     <div class="cell" data-box="solid"><h3>Đã nắm</h3><p>Chắc và đúng. Thỉnh thoảng mới hỏi lại.</p></div>
@@ -221,43 +262,49 @@
             </div>
         </section>
 
-        <section class="teach">
+        <section class="teach" data-stop="teach">
             <div class="wrap">
                 <div>
-                    <h2>Giảng lại cho linh vật</h2>
-                    <p class="sub">Linh vật mắc đúng lỗi của bạn và giữ ý sai đó. Bạn phải giải thích được vì sao nó sai thì nó mới chịu. Hôm khác, câu đó được hỏi lại để chắc rằng bạn đã nhớ.</p>
+                    <h2>Tới lượt bạn giảng cho linh vật</h2>
+                    <p class="sub">Nó mắc đúng lỗi của bạn và giữ ý sai đó cho tới khi bạn giải thích được. Hôm khác câu đó được hỏi lại, để chắc rằng bạn đã nhớ.</p>
                 </div>
-                <div class="talk">
-                    <canvas id="pet" width="128" height="136" aria-hidden="true"></canvas>
-                    <p class="say">Giá tăng thì người ta mua ít đi, vậy là cầu giảm đúng không?</p>
-                    <p class="say me">Người ta mua ít đi là lượng cầu giảm. Cả đường cầu vẫn đứng yên, mình chỉ trượt lên trên đường đó thôi.</p>
+                <div class="chat" id="chat" aria-live="polite"></div>
+            </div>
+        </section>
+
+        <section data-stop="plan">
+            <div class="wrap">
+                <div class="head"><h2>Từ hôm nay tới ngày thi</h2></div>
+                <div class="cards">
+                    <div class="card big"><h3>Gói ôn mỗi ngày</h3><p>Nhập ngày thi và số phút rảnh, bạn nhận phần ôn vừa đủ cho hôm đó.</p><div class="art week" aria-hidden="true"><i class="on" style="height:46%">T2</i><i class="on" style="height:62%">T3</i><i class="on" style="height:38%">T4</i><i style="height:56%">T5</i><i style="height:44%">T6</i><i style="height:70%">T7</i><i class="exam">Thi</i></div></div>
+                    <div class="card big"><h3>Thi thử</h3><p>Đề có tính giờ, câu hỏi bốc ngẫu nhiên từ ngân hàng đề. Mỗi lần thi là một đề khác.</p><div class="art clock" aria-hidden="true">59:42</div></div>
+                    <div class="card"><h3>Luyện theo chương</h3><p>Câu trắc nghiệm có lời giải thích, không tính giờ, lưu điểm cao nhất của từng chương.</p></div>
+                    <div class="card"><h3>Gia sư AI</h3><p>Hỏi bài, gửi ảnh đề hoặc tài liệu để được giải từng bước. Bạn dùng Gemini API key của riêng mình.</p></div>
+                    <div class="card"><h3>Kho tài liệu</h3><p>Tài liệu môn học do sinh viên chia sẻ, được duyệt trước khi đăng.</p></div>
                 </div>
             </div>
         </section>
 
-        <section>
+        <div class="end" id="truong">
+            <canvas class="scene" id="dawn" aria-hidden="true"></canvas>
             <div class="wrap">
-                <h2>Từ hôm nay tới ngày thi</h2>
-                <dl>
-                    <div><dt>Gói ôn mỗi ngày</dt><dd>Nhập ngày thi và số phút rảnh, bạn nhận phần ôn vừa đủ cho hôm đó.</dd></div>
-                    <div><dt>Thi thử</dt><dd>Đề có tính giờ, câu hỏi bốc ngẫu nhiên từ ngân hàng đề. Mỗi lần thi là một đề khác.</dd></div>
-                    <div><dt>Luyện theo chương</dt><dd>Câu trắc nghiệm có lời giải thích, không tính giờ, lưu điểm cao nhất của từng chương.</dd></div>
-                    <div><dt>Gia sư AI</dt><dd>Hỏi bài, gửi ảnh đề hoặc tài liệu để được giải từng bước. Bạn dùng Gemini API key của riêng mình.</dd></div>
-                    <div><dt>Kho tài liệu</dt><dd>Tài liệu môn học do sinh viên chia sẻ, được duyệt trước khi đăng.</dd></div>
-                </dl>
+                <h2>Sáng mai vào phòng thi, bạn biết mình chắc chỗ nào</h2>
+                <p class="sub">UEHNEST hiện dành cho Đại học Kinh tế TP.HCM (UEH), các trường khác sẽ mở sau. Trang do sinh viên xây dựng, không phải trang chính thức của UEH.</p>
+                <div class="go"><a class="cta" href="/dp2c64b1t9oetqwe">Vào học ngay</a></div>
             </div>
-        </section>
-
-        <section class="end" id="truong">
-            <div class="wrap">
-                <div>
-                    <h2>Làm lượt chẩn đoán đầu tiên</h2>
-                    <p>UEHNEST hiện dành cho Đại học Kinh tế TP.HCM (UEH), các trường khác sẽ mở sau. Trang do sinh viên xây dựng, không phải trang chính thức của UEH.</p>
-                </div>
-                <a class="cta" href="/dp2c64b1t9oetqwe">Vào học ngay</a>
-            </div>
-        </section>
+            <div class="stand"><p class="hi" id="bye">Tới nơi rồi. Làm một lượt chẩn đoán nhé.</p><canvas id="pet-end" width="128" height="152"></canvas></div>
+        </div>
     </main>
+
+    <aside class="road" id="road" aria-label="Linh vật dẫn đường">
+        <div class="wrap">
+            <div class="track" id="track">
+                <button class="walker" id="walker" type="button" aria-label="Hiện hoặc ẩn lời dẫn"><canvas id="pet-road" width="72" height="86"></canvas></button>
+                <div class="tip" id="tip"><p id="line" role="status"></p><button type="button" id="next">Đi tiếp</button><button type="button" class="x" id="hush" aria-label="Ẩn lời dẫn">×</button></div>
+            </div>
+            <a class="cta" href="/dp2c64b1t9oetqwe">Vào học ngay</a>
+        </div>
+    </aside>
 
     <footer><div class="wrap"><span>© 2026 UEHNEST</span><a href="/dieu-khoan">Điều khoản sử dụng</a><a href="/quyen-rieng-tu">Chính sách quyền riêng tư</a><a href="https://www.facebook.com/profile.php?id=61585550338379" target="_blank" rel="noopener">Facebook</a></div></footer>
 
@@ -273,7 +320,7 @@
             ];
             var START = document.getElementById('caption').textContent;
             var $ = function (id) { return document.getElementById(id); };
-            var opts = [].slice.call($('opts').children), sure = $('sure'), out = $('out'), ask = $('ask'), pick = -1, run = null, turn = 0;
+            var opts = [].slice.call($('opts').children), sure = $('sure'), out = $('out'), ask = $('ask'), pick = -1, run = null, turn = 0, found = '';
             var state = { belief: 0, truth: 0 };
 
             function draw() {
@@ -317,12 +364,12 @@
                 var row = add('div', ''), next = add('a', ok ? 'Thử câu khác' : 'Tìm điểm mù khác', 'cta', row), again = add('button', 'Làm lại câu này', '', row);
                 next.href = '/dp2c64b1t9oetqwe'; again.type = 'button'; again.onclick = reset;
                 $('caption').textContent = ANSWERS[pick].caption;
-                mark(box); play();
+                mark(box); play(); found = box; speak();
                 if (innerWidth < 960) $('lab').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
             }
             function reset() {
                 turn++; if (run) run.pause(); run = null;
-                state.belief = state.truth = 0; pick = -1; draw(); mark('');
+                state.belief = state.truth = 0; pick = -1; draw(); mark(''); found = ''; speak();
                 out.textContent = ''; ask.hidden = false; sure.hidden = true; $('caption').textContent = START;
                 opts.forEach(function (o) { o.setAttribute('aria-pressed', 'false'); }); opts[0].focus({ preventScroll: true });
             }
@@ -331,7 +378,102 @@
             });
             [].forEach.call(sure.querySelectorAll('button'), function (b, level) { b.onclick = function () { answer(level); }; });
             draw();
-            addEventListener('load', function () { if (window.UehMascot) window.UehMascot.mount($('pet'), { variant: 'hocba', size: innerWidth < 720 ? 96 : 128 }); });
+            var calm = matchMedia('(prefers-reduced-motion: reduce)').matches, road = $('road'), tip = $('tip'), walker = $('walker'), stops = [].slice.call(document.querySelectorAll('[data-stop]')), here = -1, quiet = false;
+            var LINES = {
+                quiz: { '': 'Chọn theo phản xạ nhé, sai cũng không sao. Rồi nói mình nghe bạn chắc tới đâu.', trap: 'Dính rồi! Chắc mà sai là loại nguy hiểm nhất. Đi xem nó nằm ở đâu.', gap: 'Sai, nhưng bạn biết mình chưa chắc, vậy là dễ sửa. Đi tiếp nhé.', lucky: 'Đúng rồi, mà còn run. Mình sẽ hỏi lại câu này.', solid: 'Chuẩn! Giờ xem những câu khác được xếp thế nào.' },
+                map: { '': 'Ô cam là chỗ mất điểm mà không hay. Mình luôn cho bạn ôn ô này trước.', trap: 'Câu cà phê của bạn rơi vào ô cam. Ô này được ôn trước nhất.' },
+                teach: { '': 'Mình đang hiểu sai đó. Bạn chọn câu trả lời để sửa cho mình đi.' },
+                plan: { '': 'Bạn cho biết ngày thi, mỗi ngày làm đúng phần được chia là kịp.' }
+            };
+            function glide(el, block) { el.scrollIntoView({ block: block || 'start', behavior: calm ? 'auto' : 'smooth' }); }
+            function speak() {
+                if (here < 0) return;
+                var set = LINES[stops[here].dataset.stop], text = set[found] || set[''];
+                if ($('line').textContent !== text) $('line').textContent = text;
+                $('next').textContent = here === stops.length - 1 ? 'Tới cổng' : here === 0 && !found ? 'Bỏ qua' : 'Đi tiếp';
+            }
+            function place() {
+                var room = $('track').clientWidth, x = Math.max(0, here) / stops.length * (room - walker.offsetWidth);
+                walker.style.left = x + 'px'; var beside = x + walker.offsetWidth + 12;
+                tip.style.left = (beside + tip.offsetWidth > $('track').parentNode.clientWidth - 64 ? Math.max(0, x - tip.offsetWidth - 12) : beside) + 'px';
+            }
+            function follow() {
+                var now = -1, line = innerHeight * .4;
+                stops.forEach(function (s, i) { if (s.getBoundingClientRect().top < line) now = i; });
+                road.classList.toggle('on', now >= 0 && $('truong').getBoundingClientRect().top > innerHeight * .55);
+                if (now === here) return;
+                here = now; speak(); place();
+                walker.classList.remove('step'); void walker.offsetWidth; walker.classList.add('step');
+            }
+            function hush(v) { quiet = v; tip.hidden = v; place(); }
+            $('start').onclick = function () { hush(false); glide(stops[0]); };
+            $('next').onclick = function () { glide(stops[here + 1] || $('truong'), stops[here + 1] ? 'start' : 'end'); };
+            $('hush').onclick = function () { hush(true); walker.focus(); };
+            walker.onclick = function () { hush(!quiet); };
+            var ticking = false;
+            addEventListener('scroll', function () { if (!ticking) { ticking = true; requestAnimationFrame(function () { ticking = false; follow(); }); } }, { passive: true });
+
+            var chat = $('chat'), WRONG = 'Vậy là cả đường cầu dịch sang trái hả? Nhưng thu nhập với sở thích có đổi gì đâu. Mình vẫn chưa hiểu.';
+            function talk(choice) {
+                chat.textContent = '';
+                add('p', 'Giá cà phê tăng thì người ta mua ít đi, vậy là cầu giảm đúng không?', '', chat);
+                if (choice < 0) {
+                    add('span', 'Bạn sẽ trả lời nó thế nào?', '', chat);
+                    ['Đúng rồi, mua ít đi là cầu giảm.', 'Chưa đúng. Đó là lượng cầu giảm, đường cầu vẫn đứng yên.'].forEach(function (t, i) { var b = add('button', t, '', chat); b.type = 'button'; b.onclick = function () { talk(i); chat.querySelector('.again').focus({ preventScroll: true }); }; });
+                    return;
+                }
+                add('p', choice ? 'Chưa đúng. Đó là lượng cầu giảm, đường cầu vẫn đứng yên.' : 'Đúng rồi, mua ít đi là cầu giảm.', 'me', chat);
+                add('p', choice ? 'À, giá đổi thì mình chỉ trượt trên đường cầu. Hôm khác nhớ hỏi lại mình câu này nhé!' : WRONG, '', chat);
+                var again = add('button', choice ? 'Thử câu trả lời kia' : 'Giảng lại cho nó', 'again', chat); again.type = 'button';
+                again.onclick = function () { talk(-1); chat.querySelector('button').focus({ preventScroll: true }); };
+            }
+            talk(-1);
+
+            var BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+            function scene(id, sky, far, near, lit, dawn) {
+                var c = $(id), s = 4, w = c.width = Math.ceil(c.clientWidth / s), h = c.height = Math.ceil(c.clientHeight / s), g = c.getContext('2d'), seed = 7, x, y;
+                var rnd = function () { seed = seed * 16807 % 2147483647; return seed / 2147483647; };
+                var box = function (a, b, m, n, col) { g.fillStyle = col; g.fillRect(Math.round(a), Math.round(b), Math.round(m), Math.round(n)); };
+                for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
+                    var t = y / h * (sky.length - 1), i = Math.floor(t);
+                    if (t - i > (BAYER[y % 4 * 4 + x % 4] + .5) / 16) i++;
+                    if (sky[i]) { g.fillStyle = sky[i]; g.fillRect(x, y, 1, 1); }
+                }
+                var mid = w / 2, floor = h - 9;
+                if (dawn) for (y = -20; y <= 20; y++) { var r = Math.round(Math.sqrt(400 - y * y)); box(mid - r, floor - 20 + y, r * 2, 1, '#ffd98a'); }
+                else {
+                    for (x = 0; x < w / 6; x++) { var sx = rnd() * w, sy = rnd() * h * .6, hue = rnd() > .6 ? '#ffe9b8' : '#8fc4c6'; if (Math.abs(sx - mid) > 62) box(sx, sy, 1, 1, hue); }
+                    if (w > 170) for (y = -8; y <= 8; y++) { var q = Math.round(Math.sqrt(64 - y * y)); box(w * .84 - q, h * .2 + y, q * 2, 1, '#fdeec4'); }
+                    if (w > 170) [[-3, -2, 3], [2, 2, 2], [-2, 4, 2]].forEach(function (p) { box(w * .84 + p[0], h * .2 + p[1], p[2], p[2], '#e3cf98'); });
+                }
+                [[far, .42, 10], [near, .3, 14]].forEach(function (L, k) {
+                    for (x = -4; x < w;) {
+                        var bw = L[2] + Math.floor(rnd() * 12), away = Math.min(1, Math.abs(x + bw / 2 - mid) / (w * .32)), bh = Math.round(h * L[1] * (.2 + .8 * away) * (.55 + rnd() * .45)) + 4;
+                        box(x, floor - bh, bw, bh, L[0]);
+                        if (rnd() > .6) box(x + 3, floor - bh - 4, 2, 4, L[0]);
+                        for (y = floor - bh + 3; y < floor - 3; y += 5) for (var a = x + 3; a < x + bw - 3; a += 4) if (rnd() > (k ? .72 : .86)) box(a, y, 2, 2, lit);
+                        x += bw + (rnd() > .5 ? 1 : 0);
+                    }
+                });
+                box(0, floor, w, h - floor, dawn ? '#0b4a50' : '#0b7078'); box(0, floor + 2, w, h - floor, dawn ? '#06323a' : '#06343b');
+            }
+            var seen = 0;
+            function paint() {
+                if (innerWidth === seen) return; seen = innerWidth;
+                scene('night', ['', '#06242b', '#083038', '#0a3d45', '#0d4c53'], '#0a3a42', '#052a31', '#ffc64f', false);
+                scene('dawn', ['', '#17394a', '#3d4a5f', '#8a5560', '#d9694c', '#ff9a4a', '#ffc266'], '#7a4350', '#24303f', '#ffd98a', true);
+                place();
+            }
+            addEventListener('resize', function () { paint(); place(); follow(); });
+            addEventListener('load', function () {
+                paint(); follow();
+                if (!window.UehMascot) return;
+                var small = innerWidth < 720;
+                window.UehMascot.mount($('pet'), { variant: 'hocba', size: small ? 96 : 128 });
+                window.UehMascot.mount($('pet-end'), { variant: 'hocba', size: small ? 96 : 128 });
+                window.UehMascot.mount($('pet-road'), { variant: 'hocba', size: small ? 56 : 72 });
+            });
+            paint();
             if (new URLSearchParams(location.search).get('portal') === 'select') $('truong').scrollIntoView();
         })();
     </script>
