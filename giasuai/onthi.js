@@ -90,7 +90,7 @@ export function record(plan, id, ok, day, now = Date.now(), { sure, chosen } = {
         if (sure === SURE) p.t = 1;
         if (typeof chosen === 'number') p.x = chosen; else if (chosen) p.x = String(chosen).slice(0, MAX_FILL);
     }
-    delete p.old;
+    delete p.old; delete p.h;
     p.l = day; p.ok = ok ? 1 : 0; p.at = now;
     plan.q[id] = p; plan.upd = now;
     return p;
@@ -129,7 +129,9 @@ export function mergePlans(a, b) {
     const q = { ...old.q };
     for (const [id, p] of Object.entries(neu.q || {})) if (!q[id] || (p.at || 0) >= (q[id].at || 0)) q[id] = p;
     const tests = [...new Map([...(old.tests || []), ...(neu.tests || [])].map(t => [t.at, t])).values()].sort((x, y) => x.at - y.at);
-    return { ...old, ...neu, diag: neu.diag || old.diag || null, tests, q };
+    const cards = { ...old.cards };
+    for (const [id, c] of Object.entries(neu.cards || {})) if (!cards[id] || (c.at || 0) >= (cards[id].at || 0)) cards[id] = c;
+    return { ...old, ...neu, diag: neu.diag || old.diag || null, tests, q, ...(Object.keys(cards).length ? { cards } : {}) };
 }
 
 export function chapterStats(plan, bank) {

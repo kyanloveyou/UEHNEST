@@ -2066,6 +2066,11 @@
                 <span class="block text-xl font-bold mt-1 mb-1.5 text-slate-900 dark:text-white">Giảng lại cho linh vật</span>
                 <span class="block text-sm leading-relaxed text-slate-600 dark:text-slate-300">Linh vật mắc đúng lỗi của bạn. Bạn giảng cho nó hiểu là tự vá được chỗ đó.</span>
             </button>
+            <button type="button" onclick="window.openVa('luyen')" class="md:col-span-2 p-6 rounded-2xl text-left ueh-card-interactive">
+                <span class="block text-sm font-semibold text-[#005f69] dark:text-teal-300">Luyện tập</span>
+                <span class="block text-xl font-bold mt-1 mb-1.5 text-slate-900 dark:text-white">Chọn cách luyện hợp với bạn</span>
+                <span class="block text-sm leading-relaxed text-slate-600 dark:text-slate-300">Làm bài có gợi ý, thẻ ghi nhớ, luyện tốc độ, tờ ôn nhanh, hoặc để AI soạn câu hỏi từ tài liệu của bạn.</span>
+            </button>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-3 gap-5 w-full">
@@ -2127,14 +2132,15 @@
     </div>
 
     <div id="onthi-section" class="hidden w-full max-w-4xl px-2 sm:px-4 mt-4 flex-col pb-24">
-        <div class="flex items-center justify-between gap-3 mb-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
             <button type="button" onclick="window.closeVa()"
                 class="text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors flex items-center text-sm font-semibold bg-white dark:bg-slate-800 px-3.5 min-h-[44px] rounded-lg shrink-0 border border-slate-200 dark:border-slate-700">
                 <i class="fa-solid fa-arrow-left mr-2"></i> Trang chủ
             </button>
             <div class="flex gap-2" role="group" aria-label="Chọn cách ôn">
-                <button type="button" data-va="onthi" onclick="window.openVa('onthi')" class="px-3.5 min-h-[44px] rounded-lg text-sm font-semibold">Ôn thi</button>
-                <button type="button" data-va="giang" onclick="window.openVa('giang')" class="px-3.5 min-h-[44px] rounded-lg text-sm font-semibold">Giảng lại</button>
+                <button type="button" data-va="onthi" onclick="window.openVa('onthi')" class="px-3.5 min-h-[44px] rounded-lg text-sm font-semibold whitespace-nowrap">Ôn thi</button>
+                <button type="button" data-va="giang" onclick="window.openVa('giang')" class="px-3.5 min-h-[44px] rounded-lg text-sm font-semibold whitespace-nowrap">Giảng lại</button>
+                <button type="button" data-va="luyen" onclick="window.openVa('luyen')" class="px-3.5 min-h-[44px] rounded-lg text-sm font-semibold whitespace-nowrap">Luyện tập</button>
             </div>
         </div>
         <div id="onthi-root" class="w-full"></div>
@@ -2449,6 +2455,14 @@
                     <div class="lms-meta">Linh vật mắc đúng lỗi của bạn, bạn sửa cho nó</div>
                 </div>
                 <div class="lms-acts"><button type="button" class="lms-btn">Giảng</button></div>
+            </div>
+            <div class="lms-row" onclick="window.openVa('luyen', window.kdCurrentSubject())">
+                <i class="lms-ic fa-solid fa-pen-to-square" style="color:#005f69" aria-hidden="true"></i>
+                <div class="b">
+                    <button type="button" class="lms-link">Luyện tập theo cách của bạn</button>
+                    <div class="lms-meta">Gợi ý từng bước, thẻ ghi nhớ, luyện tốc độ, câu hỏi từ tài liệu</div>
+                </div>
+                <div class="lms-acts"><button type="button" class="lms-btn">Mở</button></div>
             </div>
             <div class="lms-row" onclick="window.startMistakesRoom()">
                 <i class="lms-ic fa-solid fa-rotate-left" style="color:#e11d48" aria-hidden="true"></i>
@@ -5475,9 +5489,9 @@
             const root = document.getElementById('onthi-root'), slot = va = { view: null };
             root.textContent = 'Đang tải…';
             try {
-                const m = await import(kind === 'giang' ? '/giasuai/giangview.js' : '/giasuai/onthiview.js');
+                const m = await import({ giang: '/giasuai/giangview.js', luyen: '/giasuai/luyenview.js' }[kind] || '/giasuai/onthiview.js');
                 if (va !== slot) return;
-                slot.view = m[kind === 'giang' ? 'mountGiang' : 'mountOnThi'](root, {
+                slot.view = m[{ giang: 'mountGiang', luyen: 'mountLuyen' }[kind] || 'mountOnThi'](root, {
                     user, db, appId, subject, chapter, focus, F: { doc, getDoc, setDoc },
                     subjects: () => questionDatabase, examDate: examDateOf,
                     addExam: (name, date) => setDoc(doc(db, 'artifacts', appId, 'users', user.uid, 'schedules', 'sch_onthi_' + name), {

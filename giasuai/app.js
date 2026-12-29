@@ -40,7 +40,7 @@ const hasText = md => !!md.replace(/<!--[\s\S]*?-->/g, '').trim();
 const say = e => String(e?.message || e).replace(/“Cài đặt AI”( ở đầu trang)?/g, 'mục API Key AI');
 const base64 = buf => new Promise((ok, fail) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = () => fail(new Error('Không đọc được file.')); r.readAsDataURL(new Blob([buf])); });
 
-async function readFile(file, { gen, status }) {
+export async function readFile(file, { gen, status }) {
     if (file.size > MAX_FILE_BYTES) throw new Error(`${file.name}: file lớn hơn 15 MB.`);
     const kind = fileKind(file);
     if (!kind) throw new Error(`${file.name}: chỉ nhận PDF, DOCX, TXT/MD, PNG, JPG, WEBP. File .doc cũ hãy lưu lại thành .docx.`);
