@@ -2949,6 +2949,7 @@
             </div>
         </div>
     </div>
+    <script src="/assets/phien.js"></script>
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInWithCustomToken, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
@@ -3109,6 +3110,17 @@
             onAuthStateChanged(auth, async (u) => {
                 const restored = firstAuthEvent && !!u;
                 firstAuthEvent = false;
+                if (restored && window.UEHPhien?.expired()) {
+                    await signOut(auth); window.endAuthPending(); window.UEHPhien.notice();
+                    return;
+                }
+                if (u) {
+                    if (!restored) window.UEHPhien?.touch();
+                    window.UEHPhien?.begin(() => window.executeLogout());
+                } else if (window.UEHPhien?.stop()) {
+                    await window.executeLogout();
+                    if (window.UEHPhien.expired()) window.UEHPhien.notice();
+                }
                 window.quickWelcome = restored;
                 if (!u) window.endAuthPending();
                 if (!u || (currentUser && currentUser.uid !== u.uid)) clearAISession();
@@ -3670,6 +3682,7 @@
         window.closeLogoutModal = function () { document.getElementById('logout-confirm-modal').classList.add('hidden'); }
         window.executeLogout = async function () {
             window.closeLogoutModal();
+            window.UEHPhien?.stop();
             if (supportMorphTimer) { clearTimeout(supportMorphTimer); supportMorphTimer = null; }
             const miniBtn = document.getElementById('support-mini-btn');
             if (miniBtn) miniBtn.classList.add('hidden');
@@ -3813,7 +3826,7 @@
             if (window.examTimerInterval) clearInterval(window.examTimerInterval);
             let timeLeft = minutes * 60; const display = document.getElementById('exam-timer-display');
             const updateUI = () => { let m = Math.floor(timeLeft / 60), s = timeLeft % 60; display.innerText = `${m < 10 ? '0' + m : m}:${s < 10 ? '0' + s : s}`; if (timeLeft < 300) display.classList.add('text-red-600', 'bg-red-100'); if (window.lmsExamTick) window.lmsExamTick(timeLeft); };
-            updateUI(); window.examTimerInterval = setInterval(() => { timeLeft--; updateUI(); if (timeLeft <= 0) { clearInterval(window.examTimerInterval); alert("⏳ HẾT GIỜ! Tự động nộp bài."); window.executeSubmitExam(); } }, 1000);
+            updateUI(); window.examTimerInterval = setInterval(() => { timeLeft--; window.UEHPhien?.touch(); updateUI(); if (timeLeft <= 0) { clearInterval(window.examTimerInterval); alert("⏳ HẾT GIỜ! Tự động nộp bài."); window.UEHPhien?.touch(); window.executeSubmitExam(); } }, 1000);
         }
 
         function renderQuestionPalette() {

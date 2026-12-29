@@ -132,7 +132,16 @@ function resetSession() {
     fileStatus(''); nbStatus(''); logStatus('');
 }
 
+let firstAuthEvent = true;
 onAuthStateChanged(auth, async user => {
+    const restored = firstAuthEvent && !!user;
+    firstAuthEvent = false;
+    if (restored && window.UEHPhien?.expired()) { await signOut(auth); window.UEHPhien.notice(); return; }
+    if (!user) { if (window.UEHPhien?.stop() && window.UEHPhien.expired()) window.UEHPhien.notice(); }
+    else {
+        if (!restored) window.UEHPhien?.touch();
+        window.UEHPhien?.begin(() => signOut(auth));
+    }
     if (user && USER && user.uid === USER.uid) return;
     resetSession();
     const ses = SESSION;
