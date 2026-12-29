@@ -22,3 +22,8 @@ test('đã nạp chương này rồi thì không thêm lần nữa', () => {
     const db = { [SUBJECT]: { chapters: [{ name: 'Tên khác', questions: [QUESTIONS[0]] }] } };
     assert.equal(withSample(db, isOpen), db);
 });
+
+test('hai môn vi mô trùng nhau thì môn đang trống cũng có đề', () => {
+    const db = { 'Kinh tế vi mô': { chapters: [{ name: 'C1', questions: [{ question: 'x' }] }] }, 'Vi mô 1': { chapters: [] }, 'Vi mô 2': { chapters: [{ name: 'C2', questions: [{ question: 'y' }] }] } }, out = withSample(db, isOpen);
+    assert.deepEqual(Object.values(out).map(s => s.chapters.length), [2, 1, 1]);
+});

@@ -4,7 +4,13 @@ export const CHAPTER = 'Cung cầu và độ co giãn (bản thử)';
 const bare = s => String(s || '').normalize('NFC').replace(/^Câu\s+\d+\s*[:.-]\s*/i, '').trim();
 
 export function withSample(database, isOpen) {
-    const name = Object.keys(database).find(isOpen) || SUBJECT, data = database[name] || {}, chapters = data.chapters || [];
+    const open = Object.keys(database).filter(isOpen), isEmpty = name => !(database[name].chapters || []).some(c => c.questions?.length);
+    const targets = open.length ? open.filter((name, i) => !i || isEmpty(name)) : [SUBJECT];
+    return targets.reduce(addChapter, database);
+}
+
+function addChapter(database, name) {
+    const data = database[name] || {}, chapters = data.chapters || [];
     const known = new Set(chapters.flatMap(c => (c.questions || []).map(q => bare(q.question))));
     if (chapters.some(c => c.name === CHAPTER) || known.has(bare(QUESTIONS[0].question))) return database;
     return { ...database, [name]: { ...data, chapters: [...chapters, { name: CHAPTER, questions: structuredClone(QUESTIONS) }] } };

@@ -2418,7 +2418,7 @@
         </div>
     </div>
 
-    <div id="level-selection-section" class="hidden w-full max-w-6xl px-4 mt-6 text-left pb-12">
+    <div id="level-selection-section" class="hidden w-full max-w-6xl px-4 mt-6 text-left pb-40">
         <div class="lms-card bg-white dark:bg-slate-800 rounded-2xl p-6 md:p-8 border border-slate-200 dark:border-slate-700 shadow-sm">
             <div class="lms-topline" aria-hidden="true"></div>
             <nav class="lms-crumb" aria-label="Vị trí">
@@ -3607,13 +3607,24 @@
             const owner = currentUser;
             try { addSample = (await import('/giasuai/chuongvimo.js')).withSample; } catch (e) { console.warn('[Chương Vi mô]', e); }
             if (currentUser !== owner) return;
-            unsubscribeQuestions = onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'subjects'), (snapshot) => {
+            let loaded = false;
+            const showSubjects = docs => {
                 questionDatabase = {}; hiddenSubjects = {};
-                viMoOnly = !!addSample || snapshot.docs.some(d => isOpenSubject(d.id));
-                snapshot.forEach(docSnap => { (subjectLocked(docSnap.id) ? hiddenSubjects : questionDatabase)[docSnap.id] = docSnap.data(); });
+                viMoOnly = !!addSample || docs.some(d => isOpenSubject(d.id));
+                docs.forEach(docSnap => { (subjectLocked(docSnap.id) ? hiddenSubjects : questionDatabase)[docSnap.id] = docSnap.data(); });
                 if (addSample) questionDatabase = addSample(questionDatabase, isOpenSubject);
                 if (window.renderDashboardSubjects) window.renderDashboardSubjects();
+            };
+            const showSampleOnly = () => { if (!loaded && currentUser === owner) showSubjects([]); };
+            const slow = setTimeout(showSampleOnly, 5000);
+            const stopListening = onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'subjects'), snapshot => {
+                loaded = true; clearTimeout(slow);
+                showSubjects(snapshot.docs);
+            }, error => {
+                console.warn('[Danh sách môn]', error);
+                clearTimeout(slow); showSampleOnly();
             });
+            unsubscribeQuestions = () => { clearTimeout(slow); stopListening(); };
         }
 
         window.switchTab = function (mode) {
