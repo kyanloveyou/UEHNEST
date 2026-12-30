@@ -21,7 +21,7 @@ const flags = md => analyze('', md, renderMarkdown(md), null).flags.filter(f => 
 test('Markdown: khối mã, trích dẫn, link, danh sách nhiều cấp', () => {
     assert.equal(html('```js\na < b **x** $y$\n```\nsau'), '<pre><code>a &lt; b **x** $y$</code></pre><p>sau</p>');
     assert.equal(html('> một\n> **hai**'), '<blockquote>một<br><strong>hai</strong></blockquote>');
-    assert.equal(html('[UEH](https://ueh.edu.vn)'), '<p><a href="https://ueh.edu.vn" target="_blank" rel="noopener noreferrer">UEH</a></p>');
+    assert.equal(html('[UEH](https://ueh.edu.vn)'), '<p><a href="https://ueh.edu.vn" target="_blank" rel="noopener noreferrer nofollow">UEH</a> (ueh.edu.vn)</p>');
     assert.ok(!html('[x](javascript:alert(1))').includes('<a'));
     assert.match(html('[x](https://a.vn/"onclick="alert)'), /href="https:\/\/a\.vn\/&quot;onclick=&quot;alert" target/);
     assert.equal(html('- a\n  - b\n  - c\n- d'), '<ul><li>a<ul><li>b</li><li>c</li></ul></li><li>d</li></ul>');

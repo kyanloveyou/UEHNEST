@@ -57,14 +57,14 @@ ${sources.map(s => `[${s.tag}]\n${s.text}`).join('\n\n')}`;
 export function parseTurn(text, sources, first = false) {
     let o = null;
     try { o = JSON.parse(String(text || '').replace(/^\s*```(?:json)?\s*|\s*```\s*$/g, '')); } catch { }
-    const str = v => typeof v === 'string' ? v.trim() : '';
+    const str = v => typeof v === 'string' ? v.trim().slice(0, 2000) : '';
     if (!o || typeof o !== 'object' || (first ? !str(o.hoi_tiep) : !str(o.phan_hoi))) throw new Error('AI trả lời lỗi định dạng. Bấm gửi lại giúp mình.');
     const tags = new Map(sources.map(s => [s.tag, s]));
     const cites = [...new Set((Array.isArray(o.trich) ? o.trich : []).flatMap(t => String(t).match(/S\d+/g) || []))].map(t => tags.get(t)).filter(Boolean).slice(0, 2);
     let verdict = VERDICTS.includes(o.nhan_xet) ? o.nhan_xet : 'thieu', unsure = false;
     if (verdict === 'sai' && !cites.length) { verdict = 'thieu'; unsure = true; }
     const bare = s => str(s).replace(/\s*[[(]S\d+(?:\s*[,;]\s*S\d+)*[\])]/g, '');
-    return { verdict, unsure, say: first ? '' : bare(o.phan_hoi), ask: bare(o.hoi_tiep), cites, done: o.xong === true };
+    return { verdict, unsure, say: first ? '' : bare(o.phan_hoi), ask: bare(o.hoi_tiep), cites, done: o.xong === true && (first || verdict === 'dung') };
 }
 
 export function createAiBrain({ gen, subject, chapter, sources, focus = null }) {
@@ -88,7 +88,7 @@ export function createAiBrain({ gen, subject, chapter, sources, focus = null }) 
             if (!contents.length) contents.push({ role: 'user', parts: [{ text: 'Mình sẵn sàng giảng câu [S1].' }] }, { role: 'model', parts: [{ text: JSON.stringify({ nhan_xet: 'chua_biet', phan_hoi: '', trich: [], hoi_tiep: ask, xong: false }) }] });
             return { verdict: '', say: '', ask, cites: [], done: false };
         } : () => turn('Mình sẵn sàng giảng rồi. Bạn hỏi câu đầu tiên đi (phan_hoi để trống, trich để mảng rỗng).', true),
-        reply: text => turn(`Lời giảng của mình:\n"""\n${String(text).slice(0, MAX_SAY)}\n"""`, false),
+        reply: text => turn(`Lời giảng của mình:\n"""\n${String(text).slice(0, MAX_SAY).replaceAll('"""', "'''")}\n"""`, false),
     };
 }
 

@@ -1,0 +1,6 @@
+{
+  "firestore": { "rules": "firestore.rules", "indexes": "firestore.indexes.json" },
+  "storage": { "rules": "storage.rules" },
+  "functions": { "source": ".", "runtime": "nodejs22", "ignore": ["node_modules", "test", ".git"] },
+  "emulators": { "firestore": { "port": 8080 }, "ui": { "enabled": false }, "singleProjectMode": false }
+}

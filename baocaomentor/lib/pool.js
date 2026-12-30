@@ -6,20 +6,28 @@ export const COMMON = 'Dùng chung mọi môn';
 export const isPoolAdmin = user => String(user?.email || '').toLowerCase() === POOL_ADMIN;
 
 export const POOL_RULES = `    match /examPool/{id} {
-      function isOwner() { return request.auth != null && request.auth.token.get('email', '').lower() == '${POOL_ADMIN}'; }
+      function isOwner() {
+        return request.auth != null && (request.auth.token.get('admin', false) == true
+          || request.auth.token.get('email', '').lower() == '${POOL_ADMIN}');
+      }
+      function text(v, max) { return v is string && v.size() <= max; }
+      function itemOk(d) {
+        return d.keys().hasOnly(['title', 'subject', 'source', 'content', 'published', 'createdAt', 'updatedAt'])
+          && text(d.title, 200) && d.title.size() > 0 && text(d.subject, 120) && text(d.source, 200)
+          && text(d.content, 900000) && d.published is bool && d.createdAt is number && d.updatedAt is number;
+      }
       allow read: if isOwner() || (request.auth != null && resource.data.published == true);
-      allow create, update: if isOwner()
-        && request.resource.data.title is string && request.resource.data.subject is string
-        && request.resource.data.content is string && request.resource.data.published is bool;
+      allow create, update: if isOwner() && itemOk(request.resource.data);
       allow delete: if isOwner();
     }`;
 
+export const MAX_POOL = 40;
 export function createPool(F, db) {
     const col = () => F.collection(db, 'examPool');
     const rows = snap => snap.docs.map(d => ({ ...d.data(), id: d.id })).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
     return {
         async forSubject(subject) {
-            return rows(await F.getDocs(F.query(col(), F.where('published', '==', true), F.where('subject', 'in', [...new Set([subject, COMMON])].filter(Boolean)))));
+            return rows(await F.getDocs(F.query(col(), F.where('published', '==', true), F.where('subject', 'in', [...new Set([subject, COMMON])].filter(Boolean)), F.limit(MAX_POOL))));
         },
         async all() { return rows(await F.getDocs(col())); },
         async put(item) {

@@ -4,7 +4,7 @@ const utc = s => { const [y, m, d] = String(s).split('-').map(Number); return Da
 export const dayGap = (from, to) => Math.round((utc(to) - utc(from)) / 864e5);
 export const addDays = (s, n) => new Date(utc(s) + n * 864e5).toISOString().slice(0, 10);
 export const validDay = s => /^\d{4}-\d{2}-\d{2}$/.test(s || '') && !Number.isNaN(utc(s)) && addDays(s, 0) === s;
-export const dayVN = s => s.split('-').reverse().slice(0, 2).join('/');
+export const dayVN = s => !validDay(s) ? '' : s.split('-').reverse().slice(0, 2).join('/');
 
 const plain = s => String(s ?? '').trim();
 const noWhy = s => { const t = plain(s); return /^Không có giải thích/i.test(t) ? '' : t; };
@@ -224,11 +224,24 @@ export function outline(plan, bank, day, max = 7) {
     return out;
 }
 
+const num = v => Number.isFinite(v) ? v : 0;
+const cleanTest = t => t && typeof t === 'object' && validDay(t.day) ? { ...t, at: num(t.at), right: num(t.right), total: num(t.total), sure: num(t.sure), trap: num(t.trap) } : null;
+const plainMap = v => !!v && typeof v === 'object' && !Array.isArray(v);
+export function cleanPlan(p) {
+    if (!plainMap(p) || p.v !== 1 || !plainMap(p.q)) return null;
+    const q = Object.fromEntries(Object.entries(p.q).filter(([id, x]) => id !== '__proto__' && plainMap(x)));
+    const out = { ...p, q, tests: (Array.isArray(p.tests) ? p.tests : []).map(cleanTest).filter(Boolean) };
+    if (p.exam && !validDay(p.exam)) delete out.exam;
+    if (p.diag) out.diag = cleanTest(p.diag);
+    if (p.upd !== undefined) out.upd = num(p.upd);
+    return out;
+}
 export function createPlanStore({ F, db, appId, uid, storage, onError = () => { } }) {
     const ref = subject => F.doc(db, 'artifacts', appId, 'users', uid, 'mistakes', 'onthi_' + subject);
     const key = subject => `uehnest_onthi_${appId}_${uid}_${subject}`;
-    const local = subject => { try { const p = JSON.parse(storage.getItem(key(subject)) || 'null'); return p?.v === 1 && p.q ? p : null; } catch { return null; } };
-    const cloud = async r => { const s = await F.getDoc(r), p = s.exists() ? s.data().plan : null; return p?.v === 1 && p.q ? p : null; };
+    const local = subject => { try { const p = JSON.parse(storage.getItem(key(subject)) || 'null'); return cleanPlan(p); } catch { return null; } };
+    const cloud = async r => { const s = await F.getDoc(r), p = s.exists() ? s.data().plan : null; return cleanPlan(p); };
+    let writing = Promise.resolve();
     return {
         async load(subject) {
             let remote = null;
@@ -241,7 +254,8 @@ export function createPlanStore({ F, db, appId, uid, storage, onError = () => { 
         save(plan) {
             const data = JSON.parse(JSON.stringify(plan));
             try { storage.setItem(key(plan.subject), JSON.stringify(data)); } catch { }
-            return F.setDoc(ref(plan.subject), { plan: data }).catch(onError);
+            writing = writing.then(() => F.setDoc(ref(plan.subject), { plan: data })).catch(onError);
+            return writing;
         },
     };
 }

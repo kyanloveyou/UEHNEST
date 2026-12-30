@@ -158,8 +158,12 @@ function fixItemText(str, fontName, stats, judge) {
     return t;
 }
 
-export async function pdfToMarkdown(pdfjsLib, data, { maxPages = 30, onProgress } = {}) {
-    const pdf = await pdfjsLib.getDocument({ data, isEvalSupported: false }).promise;
+export async function pdfToMarkdown(pdfjsLib, data, options = {}) {
+    const pdf = await pdfjsLib.getDocument({ data, isEvalSupported: false, disableFontFace: true }).promise;
+    try { return await readPdf(pdf, options); }
+    finally { await pdf.destroy?.(); }
+}
+async function readPdf(pdf, { maxPages = 30, onProgress } = {}) {
     const pages = Math.min(pdf.numPages, maxPages);
     const stats = { brokenMath: 0, brokenMathAt: [], tcvn3: 0, vni: 0, symbol: 0, pua: 0, scripts: 0, tables: 0, autoTcvn3: 0, autoVni: 0, fonts: new Set(), pages: pdf.numPages };
     const mdPages = [], rawPages = [], read = [];
@@ -189,6 +193,7 @@ export async function pdfToMarkdown(pdfjsLib, data, { maxPages = 30, onProgress 
         const texts = tc.items.filter(it => typeof it.str === 'string');
         texts.forEach(it => judge.add(names[it.fontName] || '', it.str + (it.hasEOL ? '\n' : '')));
         read.push({ p, names, texts });
+        page.cleanup?.();
     }
     let slanted = 0;
     for (const { p, names, texts } of read) {

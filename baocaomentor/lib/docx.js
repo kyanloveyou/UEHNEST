@@ -71,8 +71,42 @@ function readNumbering(xml) {
     };
 }
 
-export async function docxToMarkdown(zip) {
-    const read = async name => (zip.file(name) ? await zip.file(name).async('string') : '');
+export const MAX_XML_BYTES = 40 * 1024 * 1024;
+const tooBig = () => new Error('File Word giải nén ra quá lớn, không đọc được.');
+function inflate(entry, left) {
+    return new Promise((ok, fail) => {
+        const parts = []; let size = 0, stopped = false;
+        const stream = entry.internalStream('uint8array');
+        stream.on('data', chunk => {
+            if (stopped) return;
+            size += chunk.length;
+            if (size > left) { stopped = true; stream.pause(); fail(tooBig()); return; }
+            parts.push(chunk);
+        });
+        stream.on('error', fail);
+        stream.on('end', () => {
+            const all = new Uint8Array(size); let at = 0;
+            for (const p of parts) { all.set(p, at); at += p.length; }
+            ok(all);
+        });
+        stream.resume();
+    });
+}
+function xmlReader(zip, max) {
+    let left = max;
+    return async name => {
+        const entry = zip.file(name);
+        if (!entry) return '';
+        if (entry._data?.uncompressedSize > left) throw tooBig();
+        if (typeof entry.internalStream !== 'function') { const text = await entry.async('string'); left -= text.length; if (left < 0) throw tooBig(); return text; }
+        const bytes = await inflate(entry, left);
+        left -= bytes.length;
+        return new TextDecoder().decode(bytes);
+    };
+}
+
+export async function docxToMarkdown(zip, { maxBytes = MAX_XML_BYTES } = {}) {
+    const read = xmlReader(zip, maxBytes);
     const docXml = await read('word/document.xml');
     if (!docXml) throw new Error('Không thấy word/document.xml: file không phải .docx hợp lệ');
     const st = readStyles(await read('word/styles.xml'));
@@ -141,7 +175,7 @@ export async function docxToMarkdown(zip) {
                 else { stats.images++; md += ' [đối tượng nhúng] '; }
             } else if (c.name === 'w:footnoteReference' || c.name === 'w:endnoteReference') {
                 const note = notes.get(`${c.name.replace('Reference', '')}:${attr(c, 'w:id')}`);
-                if (note) { usedNotes.push(note); note.no = usedNotes.length; md += ` [chú thích ${note.no}]`; }
+                if (note) { if (!note.no) { usedNotes.push(note); note.no = usedNotes.length; } md += ` [chú thích ${note.no}]`; }
             } else if (c.name === 'w:drawing' || c.name === 'w:pict' || c.name === 'mc:AlternateContent') {
                 const box = c.name === 'mc:AlternateContent' ? kid(c, 'mc:Choice') || kid(c, 'mc:Fallback') : c;
                 const inBox = find(box, 'w:txbxContent');
@@ -277,11 +311,11 @@ export async function docxToMarkdown(zip) {
         blocks.push({ md: `Chú thích ${i + 1}: ${sub.map(b => b.md).filter(Boolean).join(' ')}`, raw: sub.map(b => b.raw).filter(Boolean).join('\n') });
     }
 
-    let md = '';
-    blocks.forEach((b, i) => {
+    let md = '', prev = null;
+    blocks.forEach(b => {
         if (!b.md) return;
-        const prev = blocks.slice(0, i).reverse().find(x => x.md);
         md += !md ? b.md : (b.list && prev?.list ? '\n' : '\n\n') + b.md;
+        prev = b;
     });
     const raw = blocks.map(b => b.raw).filter(Boolean).join('\n');
 

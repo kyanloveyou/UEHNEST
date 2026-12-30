@@ -31,7 +31,7 @@ const SEVERITY = ['Nhẹ', 'Vừa', 'Nặng'];
 const VERDICT = { dung: 'Đúng', sai: 'Sai', khong_ro: 'Không rõ' };
 const LIB = {
     pdf: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',
-    pdfWorker: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js',
+    pdfWorker: '/assets/vendor/pdf-worker-3.11.174.min.js',
     jszip: 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js',
 };
 const SRI = {
@@ -93,7 +93,10 @@ $('login-form').addEventListener('submit', async e => {
     try { await signInWithEmailAndPassword(auth, `${u}@khaidayyhub.com`, $('login-pass').value); $('login-status').textContent = ''; }
     catch { $('login-status').textContent = 'Sai ID hoặc mật khẩu.'; $('login-status').classList.add('err'); }
 });
-$('btn-logout').addEventListener('click', () => signOut(auth));
+$('btn-logout').addEventListener('click', () => {
+    if (ls.get(K_KEY) && confirm('Xoá luôn Gemini API key đang ghi nhớ trên máy này? Nên xoá nếu đây là máy dùng chung.')) ls.set(K_KEY, null);
+    signOut(auth);
+});
 
 async function isMentor(user) {
     const email = String(user.email || '').toLowerCase();
@@ -105,8 +108,8 @@ async function isMentor(user) {
         const s = await getDoc(doc(fdb, 'artifacts', FIREBASE.appId, 'public', 'data', 'tempAdmins', name));
         if (!s.exists()) return false;
         const d = s.data();
-        const exp = d.expiresAt?.toMillis ? d.expiresAt.toMillis() : Number(d.expiresAt || 0);
-        return ['mod', 'admin', 'main_admin'].includes(d.role) && exp > Date.now();
+        const exp = d.expiresAt?.toMillis ? d.expiresAt.toMillis() : Number(d.expiresAt);
+        return (!d.uid || d.uid === user.uid) && ['mod', 'admin', 'main_admin'].includes(d.role) && Number.isFinite(exp) && exp > Date.now();
     } catch { return false; }
 }
 
@@ -580,7 +583,7 @@ document.addEventListener('click', async e => {
 function gradeRow(g, runId, col) {
     if (!g) return '';
     return `<div class="row" style="align-items:center;gap:8px"><span class="chip ${g.verdict}" style="font-size:13px">${VERDICT[g.verdict] || g.verdict}</span><span class="muted" style="flex:1 1 auto">${esc(g.reason || '')}</span>
-        <span style="flex:0 0 auto;display:flex;gap:6px"><button class="btn sm" type="button" data-grade="${runId}:${col}:dung">Chấm Đúng</button><button class="btn sm" type="button" data-grade="${runId}:${col}:sai">Chấm Sai</button></span></div>`;
+        <span style="flex:0 0 auto;display:flex;gap:6px"><button class="btn sm" type="button" data-grade="${esc(runId)}:${col}:dung">Chấm Đúng</button><button class="btn sm" type="button" data-grade="${esc(runId)}:${col}:sai">Chấm Sai</button></span></div>`;
 }
 
 function answerCard(r, { key, general = false, grade, runId } = {}) {
@@ -594,7 +597,7 @@ function answerCard(r, { key, general = false, grade, runId } = {}) {
     const srcs = r.sources?.length ? `<details><summary>Nguồn đã dùng (${r.sources.length})</summary><div class="stack" style="gap:6px;margin-top:8px">${r.sources.map(s => `<div class="src"><button type="button" class="cite" data-cite="${key}:${s.tag}">${s.tag}</button> <b>${esc(s.title)}</b> <span class="muted">— ${esc(s.source || 'không ghi nguồn')}</span></div>`).join('')}</div></details>` : '';
     return `<article class="answer${general ? ' general' : ''}">
         <div class="colhead" style="margin:0"><b>${general ? '<span class="tag a">A</span> AI thường (không nguồn)' : '<span class="tag b">B</span> UEHNEST chuyên sâu'}</b><span class="muted">${(r.ms / 1000).toFixed(1)} giây · ${r.usage?.input || 0}/${r.usage?.output || 0} token</span></div>
-        <div data-grade-slot="${runId}:${general ? 'a' : 'b'}">${grade ? gradeRow(grade, runId, general ? 'a' : 'b') : ''}</div>
+        <div data-grade-slot="${esc(runId)}:${general ? 'a' : 'b'}">${grade ? gradeRow(grade, runId, general ? 'a' : 'b') : ''}</div>
         ${warns.map(w => `<p class="chip warn" style="display:block;border-radius:12px;padding:8px 12px;margin:0">${w}</p>`).join('')}
         <div class="md">${citeHtml(renderMarkdown(r.answer || '').html, r.sources, key)}</div>
         ${tools}${srcs}
@@ -772,12 +775,14 @@ async function addShots(files) {
     const ses = SESSION;
     for (const f of files) {
         if (shots.length >= 3) { logStatus('Tối đa 3 ảnh.', true); break; }
+        if (f.size > MAX_FILE_BYTES) { logStatus(`Bỏ qua ${f.name || 'một file'}: lớn hơn 15 MB.`, true); continue; }
         if (!/^image\/(png|jpeg|webp)$/.test(f.type)) { logStatus(`Bỏ qua ${f.name || 'một file'}: chỉ nhận ảnh PNG, JPG, WEBP.`, true); continue; }
         try { const s = await compressImage(f); if (ses !== SESSION) return; if (shots.length < 3) shots.push(s); } catch (e) { logStatus(e.message, true); }
     }
     renderThumbs();
 }
-function renderThumbs() { $('log-thumbs').innerHTML = shots.map((s, i) => `<span class="t"><img src="${s}" alt="Ảnh chụp ${i + 1}"><button type="button" data-rm="${i}" aria-label="Bỏ ảnh ${i + 1}">×</button></span>`).join(''); }
+const shotsOf = l => Math.min(3, Math.max(0, Math.floor(Number(l?.shotCount)) || 0));
+function renderThumbs() { $('log-thumbs').innerHTML = shots.map((s, i) => `<span class="t"><img src="${esc(s)}" alt="Ảnh chụp ${i + 1}"><button type="button" data-rm="${i}" aria-label="Bỏ ảnh ${i + 1}">×</button></span>`).join(''); }
 $('log-thumbs').addEventListener('click', e => { const b = e.target.closest('[data-rm]'); if (b) { shots.splice(Number(b.dataset.rm), 1); renderThumbs(); } });
 $('log-shots').addEventListener('change', e => { addShots([...e.target.files]); e.target.value = ''; });
 document.addEventListener('paste', e => {
@@ -841,7 +846,7 @@ $('log-table').addEventListener('click', async e => {
         if (l.shotCount) {
             const box = $('dlg-shots');
             const imgs = [];
-            for (let i = 0; i < l.shotCount; i++) { try { const s = await STORE.get('shots', `${l.id}_${i}`); if (s && /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(s.data)) imgs.push(s.data); } catch { } }
+            for (let i = 0; i < shotsOf(l); i++) { try { const s = await STORE.get('shots', `${l.id}_${i}`); if (s && /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(s.data)) imgs.push(s.data); } catch { } }
             box.innerHTML = imgs.map((s, i) => `<img src="${esc(s)}" alt="Ảnh chụp ${i + 1}">`).join('') || 'Không tải được ảnh.';
         }
     }
@@ -849,7 +854,7 @@ $('log-table').addEventListener('click', async e => {
         try {
             const l = LOGS.find(x => x.id === d.dataset.logDel);
             const id = d.dataset.logDel;
-            await STORE.batch([{ del: 'ailog', id }, ...Array.from({ length: l?.shotCount || 0 }, (_, i) => ({ del: 'shots', id: `${id}_${i}` }))]);
+            await STORE.batch([{ del: 'ailog', id }, ...Array.from({ length: shotsOf(l) }, (_, i) => ({ del: 'shots', id: `${id}_${i}` }))]);
             loadLogs();
         } catch (err) { logStatus(err.message, true); }
     }
@@ -863,7 +868,7 @@ $('log-csv').addEventListener('click', () => {
 function toCsv(rows) {
     const cell = v => {
         let s = v === null || v === undefined ? '' : String(v);
-        if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+        if (/^[\s\uFEFF]*[=+\-@]|^[\t\r\n]/.test(s)) s = "'" + s;
         return /[",\n\r;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
     };
     return '\uFEFF' + rows.map(r => r.map(cell).join(',')).join('\r\n');
@@ -883,7 +888,7 @@ let MJ = null;
 function loadMathJax() {
     if (window.MathJax && window.MathJax.tex2svg) return Promise.resolve(window.MathJax);
     if (!MJ) MJ = new Promise((ok, no) => {
-        window.MathJax = { tex: {}, svg: { fontCache: 'local' }, options: { enableAssistiveMml: false, enableMenu: false }, startup: { typeset: false } };
+        window.MathJax = { tex: { packages: { '[-]': ['require'] }, autoload: { html: [] }, maxMacros: 500, maxBuffer: 5120 }, svg: { fontCache: 'local' }, options: { enableAssistiveMml: false, enableMenu: false }, startup: { typeset: false } };
         const s = Object.assign(document.createElement('script'), { src: 'https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js', integrity: 'sha384-KKWa9jJ1MZvssLeOoXG6FiOAZfAgmzsIIfw8BXwI9+kYm0lPCbC6yTQPBC00F1/L', crossOrigin: 'anonymous', referrerPolicy: 'no-referrer' });
         s.onload = () => (window.MathJax && window.MathJax.startup && window.MathJax.startup.promise) ? window.MathJax.startup.promise.then(() => ok(window.MathJax), no) : no(new Error('MathJax không chạy'));
         s.onerror = () => { MJ = null; no(new Error('không tải được MathJax')); };

@@ -244,7 +244,7 @@
 
     function mount(canvas, opt = {}) {
         if (!canvas || !canvas.getContext) return null;
-        const spec = (VARIANTS[opt.variant] || makeHocBa)();
+        const spec = (Object.hasOwn(VARIANTS, opt.variant) ? VARIANTS[opt.variant] : makeHocBa)();
         const H = spec.h || H0;
         const size = opt.size || 160;
         const reduce = root.matchMedia ? root.matchMedia('(prefers-reduced-motion: reduce)').matches : false;

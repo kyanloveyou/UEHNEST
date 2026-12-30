@@ -57,17 +57,18 @@ async function reserveUsage(uid, units) {
         const [m, a] = (await Promise.all([tx.get(mine), tx.get(all)])).map(s => (s.exists ? s.data() : {}));
         const burst = m.minute === minute ? m.minuteCount || 0 : 0;
         if (burst >= MENTOR_PER_MINUTE.value()) throw new HttpsError('resource-exhausted', 'Bạn gửi quá nhanh, hãy chờ một phút rồi thử lại');
+        if ((m.tries || 0) >= limit * 3) throw new HttpsError('resource-exhausted', 'Gemini lỗi quá nhiều lần trong hôm nay, hãy thử lại vào ngày mai');
         if ((m.count || 0) + units > limit) throw new HttpsError('resource-exhausted', `Đã dùng hết ${limit} lượt AI hôm nay`);
         if ((a.count || 0) + units > MENTOR_GLOBAL_DAILY_LIMIT.value()) throw new HttpsError('resource-exhausted', 'Cả nhóm đã dùng hết lượt AI hôm nay');
         const updatedAt = FieldValue.serverTimestamp();
         tx.set(mine, { uid, day, count: (m.count || 0) + units, minute, minuteCount: burst + 1, updatedAt }, { merge: true });
         tx.set(all, { day, count: (a.count || 0) + units, updatedAt }, { merge: true });
     });
-    return async actual => {
-        if (actual === units) return;
+    return async (actual, tries = 0) => {
+        if (actual === units && !tries) return;
         try {
             const batch = db.batch(), count = FieldValue.increment(actual - units);
-            batch.set(mine, { count }, { merge: true });
+            batch.set(mine, { count, tries: FieldValue.increment(tries) }, { merge: true });
             batch.set(all, { count }, { merge: true });
             await batch.commit();
         } catch (e) { console.error('Không chỉnh được số lượt AI', e.message); }
@@ -98,7 +99,7 @@ function makeGen() {
     const apiKey = GEMINI_API_KEY.value();
     if (!apiKey) throw new HttpsError('failed-precondition', 'Chưa cấu hình GEMINI_API_KEY trên server');
     const baseUrl = GEMINI_BASE_URL.value();
-    if (!IN_EMULATOR && !/^https:\/\//i.test(baseUrl)) throw new HttpsError('failed-precondition', 'GEMINI_BASE_URL phải bắt đầu bằng https://');
+    if (!IN_EMULATOR && !/^https:\/\/generativelanguage\.googleapis\.com\/?$/i.test(baseUrl)) throw new HttpsError('failed-precondition', 'GEMINI_BASE_URL phải là https://generativelanguage.googleapis.com');
     return ({ deadline, timeoutMs }) => createGen({
         apiKey, baseUrl, deadline, timeoutMs,
         models: [GEMINI_MODEL.value(), ...GEMINI_FALLBACK_MODELS.value().split(',')],
@@ -108,8 +109,8 @@ async function withAi(user, n, fn, { timeoutMs = 60e3 } = {}) {
     const make = makeGen();
     const deadline = Date.now() + AI_BUDGET_MS;
     const settle = await reserveUsage(user.uid, n);
-    const gens = Array.from({ length: n }, () => make({ deadline, timeoutMs }));
-    try { return await fn(...gens); } finally { await settle(gens.reduce((s, g) => s + g.state.calls, 0)); }
+    const gens = Array.from({ length: Math.min(n, 2) }, () => make({ deadline, timeoutMs }));
+    try { return await fn(...gens); } finally { await settle(gens.reduce((s, g) => s + g.state.calls, 0), gens.reduce((s, g) => s + g.state.tries, 0)); }
 }
 function llmFail(e) {
     if (e instanceof HttpsError) return e;
@@ -183,7 +184,7 @@ const actions = {
         let mimeType = '', dataBase64 = '';
         if (!docxXml) {
             mimeType = str(data.mimeType, 'mimeType', 60, { required: true });
-            dataBase64 = str(data.dataBase64, 'File', 30 * 1024 * 1024, { required: true });
+            dataBase64 = str(data.dataBase64, 'File', 14 * 1024 * 1024, { required: true });
             const problem = fileProblem(mimeType, dataBase64, MAX_FILE_BYTES);
             if (problem) throw new HttpsError('invalid-argument', problem);
         }
@@ -197,7 +198,7 @@ const actions = {
         const tol = Number(data.tolPct);
         const tolPct = Number.isFinite(tol) && tol >= 0 && tol <= 20 ? tol : 1;
         const { index, truncated: kbTruncated } = await getIndex();
-        const [A, B] = await withAi(user, 2, async (genA, genB) => {
+        const [A, B] = await withAi(user, 10, async (genA, genB) => {
             const [a, b] = await Promise.allSettled([
                 runGeneral({ gen: genA, question }),
                 runGrounded({ gen: genB, question, index, subjectName: SUBJECT.name }),
@@ -263,7 +264,7 @@ const actions = {
     },
 
     async 'kb.save'({ user, data }) {
-        if (Buffer.byteLength(String(data.content ?? ''), 'utf8') > 900000) throw new HttpsError('invalid-argument', 'Nội dung quá dài (tối đa 900 KB). Hãy tách theo chương.');
+        if (Buffer.byteLength(str(data.content, 'Nội dung', 900000), 'utf8') > 900000) throw new HttpsError('invalid-argument', 'Nội dung quá dài (tối đa 900 KB). Hãy tách theo chương.');
         const doc = {
             title: str(data.title, 'Tiêu đề', 200, { required: true }),
             source: str(data.source, 'Nguồn', 300, { required: true }),
@@ -304,6 +305,8 @@ const actions = {
             if (typeof s !== 'string' || !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(s) || s.length > 900000) {
                 throw new HttpsError('invalid-argument', 'Ảnh chụp không hợp lệ hoặc quá lớn (tối đa ~650KB mỗi ảnh sau nén)');
             }
+            const problem = fileProblem(s.slice(5, s.indexOf(';')), s.slice(s.indexOf(',') + 1), 900000);
+            if (problem) throw new HttpsError('invalid-argument', problem);
         });
         const ref = col('ailog').doc();
         const batch = db.batch();

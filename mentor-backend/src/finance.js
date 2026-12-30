@@ -215,7 +215,7 @@ function calc(expression) {
             const name = f[0].toLowerCase(); i += f[0].length;
             if (name === 'pi') return Math.PI;
             if (name === 'e') return Math.E;
-            const fn = FUNCS[name];
+            const fn = Object.hasOwn(FUNCS, name) ? FUNCS[name] : undefined;
             if (!fn) fail(`Hàm không hỗ trợ: ${name}`);
             if (peek() !== '(') fail(`Thiếu ( sau ${name}`);
             i++;
@@ -278,7 +278,7 @@ const TOOL_DECLARATIONS = [
 
 function runTool(name, args = {}) {
     const r = runToolRaw(name, args || {});
-    if ('value' in r && !Number.isFinite(r.value)) throw new ToolError('Kết quả vượt giới hạn tính toán, hãy kiểm tra lại lãi suất và số kỳ');
+    if (['value', 'irr', 'years'].some(k => typeof r[k] === 'number' && !Number.isFinite(r[k]))) throw new ToolError('Kết quả vượt giới hạn tính toán, hãy kiểm tra lại lãi suất và số kỳ');
     return r;
 }
 function runToolRaw(name, args) {

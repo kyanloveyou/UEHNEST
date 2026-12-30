@@ -4,16 +4,32 @@ export const RULES_SNIPPET = `    match /mentorLab/root/{kind}/{id} {
       function tempAdmin() {
         return /databases/$(database)/documents/artifacts/$(appId())/public/data/tempAdmins/$(email().split('@')[0]);
       }
-      function hasTempRole() {
-        return email().matches('[^@]+@khaidayyhub[.]com') && exists(tempAdmin())
-          && get(tempAdmin()).data.role in ['mod', 'admin', 'main_admin']
-          && get(tempAdmin()).data.expiresAt > request.time.toMillis();
+      function liveGrant(g) {
+        return g.get('uid', '') == request.auth.uid
+          && g.get('role', '') in ['mod', 'admin', 'main_admin']
+          && g.get('expiresAt', 0) is number && g.expiresAt > request.time.toMillis();
+      }
+      function isOwner() {
+        return request.auth != null && (request.auth.token.get('admin', false) == true || email() == 'khaianhxuanai@khaidayyhub.com');
       }
       function isMentor() {
-        return request.auth != null && (request.auth.token.get('admin', false) == true
-          || email() == 'khaianhxuanai@khaidayyhub.com' || hasTempRole());
+        return isOwner() || (request.auth != null && email().matches('[a-z0-9]+@khaidayyhub[.]com')
+          && exists(tempAdmin()) && liveGrant(get(tempAdmin()).data));
       }
-      allow read, write: if kind in ['sources', 'chats', 'ailog', 'shots'] && isMentor();
+      function mine(d) { return d.get('createdBy', d.get('updatedBy', '')).lower() == email(); }
+      function keepsAuthor() {
+        return request.resource.data.get('createdBy', '') == resource.data.get('createdBy', request.resource.data.get('createdBy', ''));
+      }
+      function shapeOk(d) {
+        return (kind != 'sources' || (d.content is string && d.updatedBy.lower() == email()))
+          && (kind != 'ailog' || (d.shotCount is int && d.shotCount >= 0 && d.shotCount <= 3))
+          && (kind != 'shots' || (d.data is string && d.data.size() <= 900000 && d.data.matches('data:image/(jpeg|png|webp);base64,.*')));
+      }
+      allow read: if kind in ['sources', 'chats', 'ailog', 'shots'] && isMentor();
+      allow create: if kind in ['sources', 'chats', 'ailog', 'shots'] && isMentor() && shapeOk(request.resource.data)
+        && (kind == 'shots' || mine(request.resource.data));
+      allow update: if kind in ['sources', 'chats', 'ailog'] && isMentor() && shapeOk(request.resource.data) && keepsAuthor();
+      allow delete: if isMentor() && (kind == 'shots' || (kind in ['sources', 'chats', 'ailog'] && (isOwner() || mine(resource.data))));
     }`;
 
 export const MAX_SOURCE_BYTES = 900000;
@@ -29,7 +45,7 @@ const stamped = obj => { const now = Date.now(); return { ...obj, id: obj.id || 
 
 const cut = (all, limit) => Object.assign(all.slice(0, limit), { more: all.length > limit });
 
-export const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+export const newId = () => Date.now().toString(36) + crypto.randomUUID().replaceAll('-', '').slice(0, 12);
 
 export function createFirestoreStore(F, db) {
     const col = name => F.collection(db, 'mentorLab', 'root', name);

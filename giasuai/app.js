@@ -12,7 +12,7 @@ import { defaultSubject } from './lib/library.js';
 import { createPool, gatherSources, isPoolAdmin, POOL_RULES, COMMON } from './lib/pool.js';
 
 const CDN = 'https://cdnjs.cloudflare.com/ajax/libs/';
-const PDF = CDN + 'pdf.js/3.11.174/pdf.min.js', PDF_WORKER = CDN + 'pdf.js/3.11.174/pdf.worker.min.js', ZIP = CDN + 'jszip/3.10.1/jszip.min.js';
+const PDF = CDN + 'pdf.js/3.11.174/pdf.min.js', PDF_WORKER = '/assets/vendor/pdf-worker-3.11.174.min.js', ZIP = CDN + 'jszip/3.10.1/jszip.min.js';
 const KATEX = CDN + 'KaTeX/0.16.9/katex.min.js', KATEX_CSS = CDN + 'KaTeX/0.16.9/katex.min.css';
 const SRI = {
     [PDF]: 'sha384-/1qUCSGwTur9vjf/z9lmu/eCUYbpOTgSjmpbMQZ1/CtX2v/WcAIKqRv+U1DUCG6e',
@@ -34,6 +34,7 @@ function load(url) {
 }
 const katexReady = () => Promise.all([load(KATEX), load(KATEX_CSS)]).then(() => setKatex(window.katex)).catch(() => { });
 
+const MAX_QUESTION = 12000, MAX_FILES = 10, MAX_SCAN_BYTES = 10 * 1024 * 1024;
 const ACCEPT = '.pdf,.docx,.txt,.md,image/png,image/jpeg,image/webp';
 const chars = s => String(s || '').length.toLocaleString('vi-VN');
 const hasText = md => !!md.replace(/<!--[\s\S]*?-->/g, '').trim();
@@ -61,6 +62,7 @@ async function readFile(file, { gen, status }) {
         md = normalizeText(decodeText(buf).replace(/\r\n?/g, '\n').split('\n').map(l => fixPrivateUse(autoDecode(l).text)).join('\n'));
     }
     if (scan) {
+        if (file.size > MAX_SCAN_BYTES) throw new Error(`${file.name}: file ảnh hoặc bản scan lớn hơn 10 MB, AI không đọc được. Hãy tách nhỏ hoặc giảm chất lượng ảnh.`);
         status(`${file.name}: đang nhờ AI đọc ảnh (20–90 giây)…`);
         const r = await runTranscribe({ gen, mimeType: kind === 'pdf' ? 'application/pdf' : file.type, dataBase64: await base64(buf) });
         md = r.markdown; warns = ['AI chép từ ảnh, nên soát lại'];
@@ -114,7 +116,7 @@ export function mountTutor(root, ctx) {
         <div class="box" data-x="box-mine">
           <label class="hd"><input type="checkbox" data-x="use-mine"><span><b>Tài liệu của tôi</b><span class="mut">Tự nạp đề, giáo trình, ngân hàng đề</span></span></label>
           <label class="btn sm">Nạp file<input type="file" multiple accept="${ACCEPT}" data-x="mine-file"></label>
-          <ul class="files" data-x="mine-list"></ul>
+          <ul class="files" data-x="mine-list"></ul><button type="button" class="btn sm" data-x="mine-clear" hidden>Xoá toàn bộ tài liệu đã nạp</button>
           <p class="mut" style="margin:8px 0 0">File lưu trên trình duyệt này. Đoạn liên quan được gửi tới Gemini khi bạn hỏi.</p>
         </div>
       </div>
@@ -138,7 +140,7 @@ export function mountTutor(root, ctx) {
     let alive = true, busy = false, key = '', mine = [], poolItems = [], poolRun = 0, poolJob = Promise.resolve(), history = [], cached = null;
     const gen = (body, opt) => makeGeminiGen({ getKey: () => key })(body, { ...opt, signal: abort.signal });
     const status = (t, bad = false) => { if (alive) { $('status').textContent = t; $('status').classList.toggle('err', bad); } };
-    const lock = on => { busy = on; ['find', 'ask', 'q-file', 'mine-file'].forEach(n => { $(n).disabled = on; }); };
+    const lock = on => { busy = on; ['find', 'ask', 'q-file', 'mine-file', 'subject', 'use-bank', 'use-mine', 'need'].forEach(n => { $(n).disabled = on; }); };
     async function needKey() {
         key = await ctx.getKey() || '';
         if (!key) { ctx.openKey(); throw new Error('Bạn cần gắn Gemini API Key trước khi dùng Gia sư AI.'); }
@@ -148,7 +150,7 @@ export function mountTutor(root, ctx) {
         lock(true);
         try { await needKey(); if (alive) await fn(); }
         catch (e) { status(say(e), true); }
-        finally { if (alive) lock(false); }
+        finally { key = ''; if (alive) lock(false); }
     }
 
     const names = Object.keys(ctx.subjects()).sort((a, b) => a.localeCompare(b, 'vi'));
@@ -170,6 +172,7 @@ export function mountTutor(root, ctx) {
         $('bank-info').textContent = `${qs} câu có sẵn` + (failed ? ' · bể đề chưa mở được' : ` · ${items.length} bộ đề trong bể`);
     }
     function drawMine() {
+        $('mine-clear').hidden = !mine.length;
         $('mine-list').innerHTML = mine.map(m => `<li><input type="checkbox" data-on="${esc(m.id)}" ${m.on === false ? '' : 'checked'} aria-label="Dùng ${esc(m.title)}"><span>${esc(m.title)}<br><span class="mut">${chars(m.content)} ký tự${m.note ? ` · ${esc(m.note)}` : ''}</span></span><button type="button" class="btn sm bad" data-rm="${esc(m.id)}">Xoá</button></li>`).join('');
     }
     const loadMine = async () => { const all = await store.list('sources'); if (alive) { mine = all; cached = null; drawMine(); } };
@@ -180,6 +183,7 @@ export function mountTutor(root, ctx) {
     $('subject').onchange = () => { history = []; $('thread').innerHTML = ''; changed(); poolJob = loadPool(); };
     $('mine-file').onchange = e => {
         const files = [...e.target.files]; e.target.value = '';
+        if (files.length > MAX_FILES) return status(`Mỗi lần nạp tối đa ${MAX_FILES} file.`, true);
         if (files.length) run(async () => {
             const errs = []; let ok = 0;
             for (const f of files) {
@@ -199,6 +203,10 @@ export function mountTutor(root, ctx) {
         m.on = e.target.checked; cached = null;
         try { await store.put('sources', m); } catch (err) { status(say(err), true); }
     };
+    $('mine-clear').onclick = async () => {
+        if (!mine.length || !confirm(`Xoá cả ${mine.length} tài liệu đã nạp khỏi trình duyệt này?`)) return;
+        try { await store.batch(mine.map(m => ({ del: 'sources', id: m.id }))); await loadMine(); status('Đã xoá tài liệu đã nạp.'); } catch (err) { status(say(err), true); }
+    };
     $('mine-list').onclick = async e => {
         const id = e.target.closest('[data-rm]')?.dataset.rm;
         if (!id || !confirm('Xoá tài liệu này khỏi trình duyệt?')) return;
@@ -208,6 +216,7 @@ export function mountTutor(root, ctx) {
     async function prepare() {
         const question = $('q').value.trim(), useBank = $('use-bank').checked, useMine = $('use-mine').checked;
         if (!question) throw new Error('Bạn chưa nhập câu hỏi.');
+        if (question.length > MAX_QUESTION) throw new Error(`Câu hỏi dài ${chars(question)} ký tự. Hãy chỉ để lại câu cần hỏi (tối đa ${MAX_QUESTION.toLocaleString('vi-VN')} ký tự).`);
         if (!useBank && !useMine) throw new Error('Hãy tích ít nhất một nguồn: ngân hàng đề UEHNEST hoặc tài liệu của bạn.');
         if (useBank) { status('Đang tải ngân hàng đề…'); await poolJob; }
         await katexReady();

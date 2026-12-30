@@ -2,13 +2,16 @@ rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
     match /artifacts/{appId}/private/m5/reviewer_proofs/{uid}/{subjectCode}/{fileName} {
-      allow read: if request.auth != null && (request.auth.uid == uid
-        || request.auth.token.get('admin', false) == true
-        || request.auth.token.get('role', '') == 'main_admin'
-        || request.auth.token.get('email', '') == 'khaianhxuanai@khaidayyhub.com');
-      allow create: if request.auth != null && request.auth.uid == uid
-        && request.resource.size < 5 * 1024 * 1024
-        && request.resource.contentType.matches('image/.*|application/pdf');
+      function validApp() { return appId == '1:391963324847:web:0f2a0f49af7710f67a3f5a'; }
+      function isMain() {
+        return request.auth.token.get('admin', false) == true || request.auth.token.get('role', '') == 'main_admin'
+          || request.auth.token.get('email', '').lower() == 'khaianhxuanai@khaidayyhub.com';
+      }
+      allow read: if request.auth != null && validApp() && (request.auth.uid == uid || isMain());
+      allow create: if request.auth != null && validApp() && request.auth.uid == uid
+        && fileName.size() <= 200 && fileName.matches('[A-Za-z0-9._-]+[.]([jJ][pP][eE]?[gG]|[pP][nN][gG]|[wW][eE][bB][pP]|[pP][dD][fF])')
+        && request.resource.size > 0 && request.resource.size < 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/(jpeg|png|webp)|application/pdf');
       allow update, delete: if false;
     }
   }

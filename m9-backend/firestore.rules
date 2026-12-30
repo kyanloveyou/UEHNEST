@@ -2,80 +2,285 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     function isSignedIn() { return request.auth != null; }
-    function uname() { return request.auth.token.email.split('@')[0].lower(); }
-    function adminPath(appId) { return /databases/$(database)/documents/artifacts/$(appId)/public/data/tempAdmins/$(uname()); }
-    function roleOf(appId) {
-      return uname() == 'khaianhxuanai' ? 'main_admin'
-        : (exists(adminPath(appId)) && get(adminPath(appId)).data.expiresAt > request.time.toMillis() ? get(adminPath(appId)).data.role : 'user');
+    function validApp(appId) { return appId == '1:391963324847:web:0f2a0f49af7710f67a3f5a'; }
+    function emailOf() { return request.auth.token.get('email', '').lower(); }
+    function isInternal() { return emailOf().matches('[a-z0-9]+@khaidayyhub[.]com'); }
+    function isStudent() {
+      return emailOf().matches('[^@]+@st[.]ueh[.]edu[.]vn') && request.auth.token.get('email_verified', false) == true;
     }
-    function isMainAdmin(appId) { return isSignedIn() && roleOf(appId) == 'main_admin'; }
-    function isAdminOrMain(appId) { return isSignedIn() && roleOf(appId) in ['admin', 'main_admin']; }
-    function isStaff(appId) { return isSignedIn() && roleOf(appId) in ['mod', 'admin', 'main_admin']; }
+    function hasNoEmail() { return emailOf() == '' && request.auth.token.firebase.sign_in_provider == 'google.com'; }
+    function isMember(appId) { return isSignedIn() && validApp(appId) && (isInternal() || isStudent() || hasNoEmail()); }
+    function isSelf(appId, uid) { return isMember(appId) && request.auth.uid == uid; }
+    function myId() { return (isInternal() || isStudent()) ? emailOf().split('@')[0].replace('[^a-z0-9]', '') : ''; }
+
+    function isMainAdmin(appId) {
+      return isSignedIn() && validApp(appId)
+        && (request.auth.token.get('admin', false) == true || request.auth.token.get('role', '') == 'main_admin'
+          || emailOf() == 'khaianhxuanai@khaidayyhub.com');
+    }
+    function grantPath(appId) { return /databases/$(database)/documents/artifacts/$(appId)/public/data/tempAdmins/$(myId()); }
+    function hasGrant(appId, roles) {
+      return isMember(appId) && myId() != '' && exists(grantPath(appId)) && liveGrant(get(grantPath(appId)).data, roles);
+    }
+    function liveGrant(g, roles) {
+      return g.get('uid', '') == request.auth.uid && g.get('role', '') in roles
+        && g.get('expiresAt', 0) is number && g.expiresAt > request.time.toMillis();
+    }
+    function isAdminOrMain(appId) { return isMainAdmin(appId) || hasGrant(appId, ['admin']); }
+    function isStaff(appId) { return isMainAdmin(appId) || hasGrant(appId, ['mod', 'admin']); }
+
     function lockCoins() { return false; }
 
+    function text(v, max) { return v is string && v.size() <= max; }
+    function optText(d, key, max) { return !(key in d) || d[key] == null || text(d[key], max); }
+    function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+
+    match /artifacts/{appId}/users/{uid}/profile/info {
+      function infoKeys() { return ['username', 'fullname', 'email', 'loginMethod', 'privacy']; }
+      function coinKeys() { return ['kdCoins', 'kdUnlocked', 'kdStreak', 'kdQuests', 'kdStats', 'kdDaily']; }
+      function allowedKeys() { return lockCoins() ? infoKeys() : infoKeys().concat(coinKeys()); }
+      function infoOk(d) {
+        return optText(d, 'username', 100) && optText(d, 'fullname', 120) && optText(d, 'loginMethod', 30)
+          && (!('email' in d) || d.email == null || text(d.email, 200));
+      }
+      function coinsOk(d) { return !('kdCoins' in d) || (d.kdCoins is number && d.kdCoins >= 0 && d.kdCoins <= 1000000000); }
+      function dropsOldKey() { return !('geminiApiKey' in request.resource.data); }
+      allow read: if isSelf(appId, uid) || isMainAdmin(appId);
+      allow create: if isSelf(appId, uid) && request.resource.data.keys().hasOnly(allowedKeys())
+        && infoOk(request.resource.data) && coinsOk(request.resource.data);
+      allow update: if isSelf(appId, uid) && infoOk(request.resource.data) && coinsOk(request.resource.data)
+        && changed().hasOnly(allowedKeys().concat(['geminiApiKey']))
+        && (!changed().hasAny(['geminiApiKey']) || dropsOldKey());
+      allow delete: if false;
+    }
+    match /artifacts/{appId}/users/{uid}/scores/{id} { allow read, write: if isSelf(appId, uid); }
+    match /artifacts/{appId}/users/{uid}/mistakes/{id} { allow read, write: if isSelf(appId, uid); }
+    match /artifacts/{appId}/users/{uid}/schedules/{id} { allow read, write: if isSelf(appId, uid); }
+
+    match /artifacts/{appId}/public/data/registeredUsers/{id} {
+      function ownsOldEntry(d) { return d.get('email', '') == '' ? isInternal() : d.email.lower() == emailOf(); }
+      function ownsEntry(d) { return 'uid' in d ? d.uid == request.auth.uid : ownsOldEntry(d); }
+      function entryOk(d) {
+        return d.get('uid', request.auth.uid) == request.auth.uid && optText(d, 'username', 100)
+          && d.get('exists', true) == true && optText(d, 'email', 200);
+      }
+      allow get: if isStaff(appId) || (isMember(appId) && id == myId());
+      allow list: if isStaff(appId);
+      allow create: if isMember(appId) && myId() != '' && id == myId() && entryOk(request.resource.data)
+        && request.resource.data.keys().hasOnly(['exists', 'username', 'email', 'uid']);
+      allow update: if isMember(appId) && myId() != '' && id == myId() && ownsEntry(resource.data) && entryOk(request.resource.data)
+        && changed().hasOnly(['exists', 'username', 'email', 'uid']);
+      allow delete: if isMainAdmin(appId);
+    }
+    match /artifacts/{appId}/public/data/tempAdmins/{id} {
+      allow get: if isMainAdmin(appId) || (isMember(appId) && myId() != '' && id == myId());
+      allow list: if isMainAdmin(appId);
+      allow create, update: if isMainAdmin(appId) && id.matches('[a-z0-9]{1,100}')
+        && request.resource.data.role in ['mod', 'admin']
+        && text(request.resource.data.uid, 128) && request.resource.data.uid.size() > 0
+        && request.resource.data.expiresAt is number;
+      allow delete: if isMainAdmin(appId);
+    }
+
+    match /artifacts/{appId}/public/data/subjects/{name} {
+      allow read: if isMember(appId);
+      allow create, update: if isStaff(appId) && request.resource.data.chapters is list && optText(request.resource.data, 'image', 2000);
+      allow delete: if isStaff(appId);
+    }
+    match /artifacts/{appId}/public/forums/{subject}/{msgId} {
+      allow read: if isMember(appId);
+      allow create: if isMember(appId) && request.resource.data.keys().hasOnly(['uid', 'authorName', 'text', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid && request.resource.data.createdAt == request.time
+        && text(request.resource.data.text, 4000) && request.resource.data.text.size() > 0
+        && text(request.resource.data.authorName, 120);
+      allow update: if false;
+      allow delete: if isStaff(appId) || (isMember(appId) && resource.data.uid == request.auth.uid);
+    }
+
+    match /artifacts/{appId}/public/data/documents/{docId} {
+      function cleanNew(d) {
+        return d.uid == request.auth.uid
+          && text(d.title, 200) && text(d.subject, 200) && text(d.url, 2000) && d.url.matches('[hH][tT][tT][pP][sS]?://.*')
+          && optText(d, 'teacher', 200) && optText(d, 'type', 60) && optText(d, 'note', 600) && optText(d, 'authorName', 120)
+          && d.get('rewardClaimed', false) == false && d.get('m9Badge', null) == null && d.get('contentVersion', 1) == 1
+          && d.get('ratings', {}).size() == 0 && d.get('flags', {}).size() == 0;
+      }
+      function waitsForReview(d) {
+        return d.get('status', '') == 'pending' && d.get('verified', false) == false && d.get('premium', false) == false && d.get('price', 0) == 0;
+      }
+      function voteOk() {
+        let me = request.auth.uid;
+        let stars = request.resource.data.get('ratings', {});
+        let flags = request.resource.data.get('flags', {});
+        return changed().hasOnly(['ratings', 'flags'])
+          && stars.diff(resource.data.get('ratings', {})).affectedKeys().hasOnly([me])
+          && flags.diff(resource.data.get('flags', {})).affectedKeys().hasOnly([me])
+          && (!(me in stars) || (stars[me] is int && stars[me] >= 1 && stars[me] <= 5))
+          && (!(me in flags) || (text(flags[me].r, 200) && flags[me].t is number && flags[me].keys().hasOnly(['r', 't'])));
+      }
+      function claimsReward() {
+        return !lockCoins() && resource.data.uid == request.auth.uid && resource.data.status == 'approved'
+          && changed().hasOnly(['rewardClaimed'])
+          && resource.data.get('rewardClaimed', false) == false && request.resource.data.rewardClaimed == true;
+      }
+      function reviews() {
+        return changed().hasOnly(['status', 'verified', 'premium', 'price', 'rejectReason', 'flagsResetAt', 'reviewedBy', 'reviewedAt'])
+          && request.resource.data.get('status', 'pending') in ['pending', 'approved', 'rejected']
+          && request.resource.data.get('price', 0) is number && request.resource.data.get('price', 0) >= 0
+          && optText(request.resource.data, 'rejectReason', 200) && optText(request.resource.data, 'reviewedBy', 120);
+      }
+      allow read: if isMember(appId);
+      allow create: if (isMember(appId) || isStaff(appId)) && cleanNew(request.resource.data)
+        && (waitsForReview(request.resource.data) || isStaff(appId));
+      allow update: if (isMember(appId) && ((resource.data.uid != request.auth.uid && voteOk()) || claimsReward()))
+        || (isStaff(appId) && reviews());
+      allow delete: if isStaff(appId) || (isMember(appId) && resource.data.uid == request.auth.uid && resource.data.get('status', '') != 'approved');
+    }
+
+    match /artifacts/{appId}/public/data/events/{id} {
+      allow read: if isMember(appId);
+      allow create, update: if isAdminOrMain(appId)
+        && request.resource.data.discountPct is number && request.resource.data.discountPct >= 0 && request.resource.data.discountPct <= 50
+        && request.resource.data.coinMult is number && request.resource.data.coinMult >= 1 && request.resource.data.coinMult <= 3
+        && request.resource.data.endsAt is number && optText(request.resource.data, 'message', 500);
+      allow delete: if isAdminOrMain(appId);
+    }
+    match /artifacts/{appId}/public/data/kdGifts/{id} {
+      function giftOk(d) {
+        return d.keys().hasOnly(['to', 'toUid', 'amount', 'msg', 'by', 'claimed', 'createdAt'])
+          && d.to is string && d.to.matches('[a-z0-9]{1,100}') && optText(d, 'toUid', 128)
+          && d.amount is int && d.amount > 0 && d.claimed == false
+          && optText(d, 'msg', 120) && optText(d, 'by', 120);
+      }
+      function giftIsMine() {
+        return isMember(appId) && myId() != '' && resource.data.to == myId()
+          && (resource.data.get('toUid', null) == null || resource.data.toUid == request.auth.uid);
+      }
+      allow read: if isAdminOrMain(appId) || (isMember(appId) && myId() != '' && resource.data.to == myId());
+      allow create: if isAdminOrMain(appId) && giftOk(request.resource.data)
+        && (isMainAdmin(appId) || request.resource.data.amount <= 50000);
+      allow update: if !lockCoins() && giftIsMine() && changed().hasOnly(['claimed', 'claimedAt'])
+        && resource.data.claimed == false && request.resource.data.claimed == true;
+      allow delete: if isMainAdmin(appId);
+    }
+    match /artifacts/{appId}/public/data/kdDrops/{id} {
+      function dropOk(d) {
+        return d.reward is int && d.reward > 0 && d.total is int && d.total > 0 && d.remaining == d.total
+          && d.claimed.size() == 0 && d.expireAt is number && optText(d, 'title', 200) && optText(d, 'host', 120);
+      }
+      function takesOneSlot() {
+        let me = request.auth.uid;
+        return !lockCoins() && isMember(appId) && changed().hasOnly(['remaining', 'claimed'])
+          && resource.data.remaining > 0 && resource.data.expireAt > request.time.toMillis()
+          && request.resource.data.remaining == resource.data.remaining - 1
+          && !(me in resource.data.claimed)
+          && request.resource.data.claimed.diff(resource.data.claimed).affectedKeys().hasOnly([me])
+          && me in request.resource.data.claimed && optText(request.resource.data.claimed[me], 'name', 120);
+      }
+      allow read: if isMember(appId);
+      allow create: if isAdminOrMain(appId) && dropOk(request.resource.data)
+        && (isMainAdmin(appId) || request.resource.data.reward <= 50000);
+      allow update: if takesOneSlot() || (isAdminOrMain(appId) && dropOk(request.resource.data)
+        && (isMainAdmin(appId) || request.resource.data.reward <= 50000));
+      allow delete: if isAdminOrMain(appId);
+    }
+
     match /artifacts/{appId}/private/m5/reviewer_proofs/{appDocId} {
-      allow read: if isSignedIn() && (resource.data.uid == request.auth.uid || isMainAdmin(appId));
-      allow create: if isSignedIn() && request.resource.data.uid == request.auth.uid
-        && appDocId == (request.auth.uid + '_' + request.resource.data.subjectCode)
-        && request.resource.data.gpaScore is number && request.resource.data.gpaScore >= 0 && request.resource.data.gpaScore <= 10
-        && request.resource.data.proofStoragePath is string;
-      allow update: if isSignedIn() && (isMainAdmin(appId) || (
-        resource.data.uid == request.auth.uid && request.resource.data.uid == request.auth.uid
-        && get(/databases/$(database)/documents/artifacts/$(appId)/public/data/m5_reviewer_applications/$(appDocId)).data.status in ['pending', 'rejected']
-        && request.resource.data.gpaScore is number));
+      function application() { return get(/databases/$(database)/documents/artifacts/$(appId)/public/data/m5_reviewer_applications/$(appDocId)).data; }
+      function hasApplication() { return exists(/databases/$(database)/documents/artifacts/$(appId)/public/data/m5_reviewer_applications/$(appDocId)); }
+      function proofOk(d) {
+        return d.keys().hasOnly(['uid', 'subjectCode', 'gpaScore', 'proofStoragePath', 'minGpaRequired', 'updatedAt'])
+          && d.uid == request.auth.uid && text(d.subjectCode, 200)
+          && appDocId == request.auth.uid + '_' + d.subjectCode
+          && d.gpaScore is number && d.gpaScore >= 0 && d.gpaScore <= 10
+          && text(d.proofStoragePath, 500)
+          && d.proofStoragePath.split('/').size() == 8
+          && d.proofStoragePath.split('/')[4] == 'reviewer_proofs'
+          && d.proofStoragePath.split('/')[5] == request.auth.uid
+          && d.proofStoragePath.split('/')[6] == d.subjectCode;
+      }
+      function stillOpen() {
+        return !hasApplication() || application().status == 'rejected'
+          || (application().status == 'pending' && application().proofCheckStatus == 'pending');
+      }
+      allow read: if isMainAdmin(appId) || (isMember(appId) && (resource == null || resource.data.uid == request.auth.uid));
+      allow create: if isMember(appId) && proofOk(request.resource.data) && stillOpen();
+      allow update: if isMember(appId) && resource.data.uid == request.auth.uid && proofOk(request.resource.data) && stillOpen();
       allow delete: if false;
     }
     match /artifacts/{appId}/public/data/m5_reviewer_applications/{appDocId} {
-      allow read: if isSignedIn() && (resource.data.uid == request.auth.uid || isAdminOrMain(appId));
-      allow create: if isSignedIn() && request.resource.data.uid == request.auth.uid
-        && appDocId == (request.auth.uid + '_' + request.resource.data.subjectCode)
-        && request.resource.data.status == 'pending' && request.resource.data.proofCheckStatus == 'pending'
-        && !('gpaScore' in request.resource.data) && !('proofStoragePath' in request.resource.data);
-      allow update: if isSignedIn() && resource.data.uid == request.auth.uid && request.resource.data.uid == request.auth.uid
-        && resource.data.status == 'rejected' && request.resource.data.status == 'pending' && request.resource.data.proofCheckStatus == 'pending'
-        && !('gpaScore' in request.resource.data) && !('proofStoragePath' in request.resource.data);
+      function applicationOk(d) {
+        return d.keys().hasOnly(['uid', 'authorName', 'subjectCode', 'learnedSemester', 'proofCheckStatus', 'status', 'attemptCount', 'reviewedBy', 'reviewedAt', 'updatedAt', 'createdAt'])
+          && d.uid == request.auth.uid && text(d.subjectCode, 200)
+          && appDocId == request.auth.uid + '_' + d.subjectCode
+          && d.status == 'pending' && d.proofCheckStatus == 'pending'
+          && d.get('reviewedBy', null) == null && d.get('reviewedAt', null) == null
+          && optText(d, 'authorName', 120) && optText(d, 'learnedSemester', 60);
+      }
+      allow read: if isAdminOrMain(appId)
+        || (isMember(appId) && (resource == null ? appDocId.matches(request.auth.uid + '_.*') : resource.data.uid == request.auth.uid));
+      allow create: if isMember(appId) && applicationOk(request.resource.data);
+      allow update: if isMember(appId) && resource.data.uid == request.auth.uid && resource.data.status == 'rejected' && applicationOk(request.resource.data);
       allow delete: if false;
     }
-    match /artifacts/{appId}/public/data/m5_reviewer_profiles/{reviewerUid} { allow read: if isSignedIn(); allow write: if false; }
-    match /artifacts/{appId}/public/data/m5_verifications/{verId} { allow read: if isSignedIn(); allow write: if false; }
+    match /artifacts/{appId}/public/data/m5_reviewer_profiles/{reviewerUid} { allow read: if isMember(appId); allow write: if false; }
+    match /artifacts/{appId}/public/data/m5_verifications/{verId} { allow read: if isMember(appId); allow write: if false; }
     match /artifacts/{appId}/public/data/m5_reports/{reportId} {
-      allow read: if isSignedIn() && (resource.data.reporterUid == request.auth.uid || isAdminOrMain(appId));
-      allow create: if isSignedIn() && request.resource.data.reporterUid == request.auth.uid
-        && request.resource.data.contentVersion is int
-        && reportId == (request.resource.data.docId + '_v' + string(request.resource.data.contentVersion) + '_' + request.auth.uid)
-        && request.resource.data.status == 'OPEN'
-        && request.resource.data.reason is string && request.resource.data.reason.size() > 0 && request.resource.data.reason.size() <= 500;
-      allow update: if isSignedIn() && resource.data.reporterUid == request.auth.uid && request.resource.data.reporterUid == request.auth.uid
-        && resource.data.status != 'OPEN' && request.resource.data.status == 'OPEN';
-      allow delete: if false;
-    }
-    match /artifacts/{appId}/public/data/m5_kd_ledger/{eventId} {
-      allow read: if isSignedIn() && (resource.data.uid == request.auth.uid || isAdminOrMain(appId));
+      allow read: if isAdminOrMain(appId) || (isMember(appId) && resource.data.reporterUid == request.auth.uid);
       allow write: if false;
     }
-    match /artifacts/{appId}/public/data/documents/{docId} {
-      allow read: if isSignedIn();
-      allow create: if isSignedIn() && request.resource.data.uid == request.auth.uid
-        && (!('m9Badge' in request.resource.data) || request.resource.data.m9Badge == null)
-        && (!('contentVersion' in request.resource.data) || request.resource.data.contentVersion == 1);
-      allow update: if isSignedIn()
-        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['m9Badge', 'contentVersion', 'targetSemester'])
-        && (isStaff(appId) || !request.resource.data.diff(resource.data).affectedKeys().hasAny(['verified', 'status']));
-      allow delete: if isStaff(appId) || resource.data.uid == request.auth.uid;
+    match /artifacts/{appId}/public/data/m5_kd_ledger/{eventId} {
+      allow read: if isAdminOrMain(appId) || (isMember(appId) && resource.data.uid == request.auth.uid);
+      allow write: if false;
     }
-    match /artifacts/{appId}/users/{uid}/profile/info {
-      allow read: if isSignedIn();
-      allow create: if isSignedIn() && request.auth.uid == uid && (!lockCoins() || !('kdCoins' in request.resource.data) || request.resource.data.kdCoins == 0);
-      allow update: if isSignedIn() && request.auth.uid == uid
-        && (!lockCoins() || !request.resource.data.diff(resource.data).affectedKeys().hasAny(['kdCoins']));
-    }
+
     match /examPool/{id} {
-      function isOwner() { return request.auth != null && request.auth.token.get('email', '').lower() == 'khaianhxuanai@khaidayyhub.com'; }
+      function isOwner() {
+        return request.auth != null && (request.auth.token.get('admin', false) == true
+          || request.auth.token.get('email', '').lower() == 'khaianhxuanai@khaidayyhub.com');
+      }
+      function text(v, max) { return v is string && v.size() <= max; }
+      function itemOk(d) {
+        return d.keys().hasOnly(['title', 'subject', 'source', 'content', 'published', 'createdAt', 'updatedAt'])
+          && text(d.title, 200) && d.title.size() > 0 && text(d.subject, 120) && text(d.source, 200)
+          && text(d.content, 900000) && d.published is bool && d.createdAt is number && d.updatedAt is number;
+      }
       allow read: if isOwner() || (request.auth != null && resource.data.published == true);
-      allow create, update: if isOwner()
-        && request.resource.data.title is string && request.resource.data.subject is string
-        && request.resource.data.content is string && request.resource.data.published is bool;
+      allow create, update: if isOwner() && itemOk(request.resource.data);
       allow delete: if isOwner();
+    }
+    match /mentorLab/root/{kind}/{id} {
+      function email() { return request.auth.token.get('email', '').lower(); }
+      function appId() { return '1:391963324847:web:0f2a0f49af7710f67a3f5a'; }
+      function tempAdmin() {
+        return /databases/$(database)/documents/artifacts/$(appId())/public/data/tempAdmins/$(email().split('@')[0]);
+      }
+      function liveGrant(g) {
+        return g.get('uid', '') == request.auth.uid
+          && g.get('role', '') in ['mod', 'admin', 'main_admin']
+          && g.get('expiresAt', 0) is number && g.expiresAt > request.time.toMillis();
+      }
+      function isOwner() {
+        return request.auth != null && (request.auth.token.get('admin', false) == true || email() == 'khaianhxuanai@khaidayyhub.com');
+      }
+      function isMentor() {
+        return isOwner() || (request.auth != null && email().matches('[a-z0-9]+@khaidayyhub[.]com')
+          && exists(tempAdmin()) && liveGrant(get(tempAdmin()).data));
+      }
+      function mine(d) { return d.get('createdBy', d.get('updatedBy', '')).lower() == email(); }
+      function keepsAuthor() {
+        return request.resource.data.get('createdBy', '') == resource.data.get('createdBy', request.resource.data.get('createdBy', ''));
+      }
+      function shapeOk(d) {
+        return (kind != 'sources' || (d.content is string && d.updatedBy.lower() == email()))
+          && (kind != 'ailog' || (d.shotCount is int && d.shotCount >= 0 && d.shotCount <= 3))
+          && (kind != 'shots' || (d.data is string && d.data.size() <= 900000 && d.data.matches('data:image/(jpeg|png|webp);base64,.*')));
+      }
+      allow read: if kind in ['sources', 'chats', 'ailog', 'shots'] && isMentor();
+      allow create: if kind in ['sources', 'chats', 'ailog', 'shots'] && isMentor() && shapeOk(request.resource.data)
+        && (kind == 'shots' || mine(request.resource.data));
+      allow update: if kind in ['sources', 'chats', 'ailog'] && isMentor() && shapeOk(request.resource.data) && keepsAuthor();
+      allow delete: if isMentor() && (kind == 'shots' || (kind in ['sources', 'chats', 'ailog'] && (isOwner() || mine(resource.data))));
     }
   }
 }

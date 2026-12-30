@@ -8,7 +8,7 @@ export const MATH_RE = /\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\\\(([\s\S]+?)\\\)
 function renderTex(tex, display, ctx) {
     if (!KATEX) return `<code>${esc(tex)}</code>`;
     try {
-        return KATEX.renderToString(tex, { displayMode: display, throwOnError: true, strict: 'ignore', trust: false, output: 'html' });
+        return KATEX.renderToString(tex, { displayMode: display, throwOnError: true, strict: 'ignore', trust: false, output: 'html', maxSize: 20, maxExpand: 500 });
     } catch (e) {
         const msg = String(e.message || e).replace(/^KaTeX parse error:\s*/, '');
         ctx.errors.push({ line: ctx.line, tex, msg });
@@ -31,7 +31,7 @@ function inlineText(t) {
         .replace(/(^|[^*\w\\])\*(?!\s)(.+?)(?<![\s\\])\*(?!\w)/g, '$1<em>$2</em>')
         .replace(/\[\?\]/g, '<span class="unk" title="Không đọc được">[?]</span>')
         .replace(/\[⚠ ([^\]]+)\]/g, '<span class="unk">⚠ $1</span>')
-        .replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s()<>]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
+        .replace(/\[([^\]\n]+)\]\((https?:\/\/([^\s()<>/?#]+)[^\s()<>]*)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer nofollow">$1</a> ($3)')
         .replace(/\\(&gt;|[$|#*\-+_])/g, '$1');
 }
 

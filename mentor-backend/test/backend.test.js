@@ -39,7 +39,7 @@ test('Gemini: đổi model dự phòng rồi giữ nguyên, key sai thì dừng 
     const gen = createGen({ ...s.opt, models: ['a', 'b', 'a'] });
     await gen({}); await gen({});
     assert.deepEqual(s.seen, ['a', 'b', 'b', 'b']);
-    assert.deepEqual(gen.state, { model: 'b', calls: 2 });
+    assert.deepEqual(gen.state, { model: 'b', calls: 2, tries: 4 });
     s = setup([res(400, { error: { message: 'API key not valid' } })]);
     await assert.rejects(createGen({ ...s.opt, models: ['a', 'b'] })({})); assert.equal(s.seen.length, 1);
 });

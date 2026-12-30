@@ -20,7 +20,7 @@ function retryAfterMs(res, json) {
 
 const MIN_LEFT = 2000;
 const MAX_WAIT = 15000;
-async function generate({ apiKey, model, baseUrl, body, timeoutMs = 60000, deadline = Infinity, attempts = 3, fetchImpl = fetch, sleep = ms => new Promise(r => setTimeout(r, ms)), random = Math.random }) {
+async function generate({ apiKey, model, baseUrl, body, timeoutMs = 60000, deadline = Infinity, attempts = 3, fetchImpl = fetch, sleep = ms => new Promise(r => setTimeout(r, ms)), random = Math.random, onTry = () => { } }) {
     const url = `${baseUrl.replace(/\/+$/, '')}/v1beta/models/${encodeURIComponent(model)}:generateContent`;
     let lastErr;
     for (let attempt = 0; attempt < attempts; attempt++) {
@@ -30,6 +30,7 @@ async function generate({ apiKey, model, baseUrl, body, timeoutMs = 60000, deadl
         const timer = setTimeout(() => ctrl.abort(), Math.min(timeoutMs, left));
         let wait = 0;
         try {
+            onTry();
             const res = await fetchImpl(url, {
                 method: 'POST',
                 redirect: 'error',
@@ -62,13 +63,13 @@ async function generate({ apiKey, model, baseUrl, body, timeoutMs = 60000, deadl
 }
 
 function createGen({ models, ...opt }) {
-    const state = { model: null, calls: 0 };
+    const state = { model: null, calls: 0, tries: 0 };
     const all = [...new Set(models.map(m => String(m).trim()).filter(Boolean))];
     const gen = async body => {
         const list = state.model ? [state.model] : all;
         for (let i = 0; ; i++) {
             try {
-                const r = await generate({ ...opt, body, model: list[i], attempts: i < list.length - 1 ? 2 : 3 });
+                const r = await generate({ ...opt, onTry: () => { state.tries++; }, body, model: list[i], attempts: i < list.length - 1 ? 2 : 3 });
                 state.model = list[i]; state.calls++;
                 return r;
             } catch (e) {

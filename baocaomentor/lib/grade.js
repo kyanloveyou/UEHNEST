@@ -114,6 +114,7 @@ function normText(s) {
 
 function gradeAnswer(answerText, expected, tolPct = 1) {
     if (!Number.isFinite(tolPct) || tolPct < 0) tolPct = 1;
+    tolPct = Math.min(tolPct, 20);
     const exp = String(expected || '').trim();
     if (!exp) return { verdict: 'khong_ro', mode: 'none', got: '', reason: 'Chưa nhập đáp án chuẩn' };
     const fa = finalAnswer(answerText);

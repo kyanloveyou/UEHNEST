@@ -3,7 +3,37 @@ const MENTOR_PATH = '/ef22f1y62zcs777r';
 const TUTOR_FILE = /^\/giasuai\/([a-z]+\.js|lib\/[a-z]+\.js)$/;
 
 const BLOCKED_PREFIXES = ['/mentor-backend', '/m9-backend', '/functions', '/baocaomentor', '/.git', '/.claude', '/.wrangler', '/node_modules'];
-const BLOCKED_FILE = /(^|\/)(readme\.md|claude\.md|package(-lock)?\.json|\.env[^/]*|\.gitignore|\.firebaserc|firebase\.json|firestore\.[^/]*|storage\.rules|[^/]*\.test\.js)$/i;
+const BLOCKED_FILE = /(^|\/)(readme\.md|claude\.md|package(-lock)?\.json|\.env[^/]*|\.gitignore|\.firebaserc|firebase\.json|firestore\.[^/]*|storage\.rules|[^/]*\.test\.js|[^/]*\.sqlite(-shm|-wal)?|wrangler\.toml)\/?$/i;
+
+const CDNS = 'https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://www.gstatic.com';
+const ENFORCED_CSP = "frame-ancestors 'none'; base-uri 'self'; object-src 'none'";
+const TRIAL_CSP = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline' 'unsafe-eval' ${CDNS} https://cdn.tailwindcss.com https://apis.google.com https://www.google.com`,
+  `style-src 'self' 'unsafe-inline' ${CDNS} https://fonts.googleapis.com`,
+  `font-src 'self' data: ${CDNS} https://fonts.gstatic.com`,
+  "img-src 'self' data: blob: https:",
+  "media-src 'self' data: blob:",
+  "worker-src 'self' blob:",
+  "connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.cloudfunctions.net https://*.firebasestorage.app https://cdn.jsdelivr.net",
+  'frame-src https://*.firebaseapp.com https://accounts.google.com https://www.google.com',
+  "form-action 'self'",
+  ENFORCED_CSP,
+].join('; ');
+const SECURITY_HEADERS = {
+  'content-security-policy': ENFORCED_CSP,
+  'content-security-policy-report-only': TRIAL_CSP,
+  'x-frame-options': 'DENY',
+  'x-content-type-options': 'nosniff',
+  'referrer-policy': 'strict-origin-when-cross-origin',
+  'strict-transport-security': 'max-age=31536000',
+  'permissions-policy': 'camera=(), geolocation=(), microphone=(), payment=(), usb=()',
+};
+function secured(res) {
+  const out = new Response(res.body, res);
+  for (const [name, value] of Object.entries(SECURITY_HEADERS)) out.headers.set(name, value);
+  return out;
+}
 
 function notFound() {
   return new Response(
@@ -13,7 +43,7 @@ function notFound() {
 }
 
 function unsafePath(path) {
-  return /[\\\u0000-\u001f\u007f]/.test(path) || /%(2e|2f|5c|25|0[0-9a-f]|1[0-9a-f])/i.test(path) || path.split('/').some((s) => s === '.' || s === '..');
+  return /[\\%\u0000-\u001f\u007f]/.test(path) || path.split('/').some((s) => s === '.' || s === '..');
 }
 
 function under(path, prefix) {
@@ -75,6 +105,10 @@ async function mentorPage(env, request, url) {
 }
 
 export async function onRequest(context) {
+  return secured(await route(context));
+}
+
+async function route(context) {
   const { request, env, next } = context;
   const url = new URL(request.url);
   if (url.hostname === 'www.uehnest.id.vn') {
@@ -103,10 +137,6 @@ export async function onRequest(context) {
     const res = page ? await mentorPage(env, request, url) : await fromAssets(env, request, '/baocaomentor' + rest);
     if (/\.js$/i.test(rest) && isHtml(res)) return notFound();
     if (version && version !== await mentorVersion(env, url.origin)) res.headers.set('cache-control', 'no-store');
-    res.headers.set('content-security-policy', "frame-ancestors 'none'; base-uri 'self'; object-src 'none'");
-    res.headers.set('x-frame-options', 'DENY');
-    res.headers.set('x-content-type-options', 'nosniff');
-    res.headers.set('referrer-policy', 'no-referrer');
     return res;
   }
 
