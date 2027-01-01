@@ -36,7 +36,7 @@ service cloud.firestore {
     function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
 
     match /artifacts/{appId}/users/{uid}/profile/info {
-      function infoKeys() { return ['username', 'fullname', 'email', 'loginMethod', 'privacy']; }
+      function infoKeys() { return ['username', 'fullname', 'email', 'loginMethod', 'privacy', 'huongDan']; }
       function coinKeys() { return ['kdCoins', 'kdUnlocked', 'kdStreak', 'kdQuests', 'kdStats', 'kdDaily']; }
       function allowedKeys() { return lockCoins() ? infoKeys() : infoKeys().concat(coinKeys()); }
       function infoOk(d) {

@@ -105,6 +105,8 @@ test('tài khoản cũ chưa có uid được nhận lại đúng chủ', async 
 
 test('hồ sơ: chỉ chủ tài khoản đọc ghi, vẫn lưu được tiến độ', async () => {
   await assertSucceeds(setDoc(mine(alice, 'alice', 'profile', 'info'), { username: 'alice', fullname: 'A' }, { merge: true }));
+  await assertSucceeds(setDoc(mine(alice, 'alice', 'profile', 'info'), { huongDan: { on: true, seen: ['hub'] } }, { merge: true }));
+  await assertFails(setDoc(mine(bob, 'alice', 'profile', 'info'), { huongDan: { on: false, seen: [] } }, { merge: true }));
   await assertSucceeds(setDoc(mine(alice, 'alice', 'profile', 'info'), { kdCoins: 5, kdStreak: { n: 1 } }, { merge: true }));
   await assertSucceeds(getDoc(mine(main, 'alice', 'profile', 'info')));
   await assertFails(getDoc(mine(bob, 'alice', 'profile', 'info')));

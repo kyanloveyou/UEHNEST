@@ -1942,7 +1942,7 @@
             <i class="fa-solid fa-circle-notch fa-spin text-3xl text-teal-400 mb-3"></i>
             <p id="loading-text" class="text-white ueh-keep-white text-sm font-medium">Đang đồng bộ dữ liệu hệ thống...</p>
         </div>
-        <div class="flex justify-center -mt-2 mb-3"><canvas id="ueh-mascot" width="160" height="190" style="image-rendering:pixelated;width:160px;height:190px" aria-hidden="true"></canvas></div>
+        <div class="relative z-[60] pointer-events-none flex justify-center -mt-2 mb-3"><canvas id="ueh-mascot" width="160" height="190" style="image-rendering:pixelated;width:160px;height:190px" aria-hidden="true"></canvas></div>
         <div class="flex mb-6 bg-slate-100 dark:bg-slate-900 rounded-xl p-1 border border-slate-200 dark:border-slate-700">
             <button id="tab-login" onclick="window.switchTab('login')"
                 class="flex-1 py-2 rounded-lg text-sm font-semibold bg-[#005f69] text-white ueh-keep-white transition-all shadow-sm">Đăng nhập</button>
@@ -3025,19 +3025,36 @@
         window.lastRandomLimit = 50; window.lastRandomTime = 60;
         let supportMorphTimer = null;
 
+        let linhVat = null;
+        const linhVatReady = import('/giasuai/linhvat.js').then(m => {
+            linhVat = m.createLinhVat({
+                name: () => document.getElementById('display-name').innerText.trim() || 'bạn',
+                save: (uid, huongDan) => setDoc(doc(db, 'artifacts', appId, 'users', uid, 'profile', 'info'), { huongDan }, { merge: true }),
+                hasKey: () => !!window.userApiKey,
+                getKey: () => window.ensureUserApiKey(),
+                openKey: () => window.openAIConfigModal(),
+                toast: text => window.KDX?.toast(text, 'warn'),
+                lesson: () => { const subject = questionDatabase[currentSubject] ? currentSubject : Object.keys(questionDatabase)[0] || ''; return { subject, data: questionDatabase[subject] || null }; },
+                enlarge: turns => { giaSu.carry.push(...turns.slice(giaSu.carried)); giaSu.carried = turns.length; return window.openUEHAILab(); }
+            });
+        }).catch(e => console.warn('[Linh vật] không tải được, dùng lại nút Trợ giảng AI:', e));
+
         function triggerWelcomeAnimation(fullname, isNewUser = false) {
             const quick = window.quickWelcome === true;
             window.quickWelcome = false;
+            const mascotFrom = document.getElementById('ueh-mascot').getBoundingClientRect();
+            window.endAuthPending();
             document.getElementById('loading-overlay').classList.add('hidden');
             window.toggleVisibility(['intro-section', 'auth-section', 'quiz-section', 'result-section', 'level-selection-section', 'admin-tool-section'], []);
             const overlay = document.getElementById('welcome-overlay');
             document.getElementById('welcome-name').innerText = fullname;
             document.getElementById('welcome-action-text').innerText = isNewUser ? "đến với trạm" : "quay trở lại";
-            if (!quick) overlay.classList.remove('hidden', 'opacity-0');
+            overlay.classList.remove('hidden', 'opacity-0');
             const welcomeText = document.getElementById('welcome-text');
             welcomeText.classList.remove('animate-fly');
             void welcomeText.offsetWidth;
             welcomeText.classList.add('animate-fly');
+            linhVat?.welcome(quick ? null : mascotFrom);
 
             setTimeout(() => {
                 overlay.classList.add('opacity-0');
@@ -3084,16 +3101,17 @@
                         const lastSeen = localStorage.getItem('khaidayy_wrapped_month_' + currentUser.uid);
                         if (lastSeen !== monthKey) {
                             setTimeout(() => {
-                                if (typeof window.openWrapped === 'function') {
+                                if (currentUser && !linhVat?.touring() && typeof window.openWrapped === 'function') {
                                     window.openWrapped(true);
                                     localStorage.setItem('khaidayy_wrapped_month_' + currentUser.uid, monthKey);
                                 }
                             }, 3000);
                         }
                     }
-                    window.endAuthPending();
-                }, quick ? 0 : 500);
-            }, quick ? 0 : 2300);
+                    const owner = currentUser;
+                    linhVatReady.then(() => { if (owner && currentUser === owner) linhVat?.enter({ user: owner, saved: userProfile.huongDan }); });
+                }, quick ? 300 : 500);
+            }, quick ? 1300 : 2300);
         }
 
         const initAuth = async () => {
@@ -5447,7 +5465,9 @@
             window.showAITab('tutor');
         }
 
-        const giaSu = { tutor: null, pool: null };
+        const giaSu = { tutor: null, pool: null, carry: [], carried: 0 };
+        const giaSuKinds = ['tutor', 'pool'];
+        function giveCarry() { if (giaSu.tutor?.view && giaSu.carry.length) giaSu.tutor.view.add(giaSu.carry.splice(0)); }
         window.showAITab = function (tab) {
             document.querySelectorAll('[data-ai-tab]').forEach(b => {
                 const on = b.dataset.aiTab === tab;
@@ -5461,7 +5481,8 @@
         };
         async function mountGiaSu(kind, root) {
             const user = currentUser;
-            if (!user || giaSu[kind]?.uid === user.uid) return;
+            if (!user) return;
+            if (giaSu[kind]?.uid === user.uid) return giveCarry();
             giaSu[kind]?.view?.destroy();
             const slot = giaSu[kind] = { uid: user.uid, view: null };
             root.textContent = 'Đang tải…';
@@ -5472,6 +5493,7 @@
                     user, db, appId, F: { collection, doc, getDocs, setDoc, deleteDoc, query, where, limit },
                     subjects: () => questionDatabase, getKey: () => window.ensureUserApiKey(), openKey: () => window.openAIConfigModal()
                 });
+                giveCarry();
             } catch (e) {
                 if (giaSu[kind] !== slot) return;
                 giaSu[kind] = null;
@@ -5480,7 +5502,9 @@
             }
         }
         function resetGiaSu() {
-            Object.keys(giaSu).forEach(k => { giaSu[k]?.view?.destroy(); giaSu[k] = null; });
+            giaSuKinds.forEach(k => { giaSu[k]?.view?.destroy(); giaSu[k] = null; });
+            giaSu.carry = []; giaSu.carried = 0;
+            linhVat?.leave();
             document.getElementById('ueh-ai-modal').classList.add('hidden');
             closeVaView();
             document.getElementById('hub-va-title').textContent = 'Còn mấy ngày, học gì trước?';

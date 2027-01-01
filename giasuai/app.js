@@ -282,7 +282,12 @@ export function mountTutor(root, ctx) {
         const all = c.closest('.box').querySelector('[data-all]'), d = all.querySelector(`[data-src="${c.dataset.cite}"]`);
         all.open = d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     };
-    return { destroy() { alive = false; abort.abort(); root.innerHTML = ''; } };
+    async function add(turns) {
+        await katexReady();
+        if (!alive) return;
+        turns.forEach(t => { bubble(t.q, `<div class="md">${renderMarkdown(t.a).html}</div>`); history.push(t); });
+    }
+    return { add, destroy() { alive = false; abort.abort(); root.innerHTML = ''; } };
 }
 
 export function mountPool(root, ctx) {
