@@ -163,7 +163,14 @@
         'aaiiaccccccaiiaa',
         'aaaaabbaabbaaaaa',
     ];
-    function makeHocBa() {
+    const LEG_ROWS = 5, LEG_X = [11, 21];
+    function makeLeg() {
+        const leg = grid(9, 8);
+        rect(leg, 3, 0, 5, 4, PAL.Td); rect(leg, 3, 0, 3, 4, PAL.T);
+        rect(leg, 2, 5, 7, 6, PAL.O); rect(leg, 2, 6, 7, 6, PAL.Od); px(leg, 3, 5, '#ffa066');
+        return outline(leg);
+    }
+    function makeHocBa(legs = false) {
         const SKIN = '#f9cf8c', SKINd = '#e8b06a';
         const MAP = { a: PAL.Td, b: PAL.Tl, c: PAL.T, d: PAL.C, e: SKINd, f: SKIN, g: PAL.O, h: PAL.Y, i: SKIN };
         const OY = 4, HH = 38, base = grid(W, HH), face = grid(W, HH);
@@ -182,6 +189,10 @@
         rect(base, 9, 1, 22, 1, PAL.Nl); rect(base, 6, 2, 25, 2, PAL.N); rect(base, 8, 3, 23, 3, PAL.N);
         px(base, 16, 1, PAL.Y); for (let x = 17; x <= 24; x++) px(base, x, 2, PAL.Y); for (let y = 3; y <= 6; y++) px(base, 24, y, PAL.Y);
         rect(base, 23, 7, 25, 8, PAL.Y);
+        if (legs) {
+            base.push(new Array(W).fill(null));
+            [[0, 3], [28, 31]].forEach(([a, b]) => rect(base, a, HH - 3, b, HH - 1, null));
+        }
         outline(base);
         const HAND_EDGE = '#5a3320', LIGHT = '#fde7bf';
         function handFrom(mask, ox = 1, oy = 1) {
@@ -217,7 +228,7 @@
         ]);
         const ey = FY + 1.5;
         return {
-            name: 'Học bá mũ xanh', h: HH, base, face, hand, handV, lid: SKIN,
+            name: 'Học bá mũ xanh', h: legs ? HH + LEG_ROWS : HH, bodyH: HH, leg: legs ? makeLeg() : null, base, face, hand, handV, lid: SKIN,
             eyes: [{ cx: 11.5, cy: ey, r: 1.5, sq: true }, { cx: 20.5, cy: ey, r: 1.5, sq: true }],
             pupilMax: [0.7, 0.6],
             poses: { rest: [[3.8, 32.5], [28.2, 32.5]], cover: [[11.5, ey + 0.2], [20.5, ey + 0.2]], peek: [[11.5, ey + 0.2], [21, FY + 1.5]] },
@@ -244,7 +255,7 @@
 
     function mount(canvas, opt = {}) {
         if (!canvas || !canvas.getContext) return null;
-        const spec = (Object.hasOwn(VARIANTS, opt.variant) ? VARIANTS[opt.variant] : makeHocBa)();
+        const spec = (Object.hasOwn(VARIANTS, opt.variant) ? VARIANTS[opt.variant] : makeHocBa)(opt.legs === true);
         const H = spec.h || H0;
         const size = opt.size || 160;
         const reduce = root.matchMedia ? root.matchMedia('(prefers-reduced-motion: reduce)').matches : false;
@@ -258,7 +269,7 @@
             canvas.width = W * U; canvas.height = H * U;
             canvas.style.width = (W * U / dpr) + 'px'; canvas.style.height = (H * U / dpr) + 'px';
             ctx.imageSmoothingEnabled = false;
-            art = { base: bake(spec.base, U), face: bake(spec.face, U), hl: bake(spec.hand, U), hr: bake(mirror(spec.hand), U), hv: spec.handV ? bake(spec.handV, U) : null };
+            art = { base: bake(spec.base, U), face: bake(spec.face, U), hl: bake(spec.hand, U), hr: bake(mirror(spec.hand), U), hv: spec.handV ? bake(spec.handV, U) : null, legR: spec.leg ? bake(spec.leg, U) : null, legL: spec.leg ? bake(mirror(spec.leg), U) : null };
         }
         layout();
         canvas.setAttribute('aria-hidden', 'true');
@@ -275,6 +286,7 @@
             blink: 0, nextBlink: performance.now() + 1800, blinkStart: 0,
             mouse: null, typingUntil: 0, caret: null, glanceAt: 0, glance: [0, 0],
             t0: performance.now(), last: performance.now(),
+            walking: false, dir: 1, stride: 0, gait: 0, tapAt: performance.now() + 2500, tapFoot: 0,
         };
 
         function computeMode() {
@@ -351,11 +363,31 @@
             }
         }
 
+        function walkStep(now, dt) {
+            st.gait += ((st.walking ? 1 : 0) - st.gait) * (1 - Math.exp(-dt * 16));
+            if (st.gait < 0.02) st.gait = 0;
+            st.stride = st.gait ? st.stride + dt * (reduce ? 9 : 14) : 0;
+            if (now > st.tapAt + 900) { st.tapAt = now + 2600 + Math.random() * 4200; st.tapFoot = Math.random() < 0.5 ? 0 : 1; }
+        }
+        function footAt(i, now) {
+            const phase = st.stride + i * Math.PI, tap = !st.gait && i === st.tapFoot && now > st.tapAt ? Math.abs(Math.sin((now - st.tapAt) / 900 * Math.PI * 3)) * 1.6 : 0;
+            return { x: Math.sin(phase) * 3.2 * st.gait * st.dir, y: -Math.max(0, Math.cos(phase)) * 2.6 * st.gait - tap };
+        }
+        function drawLegs(now, R) {
+            const top = H - spec.leg.length;
+            LEG_X.forEach((cx, i) => {
+                const foot = footAt(i, now), left = st.gait ? st.dir < 0 : i === 0, mid = left ? 5 : 4;
+                ctx.drawImage(left ? art.legL : art.legR, R(cx - mid + foot.x), R(top + foot.y));
+            });
+        }
+
         function draw(now) {
             const t = (now - st.t0) / 1000;
-            const bob = Math.round(Math.sin(t * (reduce ? 1.4 : 2.1)) * 0.45 * U);
+            const rise = Math.abs(Math.sin(st.stride)) * 1.2 * st.gait;
+            const bob = Math.round((Math.sin(t * (reduce ? 1.4 : 2.1)) * 0.45 * (1 - st.gait) - rise) * U);
             const R = v => Math.round(v * U);
             ctx.clearRect(0, 0, canvas.width, canvas.height);
+            if (spec.leg) drawLegs(now, R);
             ctx.drawImage(art.base, 0, bob);
             const fx = st.look[0] * 0.9, fy = st.look[1] * 0.7;
             ctx.drawImage(art.face, R(fx), R(fy) + bob);
@@ -373,7 +405,7 @@
                 }
                 ctx.restore();
             });
-            const [L, Rt] = st.hands;
+            const swing = Math.sin(st.stride) * 1.8 * st.gait, [L, Rt] = st.hands.map((h, i) => ({ x: h.x, y: h.y + (i ? -swing : swing) }));
             ctx.drawImage(art.hl, R(L.x - handW / 2), R(L.y - handH / 2) + bob);
             const pk = spec.poses.peek[1];
             if (art.hv && st.mode === 'peek' && Math.hypot(Rt.x - pk[0], Rt.y - pk[1]) < 1.6) {
@@ -388,7 +420,8 @@
             if (!alive) return;
             if (document.hidden || !canvas.isConnected || canvas.offsetParent === null) { st.last = now; timer = setTimeout(() => { timer = 0; raf = requestAnimationFrame(frame); }, 400); return; }
             layout();
-            step(now); draw(now);
+            const dt = Math.min(0.05, (now - st.last) / 1000);
+            step(now); walkStep(now, dt); draw(now);
             raf = requestAnimationFrame(frame);
         }
         raf = requestAnimationFrame(frame);
@@ -396,7 +429,9 @@
         return {
             name: spec.name,
             poses: spec.poses,
-            get state() { return { mode: st.mode, look: st.look.slice(), hands: st.hands.map(h => [h.x, h.y]), blink: st.blink }; },
+            height: H / W * size,
+            walk(on, dir = st.dir) { st.walking = !!on; st.dir = dir < 0 ? -1 : 1; },
+            get state() { return { mode: st.mode, look: st.look.slice(), hands: st.hands.map(h => [h.x, h.y]), blink: st.blink, gait: st.gait }; },
             destroy() {
                 alive = false; if (raf) cancelAnimationFrame(raf); if (timer) clearTimeout(timer);
                 root.removeEventListener('pointermove', onMove);

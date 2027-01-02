@@ -139,7 +139,7 @@
         .walker { position: absolute; left: 0; bottom: 40px; width: 72px; padding: 0; border: 0; background: none; transition: left .9s cubic-bezier(.45, 0, .3, 1); }
         .walker canvas { display: block; image-rendering: pixelated; }
         .walker.step canvas { animation: hop .3s steps(3) 3; }
-        @keyframes hop { 50% { transform: translateY(-14px); } }
+        @keyframes hop { 50% { transform: translateY(-3px); } }
         .tip { position: absolute; bottom: 66px; left: 84px; width: min(520px, 46vw); display: flex; align-items: center; gap: 12px; background: var(--ink); color: #06292d; border-radius: 18px 18px 18px 4px; padding: 12px 12px 12px 18px; box-shadow: 0 10px 30px rgba(0, 0, 0, .45); transition: left .9s cubic-bezier(.45, 0, .3, 1); }
         .tip p { flex: 1; font-size: 15.5px; line-height: 1.45; font-weight: 500; }
         .tip button { border: 0; border-radius: 999px; min-height: 44px; padding: 0 18px; background: #005f69; color: #fff; font-weight: 700; white-space: nowrap; }
@@ -186,7 +186,7 @@
             .tip p { font-size: 15px; }
             .tip button { padding: 0 16px; }
         }
-        @media (prefers-reduced-motion: reduce) { *, *::before { transition: none !important; animation: none !important; } }
+        @media (prefers-reduced-motion: reduce) { *, *::before { transition: none !important; animation: none !important; } .walker { transition: left .9s ease !important; } }
     </style>
 </head>
 
@@ -299,7 +299,7 @@
     <aside class="road" id="road" aria-label="Linh vật dẫn đường">
         <div class="wrap">
             <div class="track" id="track">
-                <button class="walker" id="walker" type="button" aria-label="Hiện hoặc ẩn lời dẫn"><canvas id="pet-road" width="72" height="86"></canvas></button>
+                <button class="walker" id="walker" type="button" aria-label="Hiện hoặc ẩn lời dẫn"><canvas id="pet-road" width="72" height="97"></canvas></button>
                 <div class="tip" id="tip"><p id="line" role="status"></p><button type="button" id="next">Đi tiếp</button><button type="button" class="x" id="hush" aria-label="Ẩn lời dẫn">×</button></div>
             </div>
             <a class="cta" href="/dp2c64b1t9oetqwe">Vào học ngay</a>
@@ -378,7 +378,7 @@
             });
             [].forEach.call(sure.querySelectorAll('button'), function (b, level) { b.onclick = function () { answer(level); }; });
             draw();
-            var calm = matchMedia('(prefers-reduced-motion: reduce)').matches, road = $('road'), tip = $('tip'), walker = $('walker'), stops = [].slice.call(document.querySelectorAll('[data-stop]')), here = -1, quiet = false;
+            var calm = matchMedia('(prefers-reduced-motion: reduce)').matches, road = $('road'), tip = $('tip'), walker = $('walker'), stops = [].slice.call(document.querySelectorAll('[data-stop]')), here = -1, quiet = false, roadPet = null, strolling = 0;
             var LINES = {
                 quiz: { '': 'Chọn theo phản xạ nhé, sai cũng không sao. Rồi nói mình nghe bạn chắc tới đâu.', trap: 'Dính rồi! Chắc mà sai là loại nguy hiểm nhất. Đi xem nó nằm ở đâu.', gap: 'Sai, nhưng bạn biết mình chưa chắc, vậy là dễ sửa. Đi tiếp nhé.', lucky: 'Đúng rồi, mà còn run. Mình sẽ hỏi lại câu này.', solid: 'Chuẩn! Giờ xem những câu khác được xếp thế nào.' },
                 map: { '': 'Ô cam là chỗ mất điểm mà không hay. Mình luôn cho bạn ôn ô này trước.', trap: 'Câu cà phê của bạn rơi vào ô cam. Ô này được ôn trước nhất.' },
@@ -392,9 +392,16 @@
                 if ($('line').textContent !== text) $('line').textContent = text;
                 $('next').textContent = here === stops.length - 1 ? 'Tới cổng' : here === 0 && !found ? 'Bỏ qua' : 'Đi tiếp';
             }
+            function stroll(dir) {
+                if (!roadPet) return;
+                clearTimeout(strolling); roadPet.walk(true, dir);
+                strolling = setTimeout(function () { roadPet.walk(false); }, 850);
+            }
             function place() {
                 var room = $('track').clientWidth, x = Math.max(0, here) / stops.length * (room - walker.offsetWidth);
-                walker.style.left = x + 'px'; var beside = x + walker.offsetWidth + 12;
+                var turn = x - (parseFloat(walker.style.left) || 0);
+                walker.style.left = x + 'px'; if (Math.abs(turn) > 4) stroll(turn);
+                var beside = x + walker.offsetWidth + 12;
                 tip.style.left = (beside + tip.offsetWidth > $('track').parentNode.clientWidth - 64 ? Math.max(0, x - tip.offsetWidth - 12) : beside) + 'px';
             }
             function follow() {
@@ -471,7 +478,7 @@
                 var small = innerWidth < 720;
                 window.UehMascot.mount($('pet'), { variant: 'hocba', size: small ? 96 : 128 });
                 window.UehMascot.mount($('pet-end'), { variant: 'hocba', size: small ? 96 : 128 });
-                window.UehMascot.mount($('pet-road'), { variant: 'hocba', size: small ? 56 : 72 });
+                roadPet = window.UehMascot.mount($('pet-road'), { variant: 'hocba', size: small ? 56 : 72, legs: true });
             });
             paint();
             if (new URLSearchParams(location.search).get('portal') === 'select') $('truong').scrollIntoView();

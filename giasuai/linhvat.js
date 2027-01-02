@@ -3,7 +3,7 @@ import { askSmall, MAX_ASK } from './chatnho.js';
 import { makeGeminiGen } from './lib/ai.js';
 import { renderMarkdown, esc } from './lib/markdown.js';
 
-const BACKDROP_MS = 600, FADE_MS = 450, BASE_W = 160, BASE_H = 190, REPLAY = 'Dẫn mình đi một vòng';
+const BACKDROP_MS = 600, FADE_MS = 450, BASE_W = 160, BASE_H = 215, WALK_FROM = 40, REPLAY = 'Dẫn mình đi một vòng';
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(v, Math.max(lo, hi)));
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -73,7 +73,7 @@ export function createLinhVat(ctx) {
     const q = s => root.querySelector(s), part = n => q(`[data-l="${n}"]`);
     const shade = q('.lv-shade'), hole = q('.lv-hole'), say = q('.lv-say'), pet = q('.lv-pet'), petBtn = q('.lv-pet button'), chat = q('.lv-chat'), log = q('.lv-log'), input = q('.lv-chat input');
     let drawn = null;
-    const appear = () => { drawn ||= window.UehMascot?.mount(q('canvas'), { variant: 'hocba', size: BASE_W, track: [input] }); root.hidden = false; };
+    const appear = () => { drawn ||= window.UehMascot?.mount(q('canvas'), { variant: 'hocba', size: BASE_W, track: [input], legs: true }); root.hidden = false; };
     document.documentElement.classList.add('co-linh-vat');
 
     let pos = { x: 0, y: 0, s: 1 }, hop = 0, uid = '', state = null, tour = null, atCorner = false, session = 0, queued = '';
@@ -83,14 +83,15 @@ export function createLinhVat(ctx) {
     const corner = () => narrow() ? { x: viewW() - 32, y: innerHeight - 10, s: 0.4 } : { x: viewW() - 42, y: innerHeight - 12, s: 0.5 };
     function jump(to) {
         const from = { ...pos }, run = ++hop;
-        const soft = calm(), far = Math.hypot(to.x - from.x, to.y - from.y), ms = clamp(far * 0.9, 380, 800), lift = soft ? clamp(far * 0.06, 8, 24) : clamp(far * 0.28, 40, 150), start = performance.now();
+        const soft = calm(), far = Math.hypot(to.x - from.x, to.y - from.y), walks = Math.abs(to.x - from.x) > WALK_FROM, ms = walks ? clamp(far * 1.5, 600, 1100) : clamp(far * 0.9, 380, 800), lift = walks ? 0 : soft ? clamp(far * 0.06, 8, 24) : clamp(far * 0.28, 40, 150), start = performance.now();
+        drawn?.walk(walks, to.x - from.x);
         return new Promise(done => {
             const frame = now => {
                 if (run !== hop) return done();
                 const t = clamp((now - start) / ms, 0, 1);
                 pos = { x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t - lift * 4 * t * (1 - t), s: from.s + (to.s - from.s) * t };
-                if (t < 1) { paint(soft ? 1 : t < 0.12 ? 0.86 + t : 1.04); requestAnimationFrame(frame); return; }
-                pos = { ...to }; paint(soft ? 1 : 0.84);
+                if (t < 1) { paint(soft || walks ? 1 : t < 0.12 ? 0.86 + t : 1.04); requestAnimationFrame(frame); return; }
+                pos = { ...to }; drawn?.walk(false); paint(soft || walks ? 1 : 0.84);
                 setTimeout(() => { if (run === hop) paint(); done(); }, 90);
             };
             requestAnimationFrame(frame);
@@ -247,7 +248,7 @@ export function createLinhVat(ctx) {
     }, true);
     addEventListener('resize', () => {
         if (tour) { if (say.style.visibility !== 'hidden') { pos = place(); paint(); } }
-        else if (atCorner) { hop++; pos = corner(); paint(); }
+        else if (atCorner) { stand(); pos = corner(); paint(); }
     });
 
     function line(cls, html) {
@@ -347,6 +348,7 @@ export function createLinhVat(ctx) {
     part('big').onclick = enlarge;
     q('form').onsubmit = e => { e.preventDefault(); ask(input.value.trim()); };
 
+    const stand = () => { hop++; drawn?.walk(false); };
     async function welcome(fresh = false) {
         const mine = ++session;
         appear();
@@ -354,7 +356,7 @@ export function createLinhVat(ctx) {
         const text = document.getElementById('welcome-text'), top = (innerHeight - text.offsetHeight) / 2, s = clamp((top - 24) / BASE_H, 0.35, 1);
         const to = { x: viewW() / 2, y: top - 10, s };
         if (!fresh) { pos = { x: to.x, y: -10, s }; paint(); return jump(to); }
-        hop++;
+        stand();
         pos = to;
         paint();
         pet.style.opacity = '0';
@@ -387,7 +389,7 @@ export function createLinhVat(ctx) {
         abort?.abort(); abort = null;
         turns = []; asked = 0; offered = busy = false; part('send').disabled = false; input.value = ''; log.innerHTML = '';
         rest(false);
-        hop++;
+        stand();
         root.hidden = true;
     }
     return { welcome, enter, leave, touring: () => !!tour };
