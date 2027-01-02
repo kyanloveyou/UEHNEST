@@ -84,14 +84,14 @@ export function createLinhVat(ctx) {
     function jump(to) {
         const from = { ...pos }, run = ++hop;
         const soft = calm(), far = Math.hypot(to.x - from.x, to.y - from.y), walks = Math.abs(to.x - from.x) > WALK_FROM, ms = walks ? clamp(far * 1.5, 600, 1100) : clamp(far * 0.9, 380, 800), lift = walks ? 0 : soft ? clamp(far * 0.06, 8, 24) : clamp(far * 0.28, 40, 150), start = performance.now();
-        drawn?.walk(walks, to.x - from.x);
+        drawn?.walk?.(walks, to.x - from.x);
         return new Promise(done => {
             const frame = now => {
                 if (run !== hop) return done();
                 const t = clamp((now - start) / ms, 0, 1);
                 pos = { x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t - lift * 4 * t * (1 - t), s: from.s + (to.s - from.s) * t };
                 if (t < 1) { paint(soft || walks ? 1 : t < 0.12 ? 0.86 + t : 1.04); requestAnimationFrame(frame); return; }
-                pos = { ...to }; drawn?.walk(false); paint(soft || walks ? 1 : 0.84);
+                pos = { ...to }; drawn?.walk?.(false); paint(soft || walks ? 1 : 0.84);
                 setTimeout(() => { if (run === hop) paint(); done(); }, 90);
             };
             requestAnimationFrame(frame);
@@ -348,7 +348,7 @@ export function createLinhVat(ctx) {
     part('big').onclick = enlarge;
     q('form').onsubmit = e => { e.preventDefault(); ask(input.value.trim()); };
 
-    const stand = () => { hop++; drawn?.walk(false); };
+    const stand = () => { hop++; drawn?.walk?.(false); };
     async function welcome(fresh = false) {
         const mine = ++session;
         appear();

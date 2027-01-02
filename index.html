@@ -308,7 +308,7 @@
 
     <footer><div class="wrap"><span>© 2026 UEHNEST</span><a href="/dieu-khoan">Điều khoản sử dụng</a><a href="/quyen-rieng-tu">Chính sách quyền riêng tư</a><a href="https://www.facebook.com/profile.php?id=61585550338379" target="_blank" rel="noopener">Facebook</a></div></footer>
 
-    <script src="/assets/ueh-mascot.js" defer></script>
+    <script src="/assets/ueh-mascot.js?v=2" defer></script>
     <script>
         (function () {
             var RIGHT = 1, SHIFT = 90;
@@ -393,7 +393,7 @@
                 $('next').textContent = here === stops.length - 1 ? 'Tới cổng' : here === 0 && !found ? 'Bỏ qua' : 'Đi tiếp';
             }
             function stroll(dir) {
-                if (!roadPet) return;
+                if (!roadPet || !roadPet.walk) return;
                 clearTimeout(strolling); roadPet.walk(true, dir);
                 strolling = setTimeout(function () { roadPet.walk(false); }, 850);
             }
