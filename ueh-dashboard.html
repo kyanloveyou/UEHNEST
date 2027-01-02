@@ -382,6 +382,17 @@
             }
         }
 
+        @keyframes welcome-fade {
+            0%,
+            100% {
+                opacity: 0;
+            }
+            15%,
+            80% {
+                opacity: 1;
+            }
+        }
+
         .animate-fly {
             animation: welcome-fly 2.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
         }
@@ -886,6 +897,16 @@
                 transition-duration: 0.001ms !important;
                 scroll-behavior: auto !important;
             }
+
+            .animate-fly {
+                animation: welcome-fade 2.2s ease forwards !important;
+            }
+
+            .animate-spin,
+            .fa-spin {
+                animation-duration: 1.4s !important;
+                animation-iteration-count: infinite !important;
+            }
         }
 
         [class*="shadow-[0_0_"] {
@@ -1118,6 +1139,8 @@
         html.auth-pending #auth-section { display: none !important; }
         #auth-restore { display: none; }
         html.auth-pending #auth-restore { display: flex; }
+        #ueh-mascot { transition: opacity .3s ease; }
+        #loading-overlay:not(.hidden) + div #ueh-mascot { opacity: .12; }
         html.dark #ueh-mascot { filter: drop-shadow(1px 0 0 rgba(255,255,255,.55)) drop-shadow(-1px 0 0 rgba(255,255,255,.55)) drop-shadow(0 1px 0 rgba(255,255,255,.55)) drop-shadow(0 -1px 0 rgba(255,255,255,.55)) drop-shadow(0 0 10px rgba(20,184,166,.25)); }
         @media (max-width: 1023px) {
             #ux-accent-selector { display: none !important; }
@@ -3042,7 +3065,6 @@
         function triggerWelcomeAnimation(fullname, isNewUser = false) {
             const quick = window.quickWelcome === true;
             window.quickWelcome = false;
-            const mascotFrom = document.getElementById('ueh-mascot').getBoundingClientRect();
             window.endAuthPending();
             document.getElementById('loading-overlay').classList.add('hidden');
             window.toggleVisibility(['intro-section', 'auth-section', 'quiz-section', 'result-section', 'level-selection-section', 'admin-tool-section'], []);
@@ -3054,7 +3076,7 @@
             welcomeText.classList.remove('animate-fly');
             void welcomeText.offsetWidth;
             welcomeText.classList.add('animate-fly');
-            linhVat?.welcome(quick ? null : mascotFrom);
+            linhVat?.welcome(!quick);
 
             setTimeout(() => {
                 overlay.classList.add('opacity-0');

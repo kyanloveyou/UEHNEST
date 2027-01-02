@@ -333,14 +333,13 @@
                 }
                 st.lookT = st.glance;
             }
-            const k = reduce ? 1 : 1 - Math.exp(-dt * 13);
+            const k = 1 - Math.exp(-dt * 13);
             st.look[0] += (st.lookT[0] - st.look[0]) * k;
             st.look[1] += (st.lookT[1] - st.look[1]) * k;
             const pose = spec.poses[st.mode === 'cover' ? 'cover' : st.mode === 'peek' ? 'peek' : 'rest'];
             st.hands.forEach((h, i) => {
                 const [tx, ty] = pose[i];
-                if (reduce) { h.x = tx; h.y = ty; h.vx = h.vy = 0; return; }
-                const K = 210, D = 2 * Math.sqrt(K) * 0.72;
+                const K = 210, D = 2 * Math.sqrt(K) * (reduce ? 1 : 0.72);
                 h.vx += ((tx - h.x) * K - h.vx * D) * dt; h.vy += ((ty - h.y) * K - h.vy * D) * dt;
                 h.x += h.vx * dt; h.y += h.vy * dt;
             });
@@ -354,7 +353,7 @@
 
         function draw(now) {
             const t = (now - st.t0) / 1000;
-            const bob = reduce ? 0 : Math.round(Math.sin(t * 2.1) * 0.45 * U);
+            const bob = Math.round(Math.sin(t * (reduce ? 1.4 : 2.1)) * 0.45 * U);
             const R = v => Math.round(v * U);
             ctx.clearRect(0, 0, canvas.width, canvas.height);
             ctx.drawImage(art.base, 0, bob);

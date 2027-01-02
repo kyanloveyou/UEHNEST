@@ -3,7 +3,7 @@ import { askSmall, MAX_ASK } from './chatnho.js';
 import { makeGeminiGen } from './lib/ai.js';
 import { renderMarkdown, esc } from './lib/markdown.js';
 
-const BASE_W = 160, BASE_H = 190, REPLAY = 'Dẫn mình đi một vòng';
+const BACKDROP_MS = 600, FADE_MS = 450, BASE_W = 160, BASE_H = 190, REPLAY = 'Dẫn mình đi một vòng';
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(v, Math.max(lo, hi)));
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -83,15 +83,14 @@ export function createLinhVat(ctx) {
     const corner = () => narrow() ? { x: viewW() - 32, y: innerHeight - 10, s: 0.4 } : { x: viewW() - 42, y: innerHeight - 12, s: 0.5 };
     function jump(to) {
         const from = { ...pos }, run = ++hop;
-        if (calm()) { pos = { ...to }; paint(); return Promise.resolve(); }
-        const far = Math.hypot(to.x - from.x, to.y - from.y), ms = clamp(far * 0.9, 380, 800), lift = clamp(far * 0.28, 40, 150), start = performance.now();
+        const soft = calm(), far = Math.hypot(to.x - from.x, to.y - from.y), ms = clamp(far * 0.9, 380, 800), lift = soft ? clamp(far * 0.06, 8, 24) : clamp(far * 0.28, 40, 150), start = performance.now();
         return new Promise(done => {
             const frame = now => {
                 if (run !== hop) return done();
                 const t = clamp((now - start) / ms, 0, 1);
                 pos = { x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t - lift * 4 * t * (1 - t), s: from.s + (to.s - from.s) * t };
-                if (t < 1) { paint(t < 0.12 ? 0.86 + t : 1.04); requestAnimationFrame(frame); return; }
-                pos = { ...to }; paint(0.84);
+                if (t < 1) { paint(soft ? 1 : t < 0.12 ? 0.86 + t : 1.04); requestAnimationFrame(frame); return; }
+                pos = { ...to }; paint(soft ? 1 : 0.84);
                 setTimeout(() => { if (run === hop) paint(); done(); }, 90);
             };
             requestAnimationFrame(frame);
@@ -348,15 +347,21 @@ export function createLinhVat(ctx) {
     part('big').onclick = enlarge;
     q('form').onsubmit = e => { e.preventDefault(); ask(input.value.trim()); };
 
-    function welcome(from) {
-        session++;
+    async function welcome(fresh = false) {
+        const mine = ++session;
         appear();
         rest(false);
         const text = document.getElementById('welcome-text'), top = (innerHeight - text.offsetHeight) / 2, s = clamp((top - 24) / BASE_H, 0.35, 1);
         const to = { x: viewW() / 2, y: top - 10, s };
-        pos = from?.width ? { x: from.left + from.width / 2, y: from.bottom, s: from.width / BASE_W } : { x: to.x, y: -10, s };
+        if (!fresh) { pos = { x: to.x, y: -10, s }; paint(); return jump(to); }
+        hop++;
+        pos = to;
         paint();
-        return jump(to);
+        pet.style.opacity = '0';
+        await wait(BACKDROP_MS);
+        if (mine !== session) return;
+        pet.style.opacity = '';
+        pet.animate([{ opacity: 0, translate: '0 14px' }, { opacity: 1, translate: '0 0' }], { duration: FADE_MS, easing: 'ease-out' });
     }
     async function enter({ user, saved }) {
         uid = user.uid;
@@ -375,6 +380,7 @@ export function createLinhVat(ctx) {
     }
     function leave() {
         session++;
+        pet.style.opacity = '';
         uid = ''; state = null; queued = '';
         finish();
         closeChat();
