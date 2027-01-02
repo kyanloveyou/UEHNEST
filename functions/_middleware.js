@@ -42,13 +42,6 @@ function notFound() {
   );
 }
 
-function maintenance() {
-  return new Response(
-    '<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="refresh" content="20"><title>404 | UEHNEST đang cập nhật</title><body style="font-family:sans-serif;max-width:32rem;margin:20vh auto;padding:0 24px;line-height:1.6"><h1>404</h1><p>UEHNEST đang cập nhật trong vài phút. Trang này sẽ tự mở lại, tiến độ học của bạn vẫn còn.</p>',
-    { status: 404, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'clear-site-data': '"cache"', 'x-robots-tag': 'noindex' } },
-  );
-}
-
 function unsafePath(path) {
   return /[\\%\u0000-\u001f\u007f]/.test(path) || path.split('/').some((s) => s === '.' || s === '..');
 }
@@ -129,7 +122,7 @@ async function route(context) {
   path = path.replace(/\/{2,}/g, '/');
 
   if (path === DASHBOARD_PATH || path === DASHBOARD_PATH + '/') {
-    return maintenance();
+    return fromAssets(env, request, '/ueh-dashboard');
   }
 
   if (path === MENTOR_PATH) {
