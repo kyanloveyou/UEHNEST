@@ -3,7 +3,7 @@ import { askSmall, MAX_ASK } from './chatnho.js';
 import { makeGeminiGen } from './lib/ai.js';
 import { renderMarkdown, esc } from './lib/markdown.js';
 
-const BACKDROP_MS = 600, FADE_MS = 450, BASE_W = 160, BASE_H = 215, WALK_FROM = 40, REPLAY = 'Dẫn mình đi một vòng';
+const BACKDROP_MS = 600, FADE_MS = 450, BASE_W = 160, BASE_H = 210, WALK_FROM = 40, REPLAY = 'Dẫn mình đi một vòng';
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(v, Math.max(lo, hi)));
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;

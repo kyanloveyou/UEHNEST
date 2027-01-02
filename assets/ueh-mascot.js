@@ -163,13 +163,7 @@
         'aaiiaccccccaiiaa',
         'aaaaabbaabbaaaaa',
     ];
-    const LEG_ROWS = 5, LEG_X = [11, 21];
-    function makeLeg() {
-        const leg = grid(9, 8);
-        rect(leg, 3, 0, 5, 4, PAL.Td); rect(leg, 3, 0, 3, 4, PAL.T);
-        rect(leg, 2, 5, 7, 6, PAL.O); rect(leg, 2, 6, 7, 6, PAL.Od); px(leg, 3, 5, '#ffa066');
-        return outline(leg);
-    }
+    const LEG_ROWS = 4, LEG_W = 6, LEG_SWING = 3.2;
     function makeHocBa(legs = false) {
         const SKIN = '#f9cf8c', SKINd = '#e8b06a';
         const MAP = { a: PAL.Td, b: PAL.Tl, c: PAL.T, d: PAL.C, e: SKINd, f: SKIN, g: PAL.O, h: PAL.Y, i: SKIN };
@@ -228,7 +222,7 @@
         ]);
         const ey = FY + 1.5;
         return {
-            name: 'Học bá mũ xanh', h: legs ? HH + LEG_ROWS : HH, bodyH: HH, leg: legs ? makeLeg() : null, base, face, hand, handV, lid: SKIN,
+            name: 'Học bá mũ xanh', h: legs ? HH + LEG_ROWS : HH, bodyH: HH, legs, base, face, hand, handV, lid: SKIN,
             eyes: [{ cx: 11.5, cy: ey, r: 1.5, sq: true }, { cx: 20.5, cy: ey, r: 1.5, sq: true }],
             pupilMax: [0.7, 0.6],
             poses: { rest: [[3.8, 32.5], [28.2, 32.5]], cover: [[11.5, ey + 0.2], [20.5, ey + 0.2]], peek: [[11.5, ey + 0.2], [21, FY + 1.5]] },
@@ -269,7 +263,7 @@
             canvas.width = W * U; canvas.height = H * U;
             canvas.style.width = (W * U / dpr) + 'px'; canvas.style.height = (H * U / dpr) + 'px';
             ctx.imageSmoothingEnabled = false;
-            art = { base: bake(spec.base, U), face: bake(spec.face, U), hl: bake(spec.hand, U), hr: bake(mirror(spec.hand), U), hv: spec.handV ? bake(spec.handV, U) : null, legR: spec.leg ? bake(spec.leg, U) : null, legL: spec.leg ? bake(mirror(spec.leg), U) : null };
+            art = { base: bake(spec.base, U), face: bake(spec.face, U), hl: bake(spec.hand, U), hr: bake(mirror(spec.hand), U), hv: spec.handV ? bake(spec.handV, U) : null };
         }
         layout();
         canvas.setAttribute('aria-hidden', 'true');
@@ -369,15 +363,21 @@
             st.stride = st.gait ? st.stride + dt * (reduce ? 9 : 14) : 0;
             if (now > st.tapAt + 900) { st.tapAt = now + 2600 + Math.random() * 4200; st.tapFoot = Math.random() < 0.5 ? 0 : 1; }
         }
-        function footAt(i, now) {
-            const phase = st.stride + i * Math.PI, tap = !st.gait && i === st.tapFoot && now > st.tapAt ? Math.abs(Math.sin((now - st.tapAt) / 900 * Math.PI * 3)) * 1.6 : 0;
-            return { x: Math.sin(phase) * 3.2 * st.gait * st.dir, y: -Math.max(0, Math.cos(phase)) * 2.6 * st.gait - tap };
+        function legSwing(i, now) {
+            if (st.gait) return Math.sin(st.stride + i * Math.PI) * LEG_SWING * st.gait * st.dir;
+            return i === st.tapFoot && now > st.tapAt ? Math.sin((now - st.tapAt) / 900 * Math.PI) * (i ? 2 : -2) : 0;
         }
-        function drawLegs(now, R) {
-            const top = H - spec.leg.length;
-            LEG_X.forEach((cx, i) => {
-                const foot = footAt(i, now), left = st.gait ? st.dir < 0 : i === 0, mid = left ? 5 : 4;
-                ctx.drawImage(left ? art.legL : art.legR, R(cx - mid + foot.x), R(top + foot.y));
+        function drawLegs(now, R, bob) {
+            const hip = spec.bodyH - 2, rows = H - 1 - hip;
+            [0, 1].forEach(i => {
+                const swing = legSwing(i, now), x = (i ? 16 : 10) + (i ? -2 : 2) * st.gait, far = st.gait > 0.3 && i === 0;
+                const at = r => R(x + swing * r / rows), top = r => R(hip + r) + (r < 2 ? bob : 0);
+                ctx.fillStyle = PAL.K;
+                for (let r = 0; r <= rows; r++) ctx.fillRect(at(Math.min(r, rows - 1)) - U, top(r), (LEG_W + 2) * U, U * (r < 2 ? 4 : r === rows ? 1 : 2));
+                for (let r = 0; r < rows; r++) {
+                    ctx.fillStyle = r === rows - 1 ? PAL.Td : far ? PAL.T : PAL.Tl;
+                    ctx.fillRect(at(r), top(r), LEG_W * U, U * (r < 2 ? 4 : r === rows - 1 ? 1 : 2));
+                }
             });
         }
 
@@ -387,7 +387,7 @@
             const bob = Math.round((Math.sin(t * (reduce ? 1.4 : 2.1)) * 0.45 * (1 - st.gait) - rise) * U);
             const R = v => Math.round(v * U);
             ctx.clearRect(0, 0, canvas.width, canvas.height);
-            if (spec.leg) drawLegs(now, R);
+            if (spec.legs) drawLegs(now, R, bob);
             ctx.drawImage(art.base, 0, bob);
             const fx = st.look[0] * 0.9, fy = st.look[1] * 0.7;
             ctx.drawImage(art.face, R(fx), R(fy) + bob);
